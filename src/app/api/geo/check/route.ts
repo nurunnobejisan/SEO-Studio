@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { runGeoCheck } from "@/core/geo/run";
 import { isAuthenticatedPrincipal, principalFromRequest } from "@/lib/platform/auth";
 import { UrlValidationError } from "@/core/crawler";
+import { storageErrorResponse } from "@/lib/api/storage-errors";
 
 export const dynamic = "force-dynamic";
 
@@ -41,6 +42,8 @@ async function respond(targetUrl: string, persist: boolean): Promise<NextRespons
       report,
     });
   } catch (err) {
+    const storageResponse = storageErrorResponse(err);
+    if (storageResponse) return storageResponse;
     const status = err instanceof UrlValidationError ? 400 : 502;
     return NextResponse.json(
       { error: "GEO check failed", details: err instanceof Error ? err.message : String(err) },

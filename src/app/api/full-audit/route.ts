@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { runFullWebsiteAudit } from "@/core/full-audit";
 import { UrlValidationError } from "@/core/crawler";
+import { storageErrorResponse } from "@/lib/api/storage-errors";
 
 export const dynamic = "force-dynamic";
 
@@ -29,6 +30,8 @@ export async function POST(req: NextRequest) {
       report,
     });
   } catch (err) {
+    const storageResponse = storageErrorResponse(err);
+    if (storageResponse) return storageResponse;
     const errorMsg = err instanceof Error ? err.message : String(err);
     const status = err instanceof UrlValidationError ? 400 : 500;
     return NextResponse.json(

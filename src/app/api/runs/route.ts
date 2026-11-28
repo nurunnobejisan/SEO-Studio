@@ -3,6 +3,8 @@ import { z } from "zod";
 import { DEFAULT_RULES } from "@/config/rules";
 import { keywordSchema, pageSchema, propertySchema, templateSchema } from "@/lib/schemas";
 import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
+import { StorageNotConfiguredError } from "@/core/storage";
+import { storageErrorResponse } from "@/lib/api/storage-errors";
 
 export const runtime = "nodejs";
 
@@ -31,8 +33,9 @@ const bodySchema = z.object({
 
 /** Persist a run (property upsert, 78-KW pool, approval matrix) to Supabase. */
 export async function POST(req: Request) {
+  try {
   if (!isSupabaseConfigured()) {
-    return NextResponse.json({ error: "Supabase not configured. Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY." }, { status: 503 });
+    throw new StorageNotConfiguredError();
   }
   const parsed = bodySchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Invalid request", issues: parsed.error.issues }, { status: 400 });
@@ -116,5 +119,8 @@ export async function POST(req: Request) {
   if (mxErr) return NextResponse.json({ error: mxErr.message }, { status: 500 });
 
   return NextResponse.json({ runId: run.id, propertyId: prop.id, status: allApproved ? "approved" : "draft" });
+  } catch (e) {
+    return storageErrorResponse(e) ?? NextResponse.json({ error: (e as Error).message }, { status: 500 });
+  }
 }
 

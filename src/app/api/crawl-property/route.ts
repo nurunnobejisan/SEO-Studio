@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { US_STATES } from "@/config/geo";
 import sitemap from "@/config/sitemap.json";
 import { crawlCacheDescriptor, crawlTargetWebsite, UrlValidationError } from "@/core/crawler";
+import { storageErrorResponse } from "@/lib/api/storage-errors";
 import type { SitemapPage } from "@/lib/types";
 import { crawlPropertyBodySchema } from "./schema";
 
@@ -36,6 +37,8 @@ export async function POST(req: Request) {
   try {
     crawlResult = await crawlTargetWebsite(parsed.data.url, { scopeKey: parsed.data.scopeKey });
   } catch (e) {
+    const storageResponse = storageErrorResponse(e);
+    if (storageResponse) return storageResponse;
     if (e instanceof UrlValidationError) {
       return NextResponse.json({ error: e.message }, { status: 400 });
     }

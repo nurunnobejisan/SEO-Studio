@@ -1,0 +1,38 @@
+# Free-stack setup (Vercel Hobby + Supabase Free)
+
+SEO Studio requires durable storage in production. In-memory maps disappear when
+Vercel routes the next crawl batch to another serverless instance, which used to
+surface as `Crawl run … not found`. These steps use only free tiers.
+
+## Supabase (required for crawl runs, pages, tasks and property profiles)
+
+1. Create a **Supabase Free** project at <https://supabase.com>.
+2. Open **SQL Editor** and run every migration in order:
+   `supabase/migrations/0001_init.sql`, `0002_task_runs.sql`,
+   `0003_site_crawl.sql`, `0004_ai_training.sql`,
+   `0005_enterprise_clients.sql`, `0006_durable_storage_indexes.sql`.
+3. In **Project Settings → API**, copy the **Project URL** and the
+   **service_role** key. Add them to Vercel → Project → Settings → Environment
+   Variables for **Production and Preview**:
+   - `SUPABASE_URL` — Project URL
+   - `SUPABASE_SERVICE_ROLE_KEY` — service_role key (secret; never commit it)
+4. Redeploy the Vercel project.
+5. Verify with `GET /api/tasks/site-crawl/runs`. The response must include
+   `"storage": { "persistent": true, "label": "Supabase (durable)" }`. In local
+   development without Supabase, `persistent` is `false` and the Keyword Matrix
+   warns that data is not saved.
+
+Production without Supabase now returns HTTP 503 with
+`"code": "storage_not_configured"` and this setup message instead of pretending
+the pipeline is running. To opt into ephemeral storage deliberately (tests,
+local previews), set `ALLOW_EPHEMERAL_STORAGE=true`.
+
+## Environment variables (all free-tier)
+
+| Variable | Where | Purpose |
+| --- | --- | --- |
+| `SUPABASE_URL` | Vercel Production + Preview | Supabase Project URL |
+| `SUPABASE_SERVICE_ROLE_KEY` | Vercel Production + Preview | Durable store access |
+| `ALLOW_EPHEMERAL_STORAGE` | Optional, local only | Explicitly allow in-memory stores |
+
+Never put values in `.env.example`; it lists names only, with empty values.

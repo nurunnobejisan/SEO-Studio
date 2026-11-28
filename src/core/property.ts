@@ -1,7 +1,7 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
-import { storageDescriptor, type StorageDescriptor } from "@/core/storage";
+import { requireMemoryStore, storageDescriptor, type StorageDescriptor } from "@/core/storage";
 import type { Client, Property, SitemapPage } from "@/lib/types";
 
 export interface PropertyRecord extends Property {
@@ -44,6 +44,7 @@ export function propertyStorageDescriptor(): StorageDescriptor {
  */
 export async function listClients(): Promise<Client[]> {
   if (!isSupabaseConfigured()) {
+    requireMemoryStore();
     return Array.from(memoryClients.values());
   }
   const db = getSupabase();
@@ -82,6 +83,7 @@ export async function upsertClient(client: Partial<Client> & { name: string }): 
   };
 
   if (!isSupabaseConfigured()) {
+    requireMemoryStore();
     memoryClients.set(id, record);
     return record;
   }
@@ -138,6 +140,7 @@ export async function upsertPropertyProfile(
   };
 
   if (!isSupabaseConfigured()) {
+    requireMemoryStore();
     memoryProperties.set(id, propertyRecord);
     return { propertyId: id };
   }
@@ -188,6 +191,7 @@ export async function upsertPropertyProfile(
 
 export async function getPropertyProfile(propertyId: string): Promise<PropertyRecord | null> {
   if (!isSupabaseConfigured()) {
+    requireMemoryStore();
     return memoryProperties.get(propertyId) ?? null;
   }
   const db = getSupabase();
@@ -226,6 +230,7 @@ export async function getPropertyProfile(propertyId: string): Promise<PropertyRe
 
 export async function listProperties(clientId?: string): Promise<PropertyRecord[]> {
   if (!isSupabaseConfigured()) {
+    requireMemoryStore();
     const all = Array.from(memoryProperties.values());
     if (clientId) return all.filter((p) => p.clientId === clientId);
     return all;

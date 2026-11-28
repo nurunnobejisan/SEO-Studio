@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
+import { requireMemoryStore } from "@/core/storage";
 import type { TaskStatus } from "@/tasks/tasks.config";
 
 export interface TaskRunFlag {
@@ -31,6 +32,7 @@ export async function createTaskRun(opts: {
 }): Promise<TaskRunRecord> {
   const now = new Date().toISOString();
 
+  if (!isSupabaseConfigured()) requireMemoryStore();
   if (!isSupabaseConfigured() || !opts.propertyId) {
     const rec: TaskRunRecord = {
       id: randomUUID(),
@@ -97,7 +99,10 @@ export async function updateTaskRun(
     return memoryRuns[memIdx];
   }
 
-  if (!isSupabaseConfigured()) return null;
+  if (!isSupabaseConfigured()) {
+    requireMemoryStore();
+    return null;
+  }
 
   const db = getSupabase();
   const { data, error } = await db
@@ -119,6 +124,7 @@ export async function updateTaskRun(
 
 export async function listTaskRuns(taskId: string, propertyId?: string): Promise<TaskRunRecord[]> {
   if (!isSupabaseConfigured()) {
+    requireMemoryStore();
     return memoryRuns.filter((r) => r.taskId === taskId && (!propertyId || r.propertyId === propertyId));
   }
 
@@ -148,6 +154,7 @@ export async function listLatestTaskRunsSummary(): Promise<Record<string, TaskRu
   const summary: Record<string, TaskRunRecord> = {};
 
   if (!isSupabaseConfigured()) {
+    requireMemoryStore();
     for (const run of memoryRuns) {
       if (!summary[run.taskId]) summary[run.taskId] = run;
     }

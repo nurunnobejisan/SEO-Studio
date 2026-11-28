@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { listTaskRuns } from "@/core/runs";
 import { getTaskConfig } from "@/tasks/tasks.config";
+import { storageErrorResponse } from "@/lib/api/storage-errors";
 
 export const runtime = "nodejs";
 
@@ -11,13 +12,16 @@ export async function GET(req: Request, context: { params: { taskId: string } })
     return NextResponse.json({ error: `Unknown taskId: ${taskId}` }, { status: 404 });
   }
 
-  const url = new URL(req.url);
-  const propertyId = url.searchParams.get("propertyId") || undefined;
-  const runs = await listTaskRuns(taskId, propertyId);
+  try {
+    const url = new URL(req.url);
+    const propertyId = url.searchParams.get("propertyId") || undefined;
+    const runs = await listTaskRuns(taskId, propertyId);
 
-  return NextResponse.json({
-    taskId: config.id,
-    runs,
-  });
+    return NextResponse.json({
+      taskId: config.id,
+      runs,
+    });
+  } catch (e) {
+    return storageErrorResponse(e) ?? NextResponse.json({ error: (e as Error).message }, { status: 500 });
+  }
 }
-
