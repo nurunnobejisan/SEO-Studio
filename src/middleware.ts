@@ -1,12 +1,17 @@
 /**
- * Global middleware: API rate limiting, CSRF origin checks and security
- * headers.
+ * Global middleware: operator authentication, API rate limiting, CSRF origin
+ * checks and security headers.
+ *
+ * Protected routes: all writes to `/api/*` plus the costly GET prefixes listed
+ * in `src/lib/security/operator.ts` (now including `/api/gsc` and
+ * `/api/properties`). `/api/platform/health` stays public and read-only.
  *
  * Rate-limit state is per instance (see `lib/security/rate-limit.ts`); it is an
  * abuse brake, not a billing quota.
  */
 
 import { NextResponse, type NextRequest } from "next/server";
+import { requireOperator, requiresOperatorAuth } from "./lib/security/operator";
 import { clientKey, consume, limitForRequest } from "./lib/security/rate-limit";
 
 const SECURITY_HEADERS: Record<string, string> = {
@@ -58,7 +63,7 @@ function isCrossOriginWrite(req: NextRequest): boolean {
   }
 }
 
-export function middleware(req: NextRequest): NextResponse {
+export async function middleware(req: NextRequest): Promise<NextResponse> {
   const { pathname } = req.nextUrl;
 
   if (!pathname.startsWith("/api/")) {
@@ -71,6 +76,13 @@ export function middleware(req: NextRequest): NextResponse {
 
   if (isCrossOriginWrite(req)) {
     return jsonError(403, "cross_origin_blocked", "Cross-origin request blocked.");
+  }
+
+  if (requiresOperatorAuth(pathname, req.method)) {
+    const auth = await requireOperator(req);
+    if (!auth.ok) {
+      return jsonError(auth.status, auth.code, auth.message);
+    }
   }
 
   const rule = limitForRequest(pathname, req.method);
