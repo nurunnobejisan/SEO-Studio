@@ -26,6 +26,7 @@ import { buildMatrixCapture, captureTrainingTriple, type MatrixCaptureRow } from
 import { TrainingCaptureCard } from "./TrainingCaptureCard";
 import { Button, Spinner } from "@/components/ui/index";
 import { PanelCard as Card, KpiTile } from "@/components/data/index";
+import { EPHEMERAL_STORAGE, SETUP_FREE_STACK_URL, type StorageDescriptor } from "@/core/storage";
 
 type Step = 1 | 2 | 3 | 4;
 
@@ -78,6 +79,28 @@ export default function Studio({
       state: initialProperty.state ?? prev.state,
     }));
   }, [initialProperty?.name, initialProperty?.url, initialProperty?.brand, initialProperty?.city, initialProperty?.state]);
+
+  const [storage, setStorage] = useState<StorageDescriptor | null>(null);
+  useEffect(() => {
+    let active = true;
+    fetch("/api/tasks/site-crawl/runs")
+      .then(async (res) => {
+        if (!active) return null;
+        // A 503 means production refused the in-memory fallback: still ephemeral.
+        if (res.status === 503) return EPHEMERAL_STORAGE;
+        if (!res.ok) return null;
+        const json = (await res.json()) as { storage?: StorageDescriptor };
+        return json.storage ?? null;
+      })
+      .then((descriptor) => {
+        if (active) setStorage(descriptor);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const [pages, setPages] = useState<SitemapPage[]>(sitemap.pages as SitemapPage[]);
   const [files, setFiles] = useState<File[]>([]);
   const [template, setTemplate] = useState<TemplateId>("A");
@@ -491,14 +514,17 @@ export default function Studio({
 
         {step === 1 && (
           <>
-            <div className="rounded-lg border border-dashed border-slate-300 bg-slate-50 px-4 py-3 text-body text-slate-600 dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-400">
-              <strong className="font-semibold">Ephemeral storage:</strong> property profiles and
-              URL scans are held in this server instance&rsquo;s memory unless Supabase is
-              configured (<code className="font-mono">SUPABASE_URL</code> +{" "}
-              <code className="font-mono">SUPABASE_SERVICE_ROLE_KEY</code>), and are lost on every
-              deploy or restart. Saving a run requires Supabase — without it, &ldquo;Save
-              run&rdquo; reports that persistence is unavailable.
-            </div>
+            {storage && !storage.persistent && (
+              <div
+                role="alert"
+                className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-body text-amber-900"
+              >
+                Data is not saved — connect Supabase (free).{" "}
+                <a href={SETUP_FREE_STACK_URL} target="_blank" rel="noreferrer" className="font-semibold underline">
+                  docs/SETUP_FREE_STACK.md
+                </a>
+              </div>
+            )}
             <PropertySetup
               property={property}
               onChange={setProperty}

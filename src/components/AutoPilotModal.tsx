@@ -4,6 +4,7 @@ import { useState } from "react";
 import { downloadBase64WithCountdown, downloadTextWithCountdown } from "@/lib/download-manager";
 import { Button } from "@/components/ui/index";
 import { PanelCard as Card } from "@/components/data/index";
+import { SETUP_FREE_STACK_URL } from "@/core/storage";
 
 interface PropertyInput {
   name: string;
@@ -23,7 +24,37 @@ interface Props {
 
 type StepStatus = "idle" | "running" | "done" | "flagged" | "error" | "skipped";
 
-interface StepState {
+interface CodedError extends Error {
+  code?: string;
+}
+
+function codedError(message: string, code?: string): CodedError {
+  const error = new Error(message) as CodedError;
+  error.code = code;
+  return error;
+}
+
+/** Upper bound so a stuck crawl can never leave step 1 spinning forever. */
+export function crawlMaxIterations(maxPages: number, batchSize: number): number {
+  const safeBatch = Math.max(1, batchSize);
+  const safePages = Math.max(1, maxPages);
+  return Math.ceil(safePages / safeBatch) + 5;
+}
+
+/** The state transition applied when the crawl throws: step 1 is never left running. */
+export function stepsAfterCrawlFailure(steps: StepState[], message: string): StepState[] {
+  return steps.map((s) => (s.id === "site-crawl" ? { ...s, status: "error" as const, detail: message } : s));
+}
+
+/** Terminal statuses count as finished; "running"/"idle" never do. */
+export function pipelinePercent(steps: StepState[], selectedIds: Set<string>): number {
+  const finished = new Set<StepStatus>(["done", "flagged", "error", "skipped"]);
+  const total = [...selectedIds].filter((id) => PIPELINE_STEPS.some((s) => s.id === id)).length || 1;
+  const count = steps.filter((s) => selectedIds.has(s.id) && finished.has(s.status)).length;
+  return Math.min(100, Math.round((count / total) * 100));
+}
+
+export interface StepState {
   id: string;
   label: string;
   status: StepStatus;
@@ -67,6 +98,7 @@ export function AutoPilotModal({
   const [running, setRunning] = useState(false);
   const [finished, setFinished] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [errorCode, setErrorCode] = useState<string | null>(null);
   const [copiedStepId, setCopiedStepId] = useState<string | null>(null);
 
   const canRun = Boolean(activeProperty.name.trim() && activeProperty.url.trim());
@@ -76,19 +108,23 @@ export function AutoPilotModal({
   };
 
   async function runSiteCrawlLoop(): Promise<string> {
+    const maxPages = 50;
+    const batchSize = 10;
+    const maxIterations = crawlMaxIterations(maxPages, batchSize);
     updateStep("site-crawl", { status: "running", detail: "Starting crawl..." });
     const startRes = await fetch("/api/tasks/site-crawl/run", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         url: activeProperty.url.trim(),
-        maxPages: 50,
+        maxPages,
         crawlDepth: 3,
-        batchSize: 10,
+        batchSize,
       }),
     });
-    const startJson = (await startRes.json()) as {
+    const startJson = (await startRes.json().catch(() => ({}))) as {
       error?: string;
+      code?: string;
       data?: {
         crawlRunId: string;
         status: string;
@@ -96,7 +132,7 @@ export function AutoPilotModal({
       };
     };
     if (!startRes.ok || !startJson.data) {
-      throw new Error(startJson.error || "Site crawl failed to start.");
+      throw codedError(startJson.error || "Site crawl failed to start.", startJson.code);
     }
 
     let current = startJson.data;
@@ -105,17 +141,21 @@ export function AutoPilotModal({
       detail: `Crawled ${current.progress.crawled} / ${current.progress.discovered} pages...`,
     });
 
+    let iterations = 0;
     while (current.status === "running") {
+      if (iterations >= maxIterations) throw codedError("Crawl did not finish");
+      iterations += 1;
       const stepRes = await fetch("/api/tasks/site-crawl/run", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           crawlRunId: current.crawlRunId,
-          batchSize: 10,
+          batchSize,
         }),
       });
-      const stepJson = (await stepRes.json()) as {
+      const stepJson = (await stepRes.json().catch(() => ({}))) as {
         error?: string;
+        code?: string;
         data?: {
           crawlRunId: string;
           status: string;
@@ -123,7 +163,7 @@ export function AutoPilotModal({
         };
       };
       if (!stepRes.ok || !stepJson.data) {
-        throw new Error(stepJson.error || "Site crawl batch failed.");
+        throw codedError(stepJson.error || "Site crawl batch failed.", stepJson.code);
       }
       current = stepJson.data;
       updateStep("site-crawl", {
@@ -145,6 +185,7 @@ export function AutoPilotModal({
       return;
     }
     setError(null);
+    setErrorCode(null);
     setRunning(true);
     setFinished(false);
     setSteps(PIPELINE_STEPS.map((s) => ({ id: s.id, label: s.label, status: "idle" })));
@@ -153,7 +194,17 @@ export function AutoPilotModal({
 
     try {
       if (selectedIds.has("site-crawl")) {
-        crawlRunId = await runSiteCrawlLoop();
+        try {
+          crawlRunId = await runSiteCrawlLoop();
+        } catch (crawlErr) {
+          const err = crawlErr as CodedError;
+          // A failed crawl must never leave step 1 "running", and none of the
+          // dependent steps may start on a missing/incomplete crawl.
+          setSteps((prev) => stepsAfterCrawlFailure(prev, err.message));
+          setError(err.message);
+          setErrorCode(err.code ?? null);
+          return;
+        }
       } else {
         updateStep("site-crawl", { status: "skipped", detail: "Using latest existing Site Crawl" });
       }
@@ -225,9 +276,7 @@ export function AutoPilotModal({
     }
   }
 
-  const completedCount = steps.filter((s) => s.status === "done" || s.status === "flagged").length;
-  const activeTotal = selectedIds.size || 1;
-  const pct = Math.min(100, Math.round((completedCount / activeTotal) * 100));
+  const pct = pipelinePercent(steps, selectedIds);
 
   return (
     <Card
@@ -349,6 +398,13 @@ export function AutoPilotModal({
         {error && (
           <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2 text-caption text-rose-700">
             {error}
+            {errorCode === "storage_not_configured" && (
+              <span className="mt-1 block">
+                <a href={SETUP_FREE_STACK_URL} target="_blank" rel="noreferrer" className="underline font-semibold">
+                  docs/SETUP_FREE_STACK.md
+                </a>
+              </span>
+            )}
           </div>
         )}
 
