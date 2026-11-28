@@ -63,6 +63,13 @@ this task):
 - Tests: `tests/platform-health.test.ts` (200 without a session, no secrets,
   ephemeral storage mapping, signed-out message, warning badge).
 
+## #18 — /daily-session returns a real redirect
+
+- Deleted `src/app/daily-session/page.tsx` (which returned 200 then redirected
+  in the browser) and declared a permanent config redirect in
+  `next.config.mjs`.
+- Tests: `tests/daily-session-redirect.test.ts` (308 declaration and no page).
+
 ### Note on commit `e68d859`
 
 That unpushed commit is labelled `fix(#3)` but its content — restoring
