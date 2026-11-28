@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Button } from "@/components/ui/index";
+import { Button, toast } from "@/components/ui/index";
+import { copyToClipboard } from "@/lib/clipboard";
 
 interface ExecutivePitchDeckProps {
   property?: {
@@ -45,7 +46,7 @@ export function ExecutivePitchDeckModal({
     window.print();
   };
 
-  const handleCopySummary = () => {
+  const handleCopySummary = async () => {
     const summary = `EXECUTIVE PITCH DECK TEMPLATE
 PREPARED BY: ${agencyName}${agencyTagline ? ` (${agencyTagline})` : ""}
 CLIENT: ${propertyName}${location ? ` (${location})` : ""}
@@ -66,7 +67,10 @@ CHECKLIST
 
 CONTACT: ${contactEmail || "[add contact email]"}`;
 
-    navigator.clipboard?.writeText(summary);
+    if (!(await copyToClipboard(summary))) {
+      toast.error("Couldn't copy. Use the download option instead.");
+      return;
+    }
     setCopiedSummary(true);
     setTimeout(() => setCopiedSummary(false), 2500);
   };

@@ -18,6 +18,7 @@ import {
   type TrainedKeywordDeliverable,
   type TrainedKeywordRow,
 } from "@/data/trained-keyword-matrices";
+import { copyToClipboard } from "@/lib/clipboard";
 
 export function KeywordsPageClient() {
   const { activeProperty } = useWorkspace();
@@ -97,15 +98,18 @@ export function KeywordsPageClient() {
 
   const topAnchorRank = currentDeliverable.matrix[0]?.currentRank ?? null;
 
-  function handleCopyTsv() {
+  async function handleCopyTsv() {
     const tsv = [
       ["Page", "Path", "Target Keyword", "Monthly SV", "KD", "Bucket", "Current Rank", "Demand Grounding", "On-Page Guidance"].join("\t"),
       ...filteredRows.map((r) =>
         [r.pageName, r.path, r.keyword, r.volume, r.kd, r.bucket, r.currentRank, r.rationale, r.placement].join("\t")
       ),
     ].join("\n");
-    void navigator.clipboard?.writeText(tsv);
-    toast.success("Copied TSV matrix to clipboard");
+    if (await copyToClipboard(tsv)) {
+      toast.success("Copied TSV matrix to clipboard");
+    } else {
+      toast.error("Couldn't copy. Use Export CSV instead.");
+    }
   }
 
   function handleExportCsv() {

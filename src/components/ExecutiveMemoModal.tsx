@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Button } from "@/components/ui/index";
+import { Button, toast } from "@/components/ui/index";
+import { copyToClipboard } from "@/lib/clipboard";
 
 interface ExecutiveMemoProps {
   property?: {
@@ -66,8 +67,11 @@ Prepared with SEO Studio Intelligence Suite.`;
     window.print();
   };
 
-  const handleCopy = () => {
-    navigator.clipboard.writeText(memoText);
+  const handleCopy = async () => {
+    if (!(await copyToClipboard(memoText))) {
+      toast.error("Couldn't copy. Use Print instead.");
+      return;
+    }
     setCopied(true);
     setTimeout(() => setCopied(false), 2500);
   };

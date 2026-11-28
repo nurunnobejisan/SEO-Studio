@@ -5,6 +5,7 @@ import { downloadBase64WithCountdown, downloadTextWithCountdown } from "@/lib/do
 import { Button } from "@/components/ui/index";
 import { PanelCard as Card } from "@/components/data/index";
 import { SETUP_FREE_STACK_URL } from "@/core/storage";
+import { copyToClipboard } from "@/lib/clipboard";
 
 interface PropertyInput {
   name: string;
@@ -379,8 +380,8 @@ export function AutoPilotModal({
                   {step.jsonLdScript && (
                     <button
                       type="button"
-                      onClick={() => {
-                        void navigator.clipboard.writeText(step.jsonLdScript!);
+                      onClick={async () => {
+                        if (!(await copyToClipboard(step.jsonLdScript!))) return;
                         setCopiedStepId(step.id);
                         setTimeout(() => setCopiedStepId(null), 2000);
                       }}

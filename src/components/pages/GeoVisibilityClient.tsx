@@ -20,6 +20,7 @@ import {
   toast,
 } from "@/components/ui/index";
 import { downloadTextWithCountdown } from "@/lib/download-manager";
+import { copyToClipboard } from "@/lib/clipboard";
 
 export function GeoVisibilityClient() {
   const { activeProperty, updateProperty } = useWorkspace();
@@ -278,9 +279,12 @@ export function GeoVisibilityClient() {
                   variant="secondary"
                   size="sm"
                   icon={<Copy className="h-3.5 w-3.5" />}
-                  onClick={() => {
-                    void navigator.clipboard?.writeText(jsonString);
-                    toast.success("Copied JSON batch");
+                  onClick={async () => {
+                    if (await copyToClipboard(jsonString)) {
+                      toast.success("Copied JSON batch");
+                    } else {
+                      toast.error("Couldn't copy. Use Export JSON instead.");
+                    }
                   }}
                 >
                   Copy JSON

@@ -63,6 +63,14 @@ this task):
 - Tests: `tests/platform-health.test.ts` (200 without a session, no secrets,
   ephemeral storage mapping, signed-out message, warning badge).
 
+## #19 — Copy actions report failure
+
+- Added `src/lib/clipboard.ts` with `copyToClipboard()` returning a boolean, and
+  replaced every `navigator.clipboard.writeText` call under `src/components/`
+  (13 call sites) with awaited success/error reporting.
+- Tests: `tests/clipboard.test.ts` (rejection, missing API, success, and a
+  source scan that fails on any remaining unguarded write).
+
 ## #18 — /daily-session returns a real redirect
 
 - Deleted `src/app/daily-session/page.tsx` (which returned 200 then redirected

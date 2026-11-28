@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Button } from "@/components/ui/index";
+import { Button, toast } from "@/components/ui/index";
+import { copyToClipboard } from "@/lib/clipboard";
 
 interface ClientEmailProps {
   propertyName?: string;
@@ -102,8 +103,11 @@ SEO Studio Team`;
     window.open(url, "_blank", "noopener,noreferrer");
   };
 
-  const handleCopyClipboard = () => {
-    navigator.clipboard.writeText(`${subject}\n\n${body}`);
+  const handleCopyClipboard = async () => {
+    if (!(await copyToClipboard(`${subject}\n\n${body}`))) {
+      toast.error("Couldn't copy. Use Open in Gmail instead.");
+      return;
+    }
     setCopied(true);
     setTimeout(() => setCopied(false), 2500);
   };
