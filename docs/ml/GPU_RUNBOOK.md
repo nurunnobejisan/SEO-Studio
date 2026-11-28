@@ -77,6 +77,31 @@ python3 -m ml.train.dpo \
   --require-ready
 ```
 
+---
+
+## Step 1c — Build the Tier 2 task slices (v2 WP4, D-039)
+
+Builds gitignored `data/build/tier2-<task>.jsonl` +
+`data/build/tier2.report.json` for the four Tier 2 jobs
+(`semantic_reasoning`, `rag_synthesis`, `intent_mapping`,
+`entity_gap_analysis`). Rows must already carry a Tier 2 task tag (`task` or
+`metadata.category`) — the builder refuses untagged rows and never infers a
+task from prompt text. The same gate family as `build_sft.py` applies
+(licence registry, synthetic ban, golden refusal, PII, dedupe, host split).
+
+```bash
+python3 -m ml.train.build_tier2 \
+  --in data/raw/tier2-tagged.jsonl=vault \
+  --out-dir data/build \
+  --report data/build/tier2.report.json
+npm run train:validate          # governance + golden gates still green
+```
+
+With no tagged Tier 2 source rows available the builder keeps 0 rows and the
+report records every refusal — that zero state is truthful, not a failure.
+Tier 2 adapters graduate to `readyTasks` only through the measured D-036
+path (`ml.serve.register --ready-task`), same as Tier 1.
+
 **DPO ship gate (same chain as Step 5):** the DPO adapter must **beat the SFT
 adapter on the golden set** (at temperature 0, same endpoint protocol) and
 **no golden gate may regress** (`jsonld_valid >= 95%`, `invented_metrics = 0`,

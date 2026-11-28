@@ -383,6 +383,33 @@ Built this run:
 
 # SEO-Studio AI SEO Model (v2) — End of run
 
+## WP4 — Tier 2 training slices (branch `ml/v2-wp4-tier2-slices`, follow-up pass)
+
+WP4 was deferred at the v2 end (see below); it was built afterwards in a
+follow-up pass, stacked on top of WP10. Everything in the earlier sections
+about WP4 being "not started" applied only up to `ml/v2-wp10-model-card`.
+
+- `ml/train/build_tier2.py` builds per-task Tier 2 slices
+  (`data/build/tier2-<task>.jsonl` for the four Tier 2 jobs + a truthful
+  `data/build/tier2.report.json`). Gates are the same family as
+  `build_sft.py`: licence registry, per-job allowed sources, the synthetic
+  ban (D-026), golden content/host refusal, PII stripping, content dedupe,
+  deterministic host split (`build_sft.assign_host_split`).
+- One new rule (D-039): a row must already carry a Tier 2 task tag
+  (`task` or `metadata.category`); untagged rows are refused and counted.
+  The builder never infers a task from prompt text.
+- Data reality is unchanged and honest: with only unreviewed repo-synthetic
+  rows available, the builder keeps 0 rows and the report says so
+  (`repo_synthetic_unreviewed` counts). Nothing was fabricated to fill the
+  slices.
+- Tests: `tests/python/test_ml_build_tier2.py` — 16 tests (kept rows + meta,
+  missing/non-Tier 2 tags, synthetic ban, unknown sources, first-party
+  consent/tenant, duplicates, golden content + hosts, PII, zero-input
+  truthfulness, `main()` outputs, per-job parametrization).
+- Docs: D-039 appended to `docs/ml/DECISIONS.md`; the missing D-038 entry
+  (WP10's Common Crawl proposal decision) was also recorded — WP10 created
+  the proposal file but never appended the decision itself.
+
 ## Status table
 
 | WP | Title | Branch | PR | Status |
@@ -390,7 +417,7 @@ Built this run:
 | WP1 | Human review queue | `ml/v2-wp1-review-queue` | [#79](https://github.com/nurunnobejisan/SEO-Studio/pull/79) | **built, merged into stack** |
 | WP2 | DPO pair builder + feedback loop | `ml/v2-wp2-dpo-builder` | [#82](https://github.com/nurunnobejisan/SEO-Studio/pull/82) | **built** |
 | WP3 | Per-task measured readiness (`readyTasks`) | `ml/v2-wp3-readytasks` | [#84](https://github.com/nurunnobejisan/SEO-Studio/pull/84) | **built** |
-| WP4 | Tier 2 training slices | — | — | **not started** (see below) |
+| WP4 | Tier 2 training slices | `ml/v2-wp4-tier2-slices` | stacked on WP10 | **built (follow-up pass)** |
 | WP5 | Page-type classifier training | — | — | **not started** (see below) |
 | WP6 | Monitoring dashboards + circuit breaker | — | — | **not started** (see below) |
 | WP7 | Serving hardening | — | — | **not started** (see below) |
@@ -398,8 +425,23 @@ Built this run:
 | WP9 | Weekly dataset refresh workflow | `ml/v2-wp9-weekly-refresh` | [#86](https://github.com/nurunnobejisan/SEO-Studio/pull/86) | **built** |
 | WP10 | Model card + CC proposal + docs | `ml/v2-wp10-model-card` | stacked on #86 | **built** |
 
-Branches are stacked in merge order: #79 → #82 → #84 → #85 → #86 → WP10.
+Branches are stacked in merge order: #79 → #82 → #84 → #85 → #86 → WP10 →
+WP4 (`ml/v2-wp4-tier2-slices`).
 None was merged by the agent — merging is a human action.
+
+## Check results (WP4 follow-up, on `ml/v2-wp4-tier2-slices`)
+
+- `npm run typecheck` — clean
+- `npm run lint` — no warnings/errors
+- `npx vitest run` — **853 tests passed**
+- `npm run test:ts` — green
+- `npm run test:seo` — green
+- `npm run train:validate` — golden v2 + sources + 17 dataset cards in sync
+- `npm run ml:golden:check` — golden set matches frozen hash
+- `python3 -m pytest tests/python -q` — **488 passed, 1 skipped** (+16 Tier 2 builder tests)
+- `python3 -m ruff check ml/train/build_tier2.py tests/python/test_ml_build_tier2.py` — clean
+- `npm run build` — production build succeeds
+- Chrome extension `tsc` — clean
 
 ## Check results (final, on `ml/v2-wp10-model-card`)
 
@@ -427,12 +469,14 @@ None was merged by the agent — merging is a human action.
 - Golden v2 candidates remain `humanReviewed: false`; no review row was
   approved by the agent (hard limit).
 
-## Why WP4–WP7 were not started
+## Why WP5–WP7 were not started
 
-- **WP4 (Tier 2 slices):** the measured-graduation path (D-036) and the ship
-  gates now exist; the missing piece is training data for Tier 2 tasks, which
-  requires the human GPU run and source pulls — building unmeasurable slices
-  would have produced untestable scaffolding only.
+(WP4 was deferred at v2 end but subsequently built in the follow-up pass —
+see its section above. These three remain deferred.)
+
+- **WP4 (Tier 2 slices):** ~~deferred~~ **built** in the follow-up pass;
+  the builder is gated and truthful at 0 rows until human-reviewed source
+  data exists.
 - **WP5 (classifier training):** needs an actual training run + labelled
   data; the eval-side classifier reporting already exists in `run_eval.py`.
 - **WP6 (monitoring + circuit breaker):** the gate counters and shadow

@@ -605,3 +605,46 @@ proxying keeps one safety path.
 **Reverse.** Restore the direct-endpoint branches in
 `custom-model-client.ts` (v1 behaviour) — not recommended; keys would again
 leave the backend.
+
+### D-038 — Common Crawl metadata slice is a proposal, not a registry change
+
+**Date.** 2026-11-29 (recorded in the WP4 follow-up pass; the decision was
+made during WP10 but the entry was missing from this file until then).
+
+**Decision.** A possible Common Crawl metadata slice is recorded as a
+proposal only (`docs/ml/PROPOSAL-commoncrawl-metadata.md`). `ml/sources.yaml`
+was deliberately untouched: CC's licence situation (five open questions in the
+proposal) is unresolved, and no registry entry ships until a human answers
+them.
+
+**Reason.** Adding an unverified source to the licence registry is how
+contamination enters the pipeline (rule 3); the proposal keeps the idea
+visible without making it trainable.
+
+**Reverse.** Answer the five licence questions, then add a registry entry
+with the resolved licence and a dataset card.
+
+### D-039 — Tier 2 slices are built by a dedicated gated builder, never inferred from prompt text
+
+**Date.** 2026-11-29.
+
+**Decision.** `ml/train/build_tier2.py` builds per-task Tier 2 slices
+(`data/build/tier2-<task>.jsonl` + `data/build/tier2.report.json`) for the
+four Tier 2 jobs (`semantic_reasoning`, `rag_synthesis`, `intent_mapping`,
+`entity_gap_analysis`). It reuses the same gate family as `build_sft.py` —
+licence registry, per-job allowed sources, the synthetic ban (D-026), golden
+content/host refusal, PII stripping, content dedupe, deterministic host
+split — and adds one rule: a row must already carry a Tier 2 task tag
+(`task` or `metadata.category`). Rows without a tag are refused and counted;
+the builder never maps prompt text to a task semantically. Graduation to
+`readyTasks` still goes exclusively through the measured D-036 path.
+
+**Reason.** Tag inference would be fabrication: a wrong tag trains the wrong
+task adapter and the D-036 gates would then measure an adapter trained on
+mislabeled data. Refusing untagged rows keeps the zero-data state honest —
+today every available row is refused (`repo_synthetic_unreviewed`), and the
+report says so.
+
+**Reverse.** Allow prompt-text task inference only with a human-reviewed
+mapping table recorded as a new D-number and a test fixture proving each
+mapping.
