@@ -35,3 +35,27 @@ this task):
   `tests/autopilot-storage-failure.test.ts` (error state, cap, percent).
 - Manual/live verification and full check results: pending until the branch is
   complete; this file is updated before the PR is opened.
+
+## #2 — exact Search Console connection state
+
+- `GET /api/gsc/status` (operator-protected) returns one of
+  `missing_credentials`, `invalid_credentials`, `no_access`, `connected`.
+- `no_access` includes the service-account email and the exact Search Console
+  → Users and permissions action; domain properties are matched before www/bare
+  URLs.
+- The Search Console page shows an actionable banner with a working
+  **Check connection** retry instead of a generic "not connected" message.
+- Tests: `tests/gsc-status.test.ts` (all four states, site matching, bearer and
+  session authorization).
+
+## #3 — operator auth on API writes and costly reads
+
+- Restored `src/lib/security/operator.ts` (dropped from `main` by a rebase) and
+  wired it into `src/middleware.ts`; bearer tokens are compared with
+  SHA-256 + constant-time byte comparison, and signed platform session cookies
+  are accepted as the console's normal sign-in path.
+- `POST /api/platform/session` stays public so the login cannot deadlock;
+  health reads and non-protected GETs remain public. CSP/headers, SSRF guard
+  and rate limits are unchanged.
+- Tests: `tests/operator-auth.test.ts` (write coverage, sign-in exemption,
+  protected GET prefixes including `/api/gsc` and `/api/properties`, preflight).

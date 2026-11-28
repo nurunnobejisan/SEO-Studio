@@ -34,5 +34,28 @@ local previews), set `ALLOW_EPHEMERAL_STORAGE=true`.
 | `SUPABASE_URL` | Vercel Production + Preview | Supabase Project URL |
 | `SUPABASE_SERVICE_ROLE_KEY` | Vercel Production + Preview | Durable store access |
 | `ALLOW_EPHEMERAL_STORAGE` | Optional, local only | Explicitly allow in-memory stores |
+| `GOOGLE_SERVICE_ACCOUNT_B64` | Vercel Production + Preview | Base64 Search Console service-account JSON |
 
 Never put values in `.env.example`; it lists names only, with empty values.
+
+## Connect Google Search Console (free)
+
+1. Create a Google Cloud project.
+2. Enable the **Google Search Console API** for that project.
+3. Create a **service account**, download its JSON key, and base64-encode the
+   whole file: `base64 -i service-account.json | tr -d '\n'`.
+4. Set the result as `GOOGLE_SERVICE_ACCOUNT_B64` in Vercel (Production +
+   Preview) and redeploy.
+5. In Search Console → **Settings → Users and permissions**, add the service
+   account's `client_email` as a **Restricted user** on **each** client property.
+6. Redeploy/retry **Check connection** on the Search Console page.
+
+`GET /api/gsc/status` (operator-protected) reports exactly one of:
+
+- `missing_credentials` — set `GOOGLE_SERVICE_ACCOUNT_B64`.
+- `invalid_credentials` — bad JSON or failed token exchange; fix the key.
+- `no_access` — add the reported service-account email as a Restricted user.
+- `connected` — lists the sites the account can see and the matched property.
+
+Property matching tries `sc-domain:example.com`, then `https://www.example.com/`
+(and the bare URL), and uses whichever the account lists.
