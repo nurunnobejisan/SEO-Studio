@@ -107,11 +107,25 @@ function DiffList({ triage }: { triage: PatchTriage }) {
 
 /* -------------------------------------------------------------- overview -- */
 
-export function OverviewPanel({ data, onRefresh }: { data: ConsoleData; onRefresh: () => void }) {
+export function OverviewPanel({
+  data,
+  onRefresh,
+  publicHealth,
+  signedIn,
+  onSignIn,
+}: {
+  data: ConsoleData;
+  onRefresh: () => void;
+  publicHealth?: HealthResponse | null;
+  signedIn?: boolean;
+  onSignIn?: () => void;
+}) {
   const pending = data.approvals.filter((a) => a.status === "pending").length;
   const undoable = data.history.filter((h) => !h.undone && h.snapshotId).length;
   const integrity = data.audit?.verification;
   const recent = (data.audit?.entries ?? []).slice(-6).reverse();
+  const health = data.health ?? publicHealth;
+  const ephemeral = health?.storage === "memory";
 
   return (
     <div className="space-y-5">
@@ -132,27 +146,43 @@ export function OverviewPanel({ data, onRefresh }: { data: ConsoleData; onRefres
           subtitle="Gateway health and storage"
           actions={<Button size="sm" variant="secondary" onClick={onRefresh}>Refresh</Button>}
         >
-          {data.health ? (
-            <dl className="grid grid-cols-2 gap-3 text-body">
-              <div>
-                <dt className="text-caption font-semibold uppercase tracking-wide text-slate-400">Version</dt>
-                <dd className="mt-0.5 font-mono text-slate-800 dark:text-slate-200">{data.health.version}</dd>
-              </div>
-              <div>
-                <dt className="text-caption font-semibold uppercase tracking-wide text-slate-400">Uptime</dt>
-                <dd className="mt-0.5 text-slate-800 dark:text-slate-200">{Math.round(data.health.uptimeMs / 1000)}s</dd>
-              </div>
-              <div>
-                <dt className="text-caption font-semibold uppercase tracking-wide text-slate-400">Status</dt>
-                <dd className="mt-0.5"><Badge variant={data.health.ok ? "success" : "error"}>{data.health.ok ? "online" : "offline"}</Badge></dd>
-              </div>
-              <div>
-                <dt className="text-caption font-semibold uppercase tracking-wide text-slate-400">Audit log</dt>
-                <dd className="mt-0.5 text-slate-800 dark:text-slate-200">{data.audit?.entries.length ?? 0} entries</dd>
-              </div>
-            </dl>
+          {health ? (
+            <>
+              <dl className="grid grid-cols-2 gap-3 text-body">
+                <div>
+                  <dt className="text-caption font-semibold uppercase tracking-wide text-slate-400">Version</dt>
+                  <dd className="mt-0.5 font-mono text-slate-800 dark:text-slate-200">{health.version}</dd>
+                </div>
+                <div>
+                  <dt className="text-caption font-semibold uppercase tracking-wide text-slate-400">Uptime</dt>
+                  <dd className="mt-0.5 text-slate-800 dark:text-slate-200">{Math.round(health.uptimeMs / 1000)}s</dd>
+                </div>
+                <div>
+                  <dt className="text-caption font-semibold uppercase tracking-wide text-slate-400">Status</dt>
+                  <dd className="mt-0.5"><Badge variant={health.ok ? "success" : "error"}>{health.ok ? "online" : "offline"}</Badge></dd>
+                </div>
+                <div>
+                  <dt className="text-caption font-semibold uppercase tracking-wide text-slate-400">Storage</dt>
+                  <dd className="mt-0.5"><Badge variant={ephemeral ? "warning" : "success"}>{health.storage ?? "jsonl"}</Badge></dd>
+                </div>
+              </dl>
+              {ephemeral && (
+                <p className="mt-3 text-caption text-amber-700 dark:text-amber-300">
+                  Ephemeral storage: state is lost on every Vercel cold start. Configure a durable store before using this console for real clients.
+                </p>
+              )}
+            </>
+          ) : signedIn === false ? (
+            <div className="space-y-2">
+              <p className="text-body text-slate-600 dark:text-slate-300">
+                Sign in with the operator token to view runtime status.
+              </p>
+              {onSignIn && <Button size="sm" onClick={onSignIn}>Sign in</Button>}
+            </div>
           ) : (
-            <p className="text-body text-slate-400">Health endpoint unreachable.</p>
+            <p className="text-body text-slate-400">
+              Health endpoint unreachable. Use Refresh to retry.
+            </p>
           )}
         </Card>
 

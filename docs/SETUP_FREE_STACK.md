@@ -35,8 +35,25 @@ local previews), set `ALLOW_EPHEMERAL_STORAGE=true`.
 | `SUPABASE_SERVICE_ROLE_KEY` | Vercel Production + Preview | Durable store access |
 | `ALLOW_EPHEMERAL_STORAGE` | Optional, local only | Explicitly allow in-memory stores |
 | `GOOGLE_SERVICE_ACCOUNT_B64` | Vercel Production + Preview | Base64 Search Console service-account JSON |
+| `PLATFORM_OPERATOR_TOKEN` | Vercel Production + Preview | Operator-console sign-in token |
+| `PLATFORM_SESSION_SECRET` | Vercel Production + Preview | HMAC key for signed `cw_session` cookies |
 
 Never put values in `.env.example`; it lists names only, with empty values.
+
+## Operator Console sign-in (free)
+
+Generate two independent random values locally with `openssl rand -hex 32` and
+add them to Vercel (Production + Preview) as `PLATFORM_OPERATOR_TOKEN` and
+`PLATFORM_SESSION_SECRET`. Redeploy, open `/platform`, paste the operator token
+into the sign-in field, and the console will mint a signed `cw_session` cookie.
+Without these values the console stays signed out and its protected panels are
+hidden — it will not claim that the health endpoint is unreachable.
+
+`GET /api/platform/health` is public and read-only; it returns
+`{ ok, version, storage, uptimeMs }` with no secrets. On Vercel the platform's
+NDJSON state lives in `/tmp`, which is wiped on every cold start, so the badge
+reports `storage: "memory"` (ephemeral) until a durable store is configured.
+Use Supabase for the application's durable crawl/task data.
 
 ## Connect Google Search Console (free)
 

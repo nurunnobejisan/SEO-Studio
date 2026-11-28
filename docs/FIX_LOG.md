@@ -48,14 +48,26 @@ this task):
 - Tests: `tests/gsc-status.test.ts` (all four states, site matching, bearer and
   session authorization).
 
-## #3 — operator auth on API writes and costly reads
+## #3 — Operator Console runtime status
 
-- Restored `src/lib/security/operator.ts` (dropped from `main` by a rebase) and
-  wired it into `src/middleware.ts`; bearer tokens are compared with
-  SHA-256 + constant-time byte comparison, and signed platform session cookies
-  are accepted as the console's normal sign-in path.
-- `POST /api/platform/session` stays public so the login cannot deadlock;
-  health reads and non-protected GETs remain public. CSP/headers, SSRF guard
-  and rate limits are unchanged.
-- Tests: `tests/operator-auth.test.ts` (write coverage, sign-in exemption,
-  protected GET prefixes including `/api/gsc` and `/api/properties`, preflight).
+- Added public, read-only `GET /api/platform/health` →
+  `{ ok, version, storage, uptimeMs }`, no auth, still rate-limited.
+- Signed-out console now says "Sign in with the operator token to view runtime
+  status" with a sign-in button; it never reports the endpoint unreachable
+  when no request was made. Full panels stay behind sign-in.
+- The header badge uses the public probe for both signed-in and signed-out
+  states, and a warning badge reports `storage: memory` (Vercel `/tmp` is
+  ephemeral).
+- `SETUP_FREE_STACK.md` documents `PLATFORM_OPERATOR_TOKEN` and
+  `PLATFORM_SESSION_SECRET` (`openssl rand -hex 32`).
+- Tests: `tests/platform-health.test.ts` (200 without a session, no secrets,
+  ephemeral storage mapping, signed-out message, warning badge).
+
+### Note on commit `e68d859`
+
+That unpushed commit is labelled `fix(#3)` but its content — restoring
+`src/lib/security/operator.ts` (dropped from `main` by a rebase), accepting a
+valid platform session cookie, and adding `/api/properties` to the protected GET
+prefixes — is the operator-auth groundwork required by **#11**. It also
+protects the #2 status endpoint. No history was rewritten to re-label it; this
+entry records the correct mapping for the final PR table.

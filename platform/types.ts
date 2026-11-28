@@ -196,4 +196,6 @@ export interface HealthResponse {
   ok: true;
   version: string;
   uptimeMs: number;
+  /** Effective persistence of this instance; present on the public health probe. */
+  storage?: "jsonl" | "memory" | "supabase";
 }
