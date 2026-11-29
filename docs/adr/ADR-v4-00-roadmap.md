@@ -347,10 +347,12 @@ No new persisted tables in WS2. Extend the pure contracts:
    manufactured here. Report progress only; never set `humanReviewed: true`.
 2. ✅ **Fixed in PR #0 follow-up:** `scripts/check-golden-v2.ts` now enforces the v1-golden
    host/hash exclusion required by its README.
-3. No `docs/ml/ADAPTER_LIMIT_REPORT.md` yet; no per-task adapter vs frontier vs deterministic
-   comparison with confidence intervals. **Do not proceed past this report unless the adapter is
-   demonstrably the bottleneck on named tasks.**
-4. Exact `Qwen/Qwen3.5-*` repo id and licence card are unverified.
+3. ✅ PR 3b added `docs/ml/ADAPTER_LIMIT_REPORT.md`; it is currently `STOP` with
+   no measured per-task comparison. **Do not proceed past this report unless the
+   adapter is demonstrably the bottleneck on named tasks.**
+4. ✅ Identity/licence verified for six Qwen3.5 repos in
+   `docs/ml/WS3_EXPERIMENT_PREP.md` (2026-11-29); the exact training base is still
+   unpinned and no score follows from the card check.
 5. `routeTask()` is no longer an allow-list leak (§1 #6 — fixed in PR #0 follow-up), but it is
    still not the serving gate; WS3 must not "move" tasks by editing only the router —
    `src/core/claude.ts`, registry `readyTasks` (D-036), and validator fallback must agree.
@@ -400,8 +402,10 @@ No new application tables. Artifacts:
 - PR 3a: golden_v2 review queue + progress report (may end at "blocked on review"; the leakage
   check landed in PR #0 follow-up).
 - PR 3b: adapter-limit evidence report (stop if it does not justify a change).
-- PR 3c: Experiment A (Qwen3.5) behind gates.
-- PR 3d: Experiment B (Tier 2 canary) behind gates.
+- PR 3c: Experiment A (Qwen3.5) behind gates; prep checklist in
+  `docs/ml/WS3_EXPERIMENT_PREP.md`.
+- PR 3d: Experiment B (Tier 2 canary) behind gates; same prep checklist and
+  operator sign-off apply.
 - Update `docs/ml/DATA_CARD.md` (including the stale source-count table), model card, `CHANGELOG.md`.
 
 ---
