@@ -648,3 +648,30 @@ report says so.
 **Reverse.** Allow prompt-text task inference only with a human-reviewed
 mapping table recorded as a new D-number and a test fixture proving each
 mapping.
+
+### D-040 — The classifier trains on a host-split, scores on eval only, and may never train on synthetic or Common Crawl rows
+
+**Date.** 2026-11-29.
+
+**Decision.** `ml/train/build_classifier.py` wraps the v1 classifier
+(`ml/retrieve/classifier.py`) with the training discipline it lacked:
+`build` gates, dedupes, PII-strips and host-splits labelled `MlExample` rows
+into `data/build/classifier-train.jsonl` / `classifier-eval.jsonl`; `fit`
+trains on the train split only and scores on the eval split only, refusing
+any score when the eval split is below `MIN_EVAL_ROWS_FOR_SCORE` rows, has a
+single true label, or overlaps the train split by fingerprint — the report
+then records `macroF1: null` plus a reason. The classifier's source
+allowlist is stricter than the SFT builder's: `repo-synthetic` is excluded
+entirely (rule 6 forbids synthetic rows in any classifier train split — no
+human-review exception, unlike chat data) and `commoncrawl` is excluded
+while its licence is unresolved (D-038). Weights land in gitignored
+`data/build/` only (rule 4).
+
+**Reason.** The v1 CLI trains and evaluates on a single file, so a
+meaningless train-set score could be mistaken for a real one; a score that
+cannot be honestly computed must appear as `null` with a reason, never as a
+number.
+
+**Reverse.** Widening the allowlist (e.g. reviewed synthetic rows) requires
+a new D-number, a matching test, and a rationale for why chat-data review
+evidence transfers to page-type labels.
