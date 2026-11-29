@@ -581,3 +581,136 @@ describe("Phase 3 — Credential → connector factory", () => {
     expect(connector.platform).toBe("custom");
   });
 });
+
+/* -------------------------------------------- issue #28 — auth hardening -- */
+
+function expectNoSecrets(value: unknown, secrets: string[]): void {
+  const serialised = JSON.stringify(value);
+  for (const secret of secrets) {
+    expect(serialised).not.toContain(secret);
+  }
+}
+
+describe("issue #28 — token/vault auth hardening (existing flows only)", () => {
+  const vault = createCredentialVault(Buffer.alloc(32, 11));
+  const target = { url: "https://example.com/page", resourceId: "42", resourceType: "posts" };
+  const tokenValues = {
+    wordpress: "app pass w0rd",
+    shopify: "shpat_hardening_123",
+    webflow: "wflow_hardening_456",
+  };
+  type SupportedPlatform = keyof typeof tokenValues;
+
+  function makeCredential(
+    platform: SupportedPlatform,
+    overrides: { meta?: Record<string, string>; secret?: Record<string, unknown> } = {}
+  ) {
+    const meta: Record<string, string> =
+      platform === "wordpress"
+        ? { siteUrl: "https://example.com", username: "seo-autofix-bot" }
+        : platform === "shopify"
+          ? { shop: "example.myshopify.com" }
+          : { collectionId: "col_1" };
+    const secret: Record<string, unknown> = {
+      [platform === "wordpress" ? "applicationPassword" : "accessToken"]: tokenValues[platform],
+    };
+    return createCmsCredential({
+      vault,
+      platform,
+      label: `${platform} credential`,
+      meta: { ...meta, ...overrides.meta },
+      secret: { ...secret, ...overrides.secret },
+      id: `cred_${platform}`,
+      now: NOW,
+    });
+  }
+
+  it("fails closed when any required token or routing field is missing", () => {
+    const { fetchImpl, calls } = recordingFetch(() => jsonResponse({}, 200));
+    const cases: Array<[ReturnType<typeof makeCredential>, RegExp]> = [
+      [makeCredential("wordpress", { secret: { applicationPassword: "" } }), /applicationPassword/],
+      [makeCredential("wordpress", { meta: { username: "" } }), /username/],
+      [makeCredential("wordpress", { meta: { siteUrl: "" } }), /siteUrl/],
+      [makeCredential("shopify", { secret: { accessToken: "" } }), /accessToken/],
+      [makeCredential("shopify", { meta: { shop: "" } }), /shop/],
+      [makeCredential("webflow", { secret: { accessToken: "" } }), /accessToken/],
+      [makeCredential("webflow", { meta: { collectionId: "" } }), /collectionId/],
+    ];
+    for (const [credential, expected] of cases) {
+      expect(() =>
+        createConnectorForCredential({ credential, vault, target, fetchImpl })
+      ).toThrow(expected);
+    }
+    expect(calls).toHaveLength(0);
+  });
+
+  it("fails closed on tampered or wrongly-keyed vault secrets", () => {
+    const credential = makeCredential("shopify");
+    const tampered = { ...credential, secret: `${credential.secret.slice(0, -2)}AA` };
+    expect(() => createConnectorForCredential({ credential: tampered, vault, target })).toThrow();
+
+    const wrongVault = createCredentialVault(Buffer.alloc(32, 12));
+    expect(() => openCmsCredential(wrongVault, credential)).toThrow();
+    expect(() => createConnectorForCredential({ credential, vault: wrongVault, target })).toThrow();
+  });
+
+  it("never applies or restores when stored tokens are rejected by the platform", async () => {
+    for (const platform of ["wordpress", "shopify", "webflow"] as const) {
+      const credential = makeCredential(platform);
+      const { fetchImpl, calls } = recordingFetch(() => jsonResponse({ errors: ["unauthorized"] }, 401));
+      const connector = createConnectorForCredential({ credential, vault, target, fetchImpl });
+      const result = await deployPatch(AUTOPILOT_PATCH, { connector, autoPilot: true, now: NOW });
+      expect(result.status).toBe("failed");
+      expect(result.applied).toBe(0);
+      expect(result.rolledBack).toBe(false);
+      expect(calls).toHaveLength(1); // readSnapshot only: no apply, no restore
+      expectNoSecrets(result, [tokenValues[platform]]);
+      expect(result.errors.join(" ")).not.toContain(tokenValues[platform]);
+    }
+  });
+
+  it("redacts stored secrets in log-friendly credential views", () => {
+    for (const platform of ["wordpress", "shopify", "webflow"] as const) {
+      const credential = makeCredential(platform);
+      const safe = redactCmsCredential(vault, credential);
+      const serialised = JSON.stringify(safe);
+      expect(serialised).not.toContain(tokenValues[platform]);
+      expect(safe.secret).toBe(vault.fingerprint(credential.secret));
+      expect(Object.values(safe.secretPreview).every((value) => value.includes("*"))).toBe(true);
+      expect(Object.values(safe.secretPreview).length).toBe(1);
+    }
+    expect(redactSecret(tokenValues.shopify)).toBe("shpa************");
+  });
+
+  it("preserves the deploy result shape, approval gate and rollback on failed verification", async () => {
+    const connector = fakeConnector({
+      async verify() {
+        return { ok: false, status: 500, details: "verification failed" };
+      },
+    });
+    const result = await deployPatch(AUTOPILOT_PATCH, { connector, approveAll: true, now: NOW });
+    expect(connector.applied.map((mutation) => mutation.field)).toEqual([
+      "meta_description",
+      "canonical_url",
+    ]);
+    expect(connector.restored).toBe(true);
+    expect(result.status).toBe("rolled_back");
+    expect(result.queued).toBe(1); // the manual_review mutation stays queued
+    expect(Object.keys(result).sort()).toEqual(
+      [
+        "applied",
+        "diff",
+        "errors",
+        "patchId",
+        "platform",
+        "queued",
+        "reason",
+        "rolledBack",
+        "status",
+        "targetUrl",
+        "timestamp",
+      ].sort()
+    );
+    expectNoSecrets(result, Object.values(tokenValues));
+  });
+});

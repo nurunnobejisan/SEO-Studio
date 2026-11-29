@@ -70,6 +70,24 @@ const result = await deployPatch(patch, { connector, autoPilot: true }); // stat
 - `seal`/`open` for JSON secrets, `fingerprint` for audit logs, `redactSecret`
   and `redactCmsCredential` for safe logging.
 
+## Authentication scope (issue #28)
+
+**In scope — the existing token/vault path:** WordPress application passwords,
+Shopify admin access tokens and Webflow API tokens are sealed with AES-256-GCM
+and opened only by `cms/factory.ts` to bind a connector. Tests assert that the
+factory fails closed (no HTTP call) when a token or routing field is missing,
+when a sealed secret is tampered with, and when the wrong vault key is used;
+rejected token responses stop at `readSnapshot` with no apply or restore, and
+neither error messages nor `DeploymentResult` values contain the secret.
+`redactSecret` / `redactCmsCredential` provide the log-safe view (short prefix +
+asterisks, or a keyed fingerprint in place of the sealed blob).
+
+**Out of scope — hosted OAuth callbacks:** the HMAC-signed state/PKCE and
+Shopify authorize/HMAC/token-exchange helpers remain reusable library
+primitives; no hosted `/authorize` or `/callback` route, browser redirect flow,
+or token refresh service is added by this layer. Production key management
+(KMS/Secret Manager) and the API gateway remain deferred as below.
+
 ## OAuth 2.0 (`oauth/`)
 
 - **State handler** — HMAC-SHA256 signed, expiring state tokens carrying the PKCE
@@ -105,13 +123,17 @@ render the page.
 
 ## Tests
 
-`tests/cms-integration.test.ts` (Vitest, **29 tests**) covers vault round-trips /
+`tests/cms-integration.test.ts` (Vitest, **34 tests**) covers vault round-trips /
 tamper detection / key derivation / redaction, OAuth state issue-consume-replay-
 expiry and PKCE, Shopify HMAC + token exchange, WordPress meta mapping and REST
 auth, Shopify GraphQL userErrors, Webflow field mapping, the runtime size budget
 and snippet, and the deployment orchestrator (dry-run, auto-pilot gating, queue,
 approve-all, apply rollback, verify rollback) plus the credential→connector
-factory.
+factory. Issue #28 adds five hardening tests: missing/invalid credentials fail
+closed for all three platforms, tampered/wrong-key vault secrets are rejected,
+401 tokens stop before apply/restore, secrets never appear in log views or deploy
+results, and the deploy result shape plus `manual_review` exclusion/rollback are
+regression-checked. All connector HTTP is mocked.
 
 ```bash
 npx vitest run tests/cms-integration.test.ts tests/ai-seo-brain.test.ts tests/universal-mode.test.ts
