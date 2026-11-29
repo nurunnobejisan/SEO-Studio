@@ -11,6 +11,7 @@
  * approves the whole patch (`approveAll`).
  */
 
+import { canDeployMutation, isModelOriginPatch } from "../ai/patch-origin.ts";
 import type { FixPatch, PatchMutation } from "../ai/types.ts";
 import type {
   CmsConnector,
@@ -76,6 +77,9 @@ export function selectDeployableMutations(
     if (mutation.action === "manual_review") {
       return false;
     }
+    if (isModelOriginPatch(patch)) {
+      return canDeployMutation(mutation, patch, options);
+    }
     if (options.approveAll) {
       return true;
     }
@@ -111,7 +115,9 @@ export async function deployPatch(
       queued,
       rolledBack: false,
       errors: [],
-      reason: "No approved mutations — patch queued for operator review.",
+      reason: isModelOriginPatch(patch)
+        ? "Model-origin patch requires explicit per-patch human approval; queued."
+        : "No approved mutations — patch queued for operator review.",
     };
   }
 

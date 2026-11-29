@@ -103,6 +103,11 @@ const LOW_PATCH = makePatch([mutation()]);
 const HIGH_PATCH = makePatch([
   mutation({ field: "canonical_url", action: "replace", after: TARGET_URL, risk: "high" }),
 ]);
+const MODEL_PATCH: FixPatch = {
+  ...makePatch([mutation({ autoApply: true })]),
+  patchId: "ptch_model_gateway",
+  source: "model",
+};
 
 interface FakeState {
   applied: ConnectorMutation[];
@@ -618,6 +623,47 @@ describe("Phase 5 — Platform gateway: patches & deployments", () => {
     expect((approved.body as { deployment: { status: string } }).deployment.status).toBe("deployed");
     expect(gateway.approvals.get(approval.id)?.status).toBe("approved");
     expect(state.appliedCalls).toBe(1);
+  });
+
+  it("never deploys a model-origin patch through auto-pilot or a bulk flag", async () => {
+    const { gateway, state } = setupGateway();
+    const bypass = await gateway.handle(
+      request("POST", "/v1/deployments", ADMIN, {
+        patch: { ...MODEL_PATCH, approvedByOperator: true },
+        approveAll: true,
+      })
+    );
+    expectStatus(bypass, 202);
+    expect(state.appliedCalls).toBe(0);
+
+    const autoPilot = await gateway.handle(
+      request("POST", "/v1/deployments", ADMIN, { patch: MODEL_PATCH, autoPilot: true })
+    );
+    expectStatus(autoPilot, 202);
+    expect(state.appliedCalls).toBe(0);
+    expect(gateway.approvals.pending()).toHaveLength(2);
+  });
+
+  it("deploys a model-origin patch only after explicit operator approval", async () => {
+    const { gateway, state } = setupGateway();
+    const queued = await gateway.handle(
+      request("POST", "/v1/deployments", ADMIN, { patch: MODEL_PATCH, approveAll: true })
+    );
+    expectStatus(queued, 202);
+    expect(state.appliedCalls).toBe(0);
+
+    const approval = (queued.body as { approval: { id: string } }).approval;
+    const approved = await gateway.handle(
+      request("POST", `/v1/approvals/${approval.id}/approve`, ADMIN, { note: "Reviewed by human" })
+    );
+    expectStatus(approved, 200);
+    expect((approved.body as { deployment: { status: string } }).deployment.status).toBe("deployed");
+    expect(state.appliedCalls).toBe(1);
+    expect(
+      gateway.auditLog.all().some(
+        (entry) => (entry.after as { humanApproved?: boolean } | undefined)?.humanApproved === true
+      )
+    ).toBe(true);
   });
 
   it("rejects a queued approval", async () => {

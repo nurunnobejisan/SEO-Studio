@@ -15,6 +15,7 @@
 import { z } from "zod";
 import type { AuditReport } from "../rules/types.ts";
 import { buildSnapshotFromHtml, runAudit } from "../rules/index.ts";
+import { isModelOriginPatch } from "../ai/patch-origin.ts";
 import type { FixPatch } from "../ai/types.ts";
 import type { CmsConnector, CmsSeoPlugin, CmsSecretPayload, CmsTarget, FetchLike } from "../cms/types.ts";
 import { createCmsCredential, redactCmsCredential } from "../cms/credentials.ts";
@@ -83,6 +84,9 @@ const fixPatchSchema = z.object({
       autoApply: z.boolean(),
     })
   ),
+  // Origin is accepted so previews/triage can show the ban, but approval state
+  // is never accepted from a request body — only the trusted approve route sets it.
+  source: z.enum(["model", "deterministic", "operator"]).optional(),
 });
 
 const credentialCreateSchema = z.object({
@@ -264,6 +268,31 @@ export function createPlatformGateway(options: GatewayOptions): PlatformGateway 
       throw notFound(`no connector registered for ${targetUrl}`);
     }
     return connector;
+  }
+
+  function queueForApproval(
+    principal: Principal,
+    patch: FixPatch,
+    triage: ReturnType<typeof triagePatch>
+  ): PlatformResponse {
+    // Never trust an approval flag supplied by a client payload.
+    const queuedPatch: FixPatch = { ...patch, approvedByOperator: false };
+    patches.put(queuedPatch);
+    const approval = approvals.submit({
+      patch: queuedPatch,
+      triage,
+      policy: { enabled: false, maxRisk: "low" },
+      now: now(),
+    });
+    auditLog.append({
+      principal,
+      action: "patch.queue",
+      targetUrl: queuedPatch.targetUrl,
+      patchId: queuedPatch.patchId,
+      after: { approvalId: approval.id, status: approval.status },
+      at: now(),
+    });
+    return { status: 202, body: { approval, triage } };
   }
 
   /**
@@ -538,37 +567,26 @@ export function createPlatformGateway(options: GatewayOptions): PlatformGateway 
           autoPilot?: boolean;
           settleMs?: number;
         };
-        const patch = input.patch;
+        // Approval state is server-owned: a request body can never supply it.
+        const patch: FixPatch = { ...input.patch, approvedByOperator: false };
         const triage = triagePatch(patch);
 
         if (input.dryRun) {
           return deployThrough(patch, principal, { dryRun: true });
         }
-        if (input.autoPilot && triage.autoDeployable) {
+        if (input.autoPilot && triage.autoDeployable && !isModelOriginPatch(patch)) {
           return deployThrough(patch, principal, { autoPilot: true, settleMs: input.settleMs });
         }
-        if (input.approveAll) {
+        if (input.approveAll && !isModelOriginPatch(patch)) {
           requireRiskApproval(principal, triage.overallRisk);
           return deployThrough(patch, principal, { approveAll: true, settleMs: input.settleMs });
         }
+        if (input.approveAll && isModelOriginPatch(patch)) {
+          requireRiskApproval(principal, triage.overallRisk);
+        }
 
-        // Route to the operator approval queue.
-        patches.put(patch);
-        const approval = approvals.submit({
-          patch,
-          triage,
-          policy: { enabled: false, maxRisk: "low" },
-          now: now(),
-        });
-        auditLog.append({
-          principal,
-          action: "patch.queue",
-          targetUrl: patch.targetUrl,
-          patchId: patch.patchId,
-          after: { approvalId: approval.id, status: approval.status },
-          at: now(),
-        });
-        return { status: 202, body: { approval, triage } };
+        // Model-origin patches, and every other unapproved patch, go here.
+        return queueForApproval(principal, patch, triage);
       },
     },
 
@@ -603,15 +621,25 @@ export function createPlatformGateway(options: GatewayOptions): PlatformGateway 
         requireConnector(patch.targetUrl);
 
         approvals.decide(approval.id, "approved", input.note, now());
+        // Record explicit per-patch human approval in the stored patch itself.
+        // This is the only path that may set `approvedByOperator`.
+        const approvedPatch: FixPatch = { ...patch, approvedByOperator: true };
+        patches.put(approvedPatch);
         auditLog.append({
           principal,
           action: "patch.approve",
           targetUrl: approval.targetUrl,
           patchId: approval.patchId,
-          after: { approvalId: approval.id, risk: approval.triage.overallRisk, note: input.note },
+          after: {
+            approvalId: approval.id,
+            risk: approval.triage.overallRisk,
+            note: input.note,
+            source: approvedPatch.source ?? "deterministic",
+            humanApproved: true,
+          },
           at: now(),
         });
-        const deployed = await deployThrough(patch, principal, { approveAll: true });
+        const deployed = await deployThrough(approvedPatch, principal, { approveAll: true });
         return deployed;
       },
     },

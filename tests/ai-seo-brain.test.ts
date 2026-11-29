@@ -248,6 +248,35 @@ describe("Phase 2 — Strict JSON patch validation", () => {
     expect(isAutoApplyEligible({ risk: "medium", action: "replace" }, true)).toBe(false);
     expect(isAutoApplyEligible({ risk: "low", action: "replace" }, false)).toBe(false);
   });
+
+  it("never auto-applies a model-origin mutation, at any tier", () => {
+    const mutation = { risk: "low" as const, action: "replace" as const };
+    expect(isAutoApplyEligible(mutation, true, { source: "model" })).toBe(false);
+    expect(isAutoApplyEligible(mutation, true, { source: "deterministic" })).toBe(true);
+  });
+});
+
+describe("v3 WP6 — model patch provenance", () => {
+  it("labels a patch built from a model call as model-origin and disables auto-apply", async () => {
+    const report = buildReport();
+    const invoker: ModelInvoker = {
+      id: "fake-model",
+      async invoke() {
+        return JSON.stringify({
+          field: "meta_description",
+          action: "replace",
+          before: null,
+          after: "Model-written meta description.",
+          risk: "low",
+          autoApply: true,
+        });
+      },
+    };
+    const result = await generateFixPatch(report, { now: NOW, autoPilot: true, invoker });
+    expect(result.patch.source).toBe("model");
+    expect(result.patch.mutations.length).toBeGreaterThan(0);
+    expect(result.patch.mutations.every((mutation) => mutation.autoApply === false)).toBe(true);
+  });
 });
 
 describe("Phase 2 — Deterministic synthesizer", () => {

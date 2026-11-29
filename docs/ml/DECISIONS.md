@@ -949,3 +949,48 @@ family produced it without reading the command line.
 
 **Reverse.** A new source requires an accompanied licence/attribution decision;
 never relabel an existing `outcomes` export retroactively.
+
+---
+
+## 2026-11-29 — v3 WP6
+
+### D-058 — Model-origin patches are never auto-applied
+
+**Decision.** `FixPatch.source` records whether any mutation came from a model
+call. If `source: "model"`, `isAutoApplyEligible()` returns false regardless of
+risk tier, `autoApply` input, auto-pilot setting, or earlier approval. Healing
+triage sets `autoDeployable: false` for the whole patch.
+
+**Reason.** The v3 hard rule says no model-generated fix may be deployed without
+human approval. A low-risk label from a model is not human approval and must not
+become one through the auto-pilot path.
+
+**Reverse.** Only a new D-number backed by an explicit policy change can alter
+this; do not add a risk-tier exception.
+
+### D-059 — Approval state is server-owned
+
+**Decision.** A request body may declare `source`, but never
+`approvedByOperator`. The platform gateway strips client approval state from
+deployment payloads and sets it only in `POST /v1/approvals/:id/approve`, after
+RBAC and risk clearance, on the exact patch stored for review.
+
+**Reason.** Otherwise any caller could send `approvedByOperator: true` beside a
+model patch and turn bulk approval into a self-approval bypass.
+
+**Reverse.** Any new approval surface must write through the same trusted
+patch-store path and record the principal in the audit log.
+
+### D-060 — Human approval is per patch, not bulk permission
+
+**Decision.** For `source: "model"`, `cms/deploy.ts` selects a mutation only when
+the stored patch carries `approvedByOperator: true` and deployment uses the
+explicit approval path (`approveAll` after approval). Auto-pilot never selects a
+model-origin mutation, even if the flag is present.
+
+**Reason.** Bulk approval describes a permission check, not a review of the
+specific generated text. The human must approve the exact diff that will be
+deployed.
+
+**Reverse.** A new deployment surface must call the shared `patch-origin`
+helpers; do not re-implement a local `source === "model"` check.
