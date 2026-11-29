@@ -30,3 +30,19 @@ npx tsx scripts/check-golden-v2.ts --allow-partial
 # Enforce full 75/75 release gate before training promotion
 npx tsx scripts/check-golden-v2.ts --strict --train-file data/build/sft-v2.jsonl
 ```
+
+## Tier 2 graduation coverage (v2 WP4 follow-up, D-043)
+
+Tier 2 tasks cannot be promoted just because Tier 1 is measured. The same
+checker also requires **>= 25 human-reviewed cases per task** for
+`entity_gap_analysis` and `rag_synthesis`, and each such case must declare the
+checks its ship gate measures:
+
+| Task | Required checks | Promotion gate (`ml/serve/register.py`) |
+|---|---|---|
+| `entity_gap_analysis` | `grounding`, `invented_metrics`, `human_review` | grounding (asserted-fact precision) >= 0.80, invented metrics = 0 |
+| `rag_synthesis` | `explainer_citation`, `invented_metrics`, `human_review` | citation = 100%, invented metrics = 0 |
+
+`--allow-partial` only downgrades the count shortfall to a warning; missing
+check declarations remain errors even during collection. The `human_review`
+sample is provenance, not a computed score — no row is approved by code.

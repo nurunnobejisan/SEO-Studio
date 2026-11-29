@@ -6,7 +6,9 @@
  *   - Every row matches MlGoldenCaseSchema and declares humanReviewed === true
  *   - Source is present in ml/sources.yaml with matching licence (eval-eligible)
  *   - Zero host / domainHash overlap with training hosts (--train-file)
- *   - Coverage targets: >= 75 schema_generation and >= 75 metadata_generation
+ *   - Coverage targets: >= 75 schema_generation and >= 75 metadata_generation,
+ *     plus >= 25 entity_gap_analysis and >= 25 rag_synthesis (v2 WP4 follow-up;
+ *     D-043). Tier 2 rows must declare the checks their ship gates measure.
  *     (enforced strictly by default / `--strict`; use `--allow-partial` during collection)
  */
 
@@ -18,6 +20,14 @@ import { MlGoldenCaseSchema } from "../schemas/ml-example.ts";
 
 export const GOLDEN_V2_TARGET_PER_TASK = 75;
 export const GOLDEN_V2_TASKS = ["schema_generation", "metadata_generation"] as const;
+/** D-043: Tier 2 graduation coverage is smaller but still human-reviewed. */
+export const GOLDEN_V2_TIER2_TARGET_PER_TASK = 25;
+export const GOLDEN_V2_TIER2_TASKS = ["entity_gap_analysis", "rag_synthesis"] as const;
+/** Gates the promotion path already enforces in `ml/serve/register.py`. */
+export const GOLDEN_V2_TIER2_REQUIRED_CHECKS: Record<string, readonly string[]> = {
+  entity_gap_analysis: ["grounding", "invented_metrics", "human_review"],
+  rag_synthesis: ["explainer_citation", "invented_metrics", "human_review"],
+};
 
 const ROOT = process.cwd();
 const DEFAULT_V2_PATH = path.join(ROOT, "ml/eval/golden_v2/cases.jsonl");
@@ -103,6 +113,8 @@ export async function evaluateGoldenV2(
   const counts: Record<string, number> = {
     schema_generation: 0,
     metadata_generation: 0,
+    entity_gap_analysis: 0,
+    rag_synthesis: 0,
   };
 
   let raw = "";
@@ -181,6 +193,18 @@ export async function evaluateGoldenV2(
     if (c.task === "schema_generation" || c.task === "metadata_generation") {
       counts[c.task] = (counts[c.task] ?? 0) + 1;
     }
+    if (c.task === "entity_gap_analysis" || c.task === "rag_synthesis") {
+      counts[c.task] = (counts[c.task] ?? 0) + 1;
+      const declaredChecks = new Set<string>(c.checks as readonly string[]);
+      for (const required of GOLDEN_V2_TIER2_REQUIRED_CHECKS[c.task] ?? []) {
+        if (!declaredChecks.has(required)) {
+          errors.push(`${where}: ${c.task} case is missing required check ${required}`);
+        }
+      }
+      if (!parsedJson.humanReviewedBy && !c.note.toLowerCase().includes("review")) {
+        errors.push(`${where}: Tier 2 case needs a reviewer note (human_review sample)`);
+      }
+    }
   }
 
   for (const task of GOLDEN_V2_TASKS) {
@@ -188,6 +212,14 @@ export async function evaluateGoldenV2(
     if (n < targetPerTask) {
       const msg = `${task}: ${n}/${targetPerTask} human-reviewed cases`;
       if (allowPartial) warnings.push(`${msg} (allow-partial)`);
+      else errors.push(`insufficient coverage for ${msg}`);
+    }
+  }
+  for (const task of GOLDEN_V2_TIER2_TASKS) {
+    const n = counts[task] ?? 0;
+    if (n < GOLDEN_V2_TIER2_TARGET_PER_TASK) {
+      const msg = `${task}: ${n}/${GOLDEN_V2_TIER2_TARGET_PER_TASK} human-reviewed cases`;
+      if (allowPartial) warnings.push(`${msg} (allow-partial, Tier 2)`);
       else errors.push(`insufficient coverage for ${msg}`);
     }
   }
@@ -216,6 +248,9 @@ async function runCli(): Promise<void> {
   console.log(`golden v2 (${path.relative(ROOT, casesPath)}): ${res.totalRows} row(s)`);
   for (const task of GOLDEN_V2_TASKS) {
     console.log(`  ${task.padEnd(22)} ${res.counts[task] ?? 0}/${GOLDEN_V2_TARGET_PER_TASK}`);
+  }
+  for (const task of GOLDEN_V2_TIER2_TASKS) {
+    console.log(`  ${task.padEnd(22)} ${res.counts[task] ?? 0}/${GOLDEN_V2_TIER2_TARGET_PER_TASK}`);
   }
   for (const w of res.warnings) console.warn(`  ⚠ ${w}`);
   if (!res.ok) {

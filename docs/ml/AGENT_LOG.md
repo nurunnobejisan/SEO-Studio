@@ -643,3 +643,12 @@ full branch chain.
   "fixed" to avoid churn.
 - `CustomModelConfig.endpointId/apiKey` remain in extension storage as legacy
   fields; a v3 cleanup could remove them from the settings UI entirely.
+
+## WP4 follow-up — Tier 2 golden gates (`ml/v2-wp4-tier2-gates`)
+
+Added explicit Tier 2 coverage + check declarations to
+`scripts/check-golden-v2.ts` (25 reviewed cases per Tier 2 task, D-043),
+updated `ml/eval/golden_v2/README.md` and extended
+`tests/golden-v2-check.test.ts` (missing checks, review sample, full strict
+fixture). No golden rows were approved or fabricated; today's file still has
+0 reviewed rows. Merge after PR #91.

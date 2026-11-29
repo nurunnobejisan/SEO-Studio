@@ -728,3 +728,24 @@ the key prefix through timing on a network-facing surface.
 **Reverse.** If a reverse proxy is placed in front of the gateway, add a
 `--trusted-proxy` mode that keys on `X-Forwarded-For` **only** when the
 request arrives from an allow-listed proxy address — never unconditionally.
+
+### D-043 — Tier 2 golden coverage is a separate, human-reviewed gate
+
+**Date.** 2026-11-29 (v2 WP4 follow-up).
+
+**Decision.** `scripts/check-golden-v2.ts` enforces **>= 25 human-reviewed
+cases per Tier 2 task** (`entity_gap_analysis`, `rag_synthesis`) in addition to
+the 75/75 Tier 1 targets. Each Tier 2 case must declare `grounding`,
+`invented_metrics` and `human_review` (entity gap) or `explainer_citation`,
+`invented_metrics` and `human_review` (RAG), plus a reviewer note. Missing
+check declarations are errors even under `--allow-partial`; only the count
+shortfall is downgraded to a warning. Promotion thresholds themselves stay in
+`ml/serve/register.py` (precision via grounding >= 0.80, citation 100%,
+invented metrics = 0).
+
+**Reason.** The original v2 checker only counted Tier 1 cases, so a Tier 2
+task could satisfy "golden v2" without a single reviewed Tier 2 case. A
+smaller but explicit requirement closes that hole without inventing data.
+
+**Reverse.** Change the constant and re-review the coverage rationale in a
+new decision; never lower it in code alone.
