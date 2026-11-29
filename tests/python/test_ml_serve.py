@@ -382,7 +382,7 @@ def test_http_requires_bearer_when_api_key_set(registry_path: Path):
 def test_main_reports_registry_errors(tmp_path: Path, capsys: pytest.CaptureFixture):
     bad = tmp_path / "bad.json"
     bad.write_text('{"models": 3}', encoding="utf-8")
-    assert main(["--registry", str(bad)]) == 2
+    assert main(["--registry", str(bad), "--api-key", "test-key"]) == 2
     assert "registry error" in capsys.readouterr().err
 
 
@@ -536,3 +536,105 @@ def test_bearer_comparison_is_constant_time_semantics():
     assert "compare_digest" in source
     assert hmac_module.compare_digest("Bearer x", "Bearer x") is True
     assert hmac_module.compare_digest("Bearer x", "Bearer y") is False
+
+
+# --------------------------------------------------------------------------- #
+# WP7 follow-up — production-safe defaults (D-046)
+# --------------------------------------------------------------------------- #
+
+def test_estimate_input_tokens_is_conservative():
+    from ml.serve.server import _estimate_input_tokens
+
+    assert _estimate_input_tokens([{"content": "a" * 40}]) == 10
+    # Non-ASCII is billed at one token each, never as a quarter of one.
+    assert _estimate_input_tokens([{"content": "你好"}]) == 2
+
+
+def test_chat_rejects_input_above_the_configured_cap(registry_path: Path):
+    gateway = ModelGateway(_config(registry_path, max_input_tokens=10))
+    with pytest.raises(GatewayError, match="input is ~11 tokens") as exc:
+        gateway.chat({"model": READY_ID, "messages": [{"content": "a" * 44}]})
+    assert exc.value.status == 400
+    assert exc.value.code == "input_too_large"
+
+
+def test_health_exposes_measured_adapter_and_limits(tmp_path: Path):
+    path = tmp_path / "registry.json"
+    path.write_text(json.dumps({
+        "activeModelId": READY_ID,
+        "models": [{
+            "modelId": READY_ID,
+            "status": "ready",
+            "adapterId": "adapter-run-42",
+            "readyTasks": ["schema_generation"],
+            "readyTasksProvenance": {
+                "by": "ml.serve.register",
+                "reportSha256": "a" * 64,
+                "measuredAt": "2026-11-29T00:00:00Z",
+                "goldenSha256": "b" * 64,
+            },
+        }],
+    }), encoding="utf-8")
+    gateway = ModelGateway(_config(path, max_concurrent=2, max_input_tokens=99, timeout_s=7.5))
+    health = gateway.health()
+    assert health["adapterId"] == "adapter-run-42"
+    assert health["goldenSha256"] == "b" * 64
+    assert health["readyTasks"] == ["schema_generation"]
+    assert health["limits"] == {
+        "timeoutS": 7.5,
+        "maxConcurrent": 2,
+        "maxInputTokens": 99,
+        "rateLimitRpm": 120,
+    }
+
+
+def test_health_never_invents_provenance_for_an_unmeasured_registry(registry_path: Path):
+    health = ModelGateway(_config(registry_path)).health()
+    assert health["adapterId"] == READY_ID  # registry id, not a claimed artifact
+    assert health["goldenSha256"] is None
+    assert health["readyTasks"] == []
+
+
+def test_main_fails_closed_without_api_key(monkeypatch: pytest.MonkeyPatch, capsys) -> None:
+    monkeypatch.delenv("SERVE_API_KEY", raising=False)
+    assert main(["--registry", str(DEFAULT_REGISTRY)]) == 2
+    assert "SERVE_API_KEY" in capsys.readouterr().err
+
+
+def test_http_rejects_completions_over_the_concurrency_budget(registry_path: Path):
+    entered = threading.Event()
+    release = threading.Event()
+
+    def slow_fetch(url, payload, headers):  # noqa: ANN001, ARG001
+        entered.set()
+        assert release.wait(timeout=5)
+        return {"body": {"choices": [{"message": {"role": "assistant", "content": "ok"}}]}}
+
+    config = _config(
+        registry_path,
+        upstream="http://inference.invalid/v1",
+        fetch_impl=slow_fetch,
+        max_concurrent=1,
+        rate_limit_rpm=0,
+    )
+    server = serve(config, "127.0.0.1", 0)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    base = f"http://127.0.0.1:{server.server_address[1]}"
+    body = json.dumps({"model": READY_ID, "messages": _messages()}).encode("utf-8")
+    results: list[Any] = []
+
+    first = threading.Thread(target=lambda: results.append(_post(f"{base}/v1/chat/completions", body)))
+    first.start()
+    try:
+        assert entered.wait(timeout=5)
+        status, payload = _post(f"{base}/v1/chat/completions", body)
+        assert status == 503
+        assert payload["error"]["code"] == "concurrent_limit_exceeded"
+    finally:
+        release.set()
+        first.join(timeout=5)
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=5)
+    assert results[0][0] == 200

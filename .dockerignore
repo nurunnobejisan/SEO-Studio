@@ -1,0 +1,17 @@
+.git
+.github
+node_modules
+.next
+*.gguf
+*.safetensors
+*.bin
+*.pt
+**/*.html
+.env*
+data/build
+data/ml-review
+data/ai
+coverage
+docs/ml
+tests
+*.log

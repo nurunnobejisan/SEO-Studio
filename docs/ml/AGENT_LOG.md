@@ -670,3 +670,12 @@ panel and route, and rolling failure-rate (10%/200 calls) plus p95 (>5 s)
 breaker trips that only drop adapter traffic (D-045). No env vars or modes
 were changed; no prompts or outputs are stored; no production migration was
 applied by this branch. Merge after PR #119.
+
+## WP7 follow-up — production serving hardening (`ml/v2-wp7-serving-production`)
+
+`ml/serve/server.py` now fails closed without a bearer key, applies a 30 s
+timeout, 8k-token input cap and 4-request concurrency budget, and returns the
+active adapter id / golden SHA / ready tasks in `/health` (D-046). Added a
+weights-free Dockerfile + `.dockerignore`, a local-only merge/quantize script,
+and tests for all new paths. No deployed env or registry entry was changed;
+no adapter was promoted. Merge after PR #124.

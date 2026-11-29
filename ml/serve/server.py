@@ -16,10 +16,14 @@ Safety properties (docs/PLATFORM_RUNTIME.md):
   operator passes ``--allow-unverified`` for a smoke test. /health reports it.
 - **No fake completions** — with no upstream configured the gateway answers
   ``503 upstream_not_configured``; it never invents model output.
-- **Optional bearer** — with ``SERVE_API_KEY`` set (or ``--api-key``) every
-  ``/v1/*`` request must present ``Authorization: Bearer <key>``; the app
-  sends ``CUSTOM_MODEL_API_KEY`` as that bearer. The comparison is
-  constant-time (v2 WP7, D-042).
+- **Required bearer** — ``main()`` refuses to start without ``SERVE_API_KEY``
+  (or ``--api-key``); every ``/v1/*`` request must present
+  ``Authorization: Bearer <key>``. Local development can opt out explicitly
+  with ``--allow-unauthenticated`` (v2 WP7 follow-up, D-046). The comparison
+  is constant-time (v2 WP7, D-042).
+- **Bounded completions** — requests have a timeout, a bounded concurrency
+  budget and an approximate input-token cap (D-046). Over-limit requests get
+  ``429`` / ``503``; they are never silently queued or truncated.
 - **Rate limiting** — ``/v1/chat/completions`` runs through a per-client
   token bucket (``--rate-limit-rpm`` / ``--rate-limit-burst``, defaults
   120/30; 0 disables). Over-limit requests get ``429 rate_limited`` with a
@@ -72,14 +76,26 @@ __all__ = [
     "build_handler",
     "serve",
     "main",
+    "DEFAULT_MAX_CONCURRENT_COMPLETIONS",
+    "DEFAULT_MAX_INPUT_TOKENS",
+    "MAX_OUTPUT_TOKENS",
+    "_estimate_input_tokens",
 ]
 
-DEFAULT_UPSTREAM_TIMEOUT_S = 60.0
+DEFAULT_UPSTREAM_TIMEOUT_S = 30.0
 MAX_BODY_BYTES = 1_000_000
 
 #: v2 WP7 (D-042) — default completion rate limits. 0 disables limiting.
 DEFAULT_RATE_LIMIT_RPM = 120
 DEFAULT_RATE_LIMIT_BURST = 30
+
+#: v2 WP7 follow-up (D-046) — production-safe defaults. The input cap is a
+#: deliberately conservative character/token proxy: it needs no tokenizer and
+#: is applied to the raw message text before any upstream call.
+DEFAULT_MAX_CONCURRENT_COMPLETIONS = 4
+DEFAULT_MAX_INPUT_TOKENS = 8_000
+MAX_OUTPUT_TOKENS = 4_096
+_CHARS_PER_TOKEN = 4
 
 
 class ServeConfig:
@@ -98,6 +114,8 @@ class ServeConfig:
         fetch_impl=None,
         rate_limit_rpm: int = DEFAULT_RATE_LIMIT_RPM,
         rate_limit_burst: int = DEFAULT_RATE_LIMIT_BURST,
+        max_concurrent: int = DEFAULT_MAX_CONCURRENT_COMPLETIONS,
+        max_input_tokens: int = DEFAULT_MAX_INPUT_TOKENS,
     ) -> None:
         self.registry_path = registry_path
         self.registry = load_registry(_path(registry_path))
@@ -110,6 +128,8 @@ class ServeConfig:
         self.fetch_impl = fetch_impl  # injected for tests; None = urllib
         self.rate_limit_rpm = rate_limit_rpm
         self.rate_limit_burst = rate_limit_burst
+        self.max_concurrent = max(1, int(max_concurrent))
+        self.max_input_tokens = max(1, int(max_input_tokens))
         self.started_at = time.time()
 
     def resolve(self, requested: str) -> dict[str, Any]:
@@ -176,10 +196,33 @@ class ModelGateway:
             burst=config.rate_limit_burst,
         )
         self._adapter_pipeline = None
+        self._completion_slots = threading.BoundedSemaphore(self.config.max_concurrent)
+
+    def acquire_completion_slot(self) -> bool:
+        """Non-blocking concurrency budget (D-046); caller must release it."""
+        return self._completion_slots.acquire(blocking=False)
+
+    def release_completion_slot(self) -> None:
+        self._completion_slots.release()
 
     def health(self) -> dict[str, Any]:
         registry = self.config.registry
         entries = registry.get("models", [])
+        active = next(
+            (
+                e
+                for e in entries
+                if isinstance(e, Mapping) and e.get("modelId") == registry.get("activeModelId")
+            ),
+            None,
+        )
+        provenance = active.get("provenance") if isinstance(active, Mapping) else None
+        ready_provenance = active.get("readyTasksProvenance") if isinstance(active, Mapping) else None
+        golden_sha = None
+        for source in (ready_provenance, provenance):
+            if isinstance(source, Mapping) and source.get("goldenSha256"):
+                golden_sha = str(source["goldenSha256"])
+                break
         servable = [
             e["modelId"]
             for e in entries
@@ -192,6 +235,25 @@ class ModelGateway:
             "upstreamConfigured": bool(self.config.upstream or self.config.adapter),
             "allowUnverified": self.config.allow_unverified,
             "activeModelId": registry.get("activeModelId"),
+            # Structured provenance for operators: null means no measured
+            # adapter is active — never invent an id or golden sha (D-046).
+            "adapterId": (
+                str(active.get("adapterId") or active.get("modelId"))
+                if isinstance(active, Mapping)
+                else None
+            ),
+            "goldenSha256": golden_sha,
+            "readyTasks": (
+                [t for t in active.get("readyTasks", []) if isinstance(t, str)]
+                if isinstance(active, Mapping) and isinstance(active.get("readyTasks"), list)
+                else []
+            ),
+            "limits": {
+                "timeoutS": self.config.timeout_s,
+                "maxConcurrent": self.config.max_concurrent,
+                "maxInputTokens": self.config.max_input_tokens,
+                "rateLimitRpm": self.config.rate_limit_rpm,
+            },
             "servableModels": servable,
             "totalModels": len(entries),
         }
@@ -218,6 +280,14 @@ class ModelGateway:
             if not isinstance(message, Mapping) or not isinstance(message.get("content"), str):
                 raise GatewayError(400, "bad_request", "each message needs a string 'content'")
 
+        input_tokens = _estimate_input_tokens(messages)
+        if input_tokens > self.config.max_input_tokens:
+            raise GatewayError(
+                400,
+                "input_too_large",
+                f"input is ~{input_tokens} tokens; limit is {self.config.max_input_tokens}",
+            )
+
         raw_task = body.get("task")
         task: Optional[str] = None
         if raw_task is not None:
@@ -233,7 +303,7 @@ class ModelGateway:
             "model": upstream_model,
             "messages": messages,
             "temperature": _number(body.get("temperature"), default=0.2, lo=0.0, hi=2.0),
-            "max_tokens": _number(body.get("max_tokens"), default=1024, lo=1, hi=32768),
+            "max_tokens": _number(body.get("max_tokens"), default=1024, lo=1, hi=MAX_OUTPUT_TOKENS),
         }
         if "response_format" in body and body["response_format"] is not None:
             payload["response_format"] = body["response_format"]
@@ -392,6 +462,19 @@ def _number(value: Any, *, default: float, lo: float, hi: float) -> float:
     return float(value)
 
 
+def _estimate_input_tokens(messages: list[Mapping[str, Any]]) -> int:
+    """Conservative tokenizer-free bound: ASCII chars/4, non-ASCII = 1 token.
+
+    Over-estimating is safe (a valid request may be refused); under-estimating
+    could overload the inference server. No text is logged or stored here.
+    """
+    total = 0.0
+    for message in messages:
+        for char in str(message.get("content", "")):
+            total += 1.0 if ord(char) > 127 else 1.0 / _CHARS_PER_TOKEN
+    return int(total + 0.9999)
+
+
 def _messages_to_prompt(messages: list[Mapping[str, Any]]) -> str:
     parts = []
     for message in messages:
@@ -509,18 +592,30 @@ def build_handler(gateway: ModelGateway):
                 self._log(path, 429, str(body.get("model") or ""), started)
                 return
             model_id = str(body.get("model") or "")
-            try:
-                result = gateway.chat(body)
-            except GatewayError as exc:
-                self._error(exc.status, exc.code, exc.message)
-                self._log(path, exc.status, model_id, started)
-                return
-            except HeavyDepsError as exc:
-                self._error(503, "heavy_deps_missing", str(exc))
+            if not gateway.acquire_completion_slot():
+                self._error(
+                    503,
+                    "concurrent_limit_exceeded",
+                    f"too many concurrent completions (limit {gateway.config.max_concurrent})",
+                    headers={"retry-after": "1"},
+                )
                 self._log(path, 503, model_id, started)
                 return
-            self._send(200, result)
-            self._log(path, 200, str(result.get("model", model_id)), started)
+            try:
+                try:
+                    result = gateway.chat(body)
+                except GatewayError as exc:
+                    self._error(exc.status, exc.code, exc.message)
+                    self._log(path, exc.status, model_id, started)
+                    return
+                except HeavyDepsError as exc:
+                    self._error(503, "heavy_deps_missing", str(exc))
+                    self._log(path, 503, model_id, started)
+                    return
+                self._send(200, result)
+                self._log(path, 200, str(result.get("model", model_id)), started)
+            finally:
+                gateway.release_completion_slot()
 
         def _log(self, path: str, status: int, model_id: str, started: float) -> None:
             # ids, providers, latency and outcomes only — never prompts.
@@ -582,7 +677,44 @@ def main(argv: Optional[list[str]] = None) -> int:
         default=os.environ.get("SERVE_API_KEY", ""),
         help="require 'Authorization: Bearer <key>' on /v1/* (also SERVE_API_KEY)",
     )
+    parser.add_argument(
+        "--allow-unauthenticated",
+        action="store_true",
+        help="LOCAL DEV ONLY: start without SERVE_API_KEY (never use for a deployment)",
+    )
+    parser.add_argument(
+        "--timeout",
+        type=float,
+        default=DEFAULT_UPSTREAM_TIMEOUT_S,
+        help=f"upstream timeout in seconds (default: {DEFAULT_UPSTREAM_TIMEOUT_S})",
+    )
+    parser.add_argument(
+        "--max-concurrent",
+        type=int,
+        default=DEFAULT_MAX_CONCURRENT_COMPLETIONS,
+        help=f"maximum concurrent completions (default: {DEFAULT_MAX_CONCURRENT_COMPLETIONS})",
+    )
+    parser.add_argument(
+        "--max-input-tokens",
+        type=int,
+        default=DEFAULT_MAX_INPUT_TOKENS,
+        help=f"approximate input-token cap (default: {DEFAULT_MAX_INPUT_TOKENS})",
+    )
     args = parser.parse_args(argv)
+
+    # D-046: fail closed — a gateway without a bearer key must be an explicit,
+    # local-only choice, not an accidental default on a deployed host.
+    if not args.api_key and not args.allow_unauthenticated:
+        sys.stderr.write(
+            "refusing to start: SERVE_API_KEY (or --api-key) is required; "
+            "use --allow-unauthenticated only for local development\n"
+        )
+        return 2
+    if args.allow_unauthenticated:
+        sys.stderr.write(
+            "warning: authentication disabled (--allow-unauthenticated); "
+            "local development only\n"
+        )
 
     try:
         config = ServeConfig(
@@ -591,9 +723,12 @@ def main(argv: Optional[list[str]] = None) -> int:
             upstream_api_key=os.environ.get("UPSTREAM_API_KEY", ""),
             api_key=args.api_key,
             allow_unverified=args.allow_unverified,
+            timeout_s=args.timeout,
             adapter=args.adapter,
             rate_limit_rpm=args.rate_limit_rpm,
             rate_limit_burst=args.rate_limit_burst,
+            max_concurrent=args.max_concurrent,
+            max_input_tokens=args.max_input_tokens,
         )
     except RegistryError as exc:
         sys.stderr.write(f"registry error: {exc}\n")

@@ -311,6 +311,18 @@ Verify `/health` on `ml/serve/server.py` shows `seo-studio-<runId>` under `serva
 
 ---
 
+## Step 6b — Host the gateway (v2 WP7 follow-up, D-046)
+
+Build from the repo root with `docker build -f ml/serve/Dockerfile -t seo-studio-serve .`
+and run with `SERVE_API_KEY` plus `SERVE_UPSTREAM` (or a mounted adapter). The
+gateway refuses to start without the key; `--allow-unauthenticated` is local
+development only. Check `/health` for `adapterId`, `goldenSha256`,
+`readyTasks` and the effective limits before pointing `CUSTOM_MODEL_ENDPOINT`
+at it. To produce a deployable artifact, run `python3 -m ml.serve.merge_adapter
+--base <local-base> --adapter <local-lora> --out data/build/<run> --quantize 4bit`;
+use `--dry-run` first. Weights never enter git, and promotion still requires
+`ml.serve.register`.
+
 ## Step 7 — Instant Rollback & Record Keeping
 
 - **Instant zero-deploy rollback**: set `AI_ADAPTER_MODE=off` in Vercel/env (all traffic returns immediately to the standard/free provider chain).
