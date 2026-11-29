@@ -90,7 +90,7 @@ every risk tier. Only the trusted approval endpoint can set the server-owned
 `approvedByOperator` flag on the exact stored patch; `cms/deploy.ts` then allows
 that human-approved patch through. Client-supplied approval flags are stripped
 from deployment payloads. Decisions D-058–D-060 recorded. No model-generated
-fix was deployed, and no approval was self-granted.
+fix was deployed, and no approval was self-granted. PR: #131.
 
 ---
 
