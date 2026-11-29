@@ -27,6 +27,24 @@ export class EgressBlockedError extends UrlValidationError {
 
 const MAX_REDIRECTS = 5;
 
+// Shared with the browser client so an injected transport cannot bypass the
+// hosted-provider denylist. Re-exported here for server-side callers/tests.
+import {
+  FORBIDDEN_EGRESS_HOSTS,
+  assertSafeEgressUrl,
+  isForbiddenEgressHost,
+  normaliseEgressHost,
+} from "./host-policy.ts";
+
+const normaliseHost = normaliseEgressHost;
+
+export {
+  FORBIDDEN_EGRESS_HOSTS,
+  assertSafeEgressUrl,
+  isForbiddenEgressHost,
+  normaliseEgressHost as normaliseHost,
+};
+
 /**
  * Hosts explicitly allowed by configuration. Only the operator-owned model and
  * embeddings endpoints are allowlisted here; hosted LLM/SEO APIs never are.
@@ -39,9 +57,10 @@ export function configuredEgressHosts(
     const raw = env[name]?.trim();
     if (!raw) continue;
     try {
-      hosts.add(new URL(raw).hostname.toLowerCase().replace(/^\[|\]$/g, ""));
+      // A hosted API injected through env must never enter the allowlist.
+      hosts.add(assertSafeEgressUrl(raw).hostname.toLowerCase().replace(/^\[|\]$/g, ""));
     } catch {
-      // Malformed env values fail closed in the client that reads them.
+      // Malformed or forbidden env values fail closed in the client that reads them.
     }
   }
   return [...hosts];
@@ -51,13 +70,13 @@ export function configuredEgressHosts(
 const registeredTargetHosts = new Set<string>();
 
 export function registerEgressTarget(rawUrl: string): string {
-  const host = new URL(rawUrl).hostname.toLowerCase().replace(/^\[|\]$/g, "");
-  registeredTargetHosts.add(host);
-  return host;
-}
-
-function normaliseHost(host: string): string {
-  return host.toLowerCase().replace(/^\[|\]$/g, "").replace(/^www\./, "");
+  try {
+    const host = assertSafeEgressUrl(rawUrl).hostname.toLowerCase().replace(/^\[|\]$/g, "");
+    registeredTargetHosts.add(host);
+    return host;
+  } catch (err) {
+    throw new EgressBlockedError((err as Error).message);
+  }
 }
 
 /**
@@ -77,6 +96,16 @@ export function assertOutboundHostAllowed(
   }
   if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
     throw new EgressBlockedError(`Outbound protocol not allowed: ${parsed.protocol}`);
+  }
+  if (parsed.username || parsed.password) {
+    throw new EgressBlockedError("Outbound URLs must not embed credentials.");
+  }
+  // Deny first: even an injected env value or a registered target that happens
+  // to point at a hosted LLM/SEO API must never become an outbound request.
+  try {
+    assertSafeEgressUrl(rawUrl);
+  } catch (err) {
+    throw new EgressBlockedError((err as Error).message);
   }
   const host = normaliseHost(parsed.hostname);
   const allowed = new Set([
@@ -105,6 +134,8 @@ export async function allowlistedFetch(
   } = {},
 ): Promise<{ response: Response; requestedUrl: string; finalUrl: string; redirects: string[] }> {
   const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+  // Both checks are intentional: the allowlist is checked before any fetch,
+  // and `safeFetch` re-checks every hop (including redirects) as it follows it.
   assertOutboundHostAllowed(url, options);
   return safeFetch(url, init, options);
 }

@@ -69,7 +69,10 @@ deterministic output for every task. Useful checks:
   badge. It returns no key. Safe with no env configuration.
 - **`POST /api/ai/test`** **[REPO]** sends one fixed prompt through the same
   own-model → deterministic chain and reports the true `source`, badge and
-  latency. It is an operator-protected write route (bearer/session required).
+  latency. It is public only while it cannot reach a model (zero env or
+  `AI_MODE=deterministic`); as soon as `CUSTOM_MODEL_ENDPOINT` is configured in
+  self mode it requires an operator bearer/session, with the same stable 401
+  sign-in shape as other operator writes.
 
 To pin this mode explicitly, set `AI_MODE=deterministic`; then no network call is
 made even if an endpoint is present. To verify locally without a configured
@@ -77,12 +80,13 @@ endpoint:
 
 ```bash
 curl -sS http://localhost:3000/api/ai/status
-curl -sS -X POST http://localhost:3000/api/ai/test \
-  -H "Authorization: Bearer $SEO_STUDIO_API_BEARER_TOKEN"
+curl -sS -X POST http://localhost:3000/api/ai/test
 ```
 
-In development the bearer may be omitted when `SEO_STUDIO_API_BEARER_TOKEN` is
-unset; production fails closed.
+The second call is intentionally public in zero-env mode: it is a fixed prompt,
+sends no user data, and returns deterministic text. With an own endpoint
+configured, add `-H "Authorization: Bearer $SEO_STUDIO_API_BEARER_TOKEN"` (or a
+signed `cw_session` cookie) because the same route can then reach your model.
 
 ## 3. Own-model mode
 
@@ -284,8 +288,11 @@ trusted network or put auth in the proxy.
 - `configuredEgressHosts()` allows only the hosts of `CUSTOM_MODEL_ENDPOINT`
   and `EMBEDDINGS_ENDPOINT`. Everything else must be an audited crawl target
   registered by `assertEgressAllowed()` or an explicit per-call `allowedHosts`.
-- `assertOutboundHostAllowed()` runs **before** any fetch; hardcoded hosted LLM
-  or SEO API URLs are blocked with `EgressBlockedError`.
+- `assertOutboundHostAllowed()` runs **before** any fetch; the shared
+  `src/lib/security/host-policy.ts` denies hosted LLM/SEO API hosts (including
+  all of `googleapis.com` and hosted-provider subdomains) and URLs with embedded
+  credentials, even when supplied via env, an injected test transport or a
+  redirect. Blocked requests raise `EgressBlockedError`.
 - DNS is resolved and any private, loopback, link-local or reserved address is
   rejected. Redirects are followed manually and every hop is re-validated
   (limit 5); model and embedding calls use `maxRedirects: 0`. Bodies are capped
@@ -311,8 +318,8 @@ without a source `unavailable`; never let generated copy invent them
 | Semrush export | `POST /api/semrush-pull` with `{ property, rules, csv }` parses operator-supplied CSV/TSV text locally. Without `csv` it returns `503`; no hosted Semrush API is called and `SEMRUSH_API_KEY` is never read. |
 | VisibilitySuite | `POST /api/visibility-suite` with `action: "export_payload"` builds a portable JSON batch offline; `action: "import_report"` with `rawReport` echoes an `imported` object (score / citations / engineBreakdown) without inventing a missing score; `action: "sync_api"` is disabled (`503`). |
 | AI visibility / citations | `POST /api/visibility` with `{ targetUrl, brand?, mode?, csv }` imports citation rows (header: `prompt,provider,available,mentioned,ownCitations,citations,answerDate`) into a `csv_…` run. Without `csv`, the tracker generates buyer prompts but records every hosted provider as `unavailable`. |
-| Google Drive | `POST /api/drive-sync` reads CSV/XLSX from a property folder's `01-semrush/` subfolder and needs **operator-only** `GOOGLE_SERVICE_ACCOUNT_B64`. Not part of the self-hosted default. |
-| Search Console | `/api/outcomes` reads measured clicks/impressions/position through operator credentials; you can also import a GSC CSV for offline analysis. Do **not** remap GSC clicks into the keyword `volume` column of `/api/ingest` — that parser treats `clicks` as a volume alias. |
+| Google Drive | `POST /api/drive-sync` reads CSV/XLSX from a property folder's `01-semrush/` subfolder and needs **operator-only** `GOOGLE_SERVICE_ACCOUNT_B64` plus the explicit `ALLOW_GOOGLE_WORKSPACE_INTEGRATIONS=true` opt-in. Credentials alone leave the path disabled; it is not part of the self-hosted default. |
+| Search Console | `/api/outcomes` reads measured clicks/impressions/position through operator credentials **and** `ALLOW_GOOGLE_WORKSPACE_INTEGRATIONS=true`; you can also import a GSC CSV for offline analysis with no credential or flag. Do **not** remap GSC clicks into the keyword `volume` column of `/api/ingest` — that parser treats `clicks` as a volume alias. |
 
 Sample/trained keyword matrices are labelled `demo` and live under a synthetic
 `demo-property`; they are never written into an active property's bucket.
@@ -364,7 +371,8 @@ Set `PUBLIC_AUDIT_MODE=off` to require operator auth for every API route.
    `embeddings` service and set `EMBEDDINGS_ENDPOINT` to that `/embed` URL.
    Check `/health` before switching.
 5. **External data:** upload CSV/XLSX/JSON through the Setup UI or the routes
-   in §8. Keep Google/GSC credentials optional and operator-only; hosted SEO
+   in §8. Keep Google/GSC credentials optional and operator-only; they are inert
+   unless you also set `ALLOW_GOOGLE_WORKSPACE_INTEGRATIONS=true`. Hosted SEO
    pulls are disabled.
 6. **Public audits:** leave `PUBLIC_AUDIT_MODE=on` for the capped anonymous
    deterministic audit surface, or set it to `off` for a private deployment.

@@ -612,7 +612,11 @@ export async function runFullWebsiteAudit(
     simulated,
     notes: [
       "Single-URL audit: the target page only; a multi-page crawl is not performed.",
-      ...(gscConnected ? [] : ["Set GOOGLE_SERVICE_ACCOUNT_B64/JSON to enable Search Console sections."]),
+      ...(gscConnected
+        ? []
+        : [
+            "Set ALLOW_GOOGLE_WORKSPACE_INTEGRATIONS=true plus GOOGLE_SERVICE_ACCOUNT_B64/JSON to enable legacy Search Console sections.",
+          ]),
       ...(simulated ? ["ALLOW_SIMULATED_DATA is enabled — synthetic values are present and labelled."] : []),
     ],
   };

@@ -19,6 +19,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import {
   PUBLIC_AUDIT_HEADER,
+  isPublicDeterministicAiTestRoute,
   isPublicDeterministicAuditRoute,
   requireOperator,
   requiresOperatorAuth,
@@ -100,13 +101,19 @@ export async function middleware(req: NextRequest): Promise<NextResponse> {
   //
   // The public marker is always stripped and only set by middleware itself,
   // so a client cannot claim public status on protected routes. Route handlers
-  // use it to stay deterministic and to cap crawl depth.
+  // use it to stay deterministic and to cap crawl depth. The zero-env AI test
+  // is public too, but only when no model endpoint can be reached.
   const requestHeaders = new Headers(req.headers);
   requestHeaders.delete(PUBLIC_AUDIT_HEADER);
   const publicAudit = isPublicDeterministicAuditRoute(pathname, req.method);
+  const publicAiTest = isPublicDeterministicAiTestRoute(pathname, req.method);
   if (publicAudit) {
     requestHeaders.set(PUBLIC_AUDIT_HEADER, "1");
-  } else if (pathname !== "/api/platform/session" && requiresOperatorAuth(pathname, req.method)) {
+  } else if (
+    !publicAiTest &&
+    pathname !== "/api/platform/session" &&
+    requiresOperatorAuth(pathname, req.method)
+  ) {
     const auth = await requireOperator(req);
     if (!auth.ok) {
       // Stable error shape for clients mapping `unauthorized` to a sign-in CTA.

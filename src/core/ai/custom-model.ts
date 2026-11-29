@@ -159,6 +159,12 @@ interface FetchLike {
   (url: string, init?: RequestInit): Promise<Response>;
 }
 
+/** Applies the same timeout to injected test transports and real fetches. */
+function withTimeout(signal: AbortSignal | null | undefined, timeoutMs: number): AbortSignal {
+  const deadline = AbortSignal.timeout(timeoutMs);
+  return signal ? AbortSignal.any([signal, deadline]) : deadline;
+}
+
 async function guardedFetch(
   url: string,
   init: RequestInit,
@@ -167,9 +173,14 @@ async function guardedFetch(
   // The allowlist is checked even for injected test transports, so no module
   // can route a model request to a hosted API by swapping fetch.
   assertOutboundHostAllowed(url, { env: options.env });
-  const fetchImpl = options.fetchImpl ?? (globalThis.fetch as FetchLike | undefined);
+  // An injected transport is for tests only. Production must take the
+  // DNS-aware, redirect-checked allowlistedFetch path below.
+  const fetchImpl = options.fetchImpl;
   if (fetchImpl) {
-    return fetchImpl(url, init);
+    return fetchImpl(url, {
+      ...init,
+      signal: withTimeout(init.signal, options.timeoutMs ?? OWN_MODEL_TIMEOUT_MS),
+    });
   }
   const { allowlistedFetch } = await import("../../lib/security/egress.ts");
   const result = await allowlistedFetch(url, init, {

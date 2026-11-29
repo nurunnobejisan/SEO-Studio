@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
 import { getAdapterMode } from "@/core/ai/adapter-mode";
-import { getCustomModelSettings, getOwnModelHealth, isCustomModelConfigured } from "@/core/ai/custom-model";
+import {
+  getCustomModelSettings,
+  getOwnModelHealth,
+  isCustomModelConfigured,
+  type OwnModelHealth,
+} from "@/core/ai/custom-model";
 import { getAiMode } from "@/core/ai/models";
 import { getAiSourceBadge, getAiStatusLabel } from "@/core/ai/status";
 
@@ -18,7 +23,20 @@ export async function GET() {
   const settings = getCustomModelSettings();
   const mode = getAiMode();
   const configured = isCustomModelConfigured();
-  const health = await getOwnModelHealth();
+  // Deterministic mode is offline: never probe the gateway, even when an
+  // endpoint happens to be present in the environment.
+  const health: OwnModelHealth =
+    mode === "deterministic"
+      ? {
+          ok: false,
+          green: false,
+          checkedAt: new Date().toISOString(),
+          latencyMs: null,
+          endpoint: settings.endpoint,
+          modelServable: null,
+          reason: "AI_MODE=deterministic disables model probes",
+        }
+      : await getOwnModelHealth();
   const statusLabel = getAiStatusLabel({
     mode,
     modelId: settings.model,

@@ -3,11 +3,14 @@ import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import {
   allowlistedFetch,
+  assertEgressAllowed,
   assertOutboundHostAllowed,
   configuredEgressHosts,
   EgressBlockedError,
   isDevLoopbackUrlAllowed,
+  isForbiddenEgressHost,
   registerEgressTarget,
+  safeFetch,
 } from "../src/lib/security/egress";
 
 const KNOWN_THIRD_PARTY_HOSTS = [
@@ -65,6 +68,62 @@ describe("outbound host allowlist", () => {
     }
   });
 
+  it("never allowlists a hosted API injected through an operator env var", () => {
+    const injected = { CUSTOM_MODEL_ENDPOINT: "https://api.openai.com/v1/chat/completions" };
+    expect(configuredEgressHosts(injected)).toEqual([]);
+    expect(() =>
+      assertOutboundHostAllowed(injected.CUSTOM_MODEL_ENDPOINT!, { env: injected }),
+    ).toThrow(EgressBlockedError);
+    expect(isForbiddenEgressHost("api.openai.com")).toBe(true);
+    expect(isForbiddenEgressHost("sub.api.anthropic.com")).toBe(true);
+    for (const googleHost of [
+      "generativelanguage.googleapis.com",
+      "www.googleapis.com",
+      "oauth2.googleapis.com",
+    ]) {
+      expect(isForbiddenEgressHost(googleHost), googleHost).toBe(true);
+      expect(() =>
+        assertOutboundHostAllowed(`https://${googleHost}/v1/x`, { env: injected }),
+      ).toThrow(EgressBlockedError);
+    }
+    expect(isForbiddenEgressHost("www.google.com")).toBe(false); // editorial site stays auditable
+    expect(isForbiddenEgressHost("openai.com")).toBe(false); // editorial site stays auditable
+  });
+
+  it("refuses to register a hosted API as an audited target", () => {
+    expect(() => registerEgressTarget("https://api.semrush.com/?key=secret")).toThrow(
+      EgressBlockedError,
+    );
+  });
+
+  it("rejects credentials embedded in an outbound URL", () => {
+    expect(() =>
+      assertOutboundHostAllowed(
+        "https://user:pass@models.internal.example.com/v1/chat/completions",
+        { env: SELF_HOSTED },
+      ),
+    ).toThrow(EgressBlockedError);
+  });
+
+  it("blocks a redirect from an audited site to a hosted API before the next fetch", async () => {
+    const fetchSpy = vi.fn().mockResolvedValue(
+      new Response(null, {
+        status: 302,
+        headers: { location: "https://api.openai.com/v1/chat/completions" },
+      }),
+    );
+    vi.stubGlobal("fetch", fetchSpy);
+    try {
+      const target = await assertEgressAllowed("https://audited-redirect.example.com/page", {
+        env: {},
+      });
+      await expect(safeFetch(target)).rejects.toBeInstanceOf(EgressBlockedError);
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("honours the dev-only exact-loopback allowance, never in production", () => {
     const dev = "http://127.0.0.1:8000/v1/chat/completions";
     expect(isDevLoopbackUrlAllowed(dev, dev, { NODE_ENV: "test", CUSTOM_MODEL_ENDPOINT: dev })).toBe(true);
@@ -94,6 +153,7 @@ describe("static guard: no hosted request path in self-hosted modules", () => {
     "src/app/api/visibility-suite/route.ts",
     "src/app/api/ai/status/route.ts",
     "src/app/api/ai/test/route.ts",
+    "chrome-extension/src/engine/custom-model-client.ts",
   ];
 
   it("contains no hardcoded hosted LLM/SEO API host", () => {

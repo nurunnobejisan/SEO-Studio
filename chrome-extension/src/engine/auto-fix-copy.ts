@@ -158,7 +158,7 @@ export function buildSocialSnippet(input: SocialSnippetInput): SocialSnippet {
  * check-in times and amenity claims — so FAQ markup is never generated here.
  */
 export const FAQ_REQUIRES_VERIFIED_ANSWERS =
-  "No verified FAQ answers exist for this page. SEO Studio will not invent amenity, policy or check-in answers — add your own Q&A (or connect an AI provider) before publishing FAQ schema.";
+  "No verified FAQ answers exist for this page. SEO Studio will not invent amenity, policy or check-in answers — add your own Q&A before publishing FAQ schema.";
 
 /** Append labelled caveats to a drawer description. */
 export function withFlags(base: string, flags: string[]): string {

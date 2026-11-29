@@ -174,4 +174,69 @@ describe("WP1 — operator bearer authentication", () => {
     expect(authedJson.authenticated).toBe(true);
     expect(Array.isArray(authedJson.rules)).toBe(true);
   });
+
+  it("keeps zero-env POST /api/ai/test public but preserves CSRF and rate limiting", async () => {
+    (process.env as Record<string, string | undefined>).NODE_ENV = "production";
+    delete process.env.SEO_STUDIO_API_BEARER_TOKEN;
+    delete process.env.CUSTOM_MODEL_ENDPOINT;
+    delete process.env.AI_MODE;
+
+    const res = await middleware(
+      new NextRequest("http://localhost:3000/api/ai/test", {
+        method: "POST",
+        headers: {
+          host: "localhost:3000",
+          origin: "http://localhost:3000",
+          "x-forwarded-for": "ai-test-zero-env",
+        },
+      }),
+    );
+    expect(res.status).toBe(200);
+    expect(res.headers.get("x-ratelimit-limit")).not.toBeNull();
+
+    const crossOrigin = await middleware(
+      new NextRequest("http://localhost:3000/api/ai/test", {
+        method: "POST",
+        headers: {
+          host: "localhost:3000",
+          origin: "https://evil.example",
+          "x-forwarded-for": "ai-test-zero-env-csrf",
+        },
+      }),
+    );
+    expect(crossOrigin.status).toBe(403);
+  });
+
+  it("requires operator auth for POST /api/ai/test when a model endpoint is configured", async () => {
+    (process.env as Record<string, string | undefined>).NODE_ENV = "production";
+    process.env.CUSTOM_MODEL_ENDPOINT = "https://models.internal.example.com/v1/chat/completions";
+
+    const unauth = await middleware(
+      new NextRequest("http://localhost:3000/api/ai/test", {
+        method: "POST",
+        headers: {
+          host: "localhost:3000",
+          origin: "http://localhost:3000",
+          "x-forwarded-for": "ai-test-configured-unauth",
+        },
+      }),
+    );
+    expect(unauth.status).toBe(401);
+    const body = (await unauth.json()) as { error?: { code?: string } };
+    expect(body.error?.code).toBe("operator_auth_unconfigured");
+
+    process.env.SEO_STUDIO_API_BEARER_TOKEN = "super-secret-operator-token-32bytes";
+    const authed = await middleware(
+      new NextRequest("http://localhost:3000/api/ai/test", {
+        method: "POST",
+        headers: {
+          host: "localhost:3000",
+          origin: "http://localhost:3000",
+          authorization: "Bearer super-secret-operator-token-32bytes",
+          "x-forwarded-for": "ai-test-configured-authed",
+        },
+      }),
+    );
+    expect(authed.status).toBe(200);
+  });
 });

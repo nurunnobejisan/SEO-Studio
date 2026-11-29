@@ -34,6 +34,22 @@ export function isPublicDeterministicAuditRoute(pathname: string, method: string
 }
 
 /**
+ * `/api/ai/test` is public only when it cannot call a model. A configured
+ * `CUSTOM_MODEL_ENDPOINT` in `self` mode means the request may reach the
+ * operator-owned gateway, so ordinary operator auth applies. This predicate is
+ * Edge-safe: it reads env only and never imports the Node model client.
+ */
+export function isPublicDeterministicAiTestRoute(
+  pathname: string,
+  method: string,
+  env: Record<string, string | undefined> = process.env,
+): boolean {
+  if (pathname !== "/api/ai/test" || method.toUpperCase() !== "POST") return false;
+  if ((env.AI_MODE ?? "").trim().toLowerCase() === "deterministic") return true;
+  return !(env.CUSTOM_MODEL_ENDPOINT ?? "").trim();
+}
+
+/**
  * Costly / crawl / LLM GET routes enforced in Edge Middleware in addition to
  * every non-GET/HEAD/OPTIONS `/api/*` request.
  *

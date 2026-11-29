@@ -11,7 +11,11 @@ fetch() {
   local name="$1" method="$2" path="$3"
   local body="$OUT_DIR/${name}.json"
   local headers="$OUT_DIR/${name}.headers.txt"
-  curl -sS -X "$method" -D "$headers" -o "$body" "${BASE_URL}${path}"
+  local -a args=(-sS -X "$method" -D "$headers" -o "$body")
+  if [[ "$method" == "POST" ]]; then
+    args+=(-H "Origin: ${BASE_URL}")
+  fi
+  curl "${args[@]}" "${BASE_URL}${path}"
   echo "$body"
 }
 

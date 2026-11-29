@@ -15,6 +15,7 @@ import {
   isCustomModelConfigured,
   isRegistryModelSelectable,
   isSafeModelEndpoint,
+  requestCompletion,
   validateModelOutput,
 } from "@/core/ai/custom-model";
 import { generateClaudeTextWithSource, getActiveAiProviderLabel } from "@/core/claude";
@@ -58,6 +59,7 @@ describe("self-hosted custom model", () => {
     setEnv({ CUSTOM_MODEL_ENDPOINT: "https://model.example.com/v1/chat/completions" });
     expect(isSafeModelEndpoint("https://model.example.com/v1/chat/completions")).toBe(true);
     expect(isSafeModelEndpoint("http://169.254.169.254/v1/chat/completions")).toBe(false);
+    expect(isSafeModelEndpoint("https://model.example.com/v1/chat/completions?key=secret")).toBe(false);
     expect(isCustomModelConfigured({ CUSTOM_MODEL_ENDPOINT: "http://127.0.0.1:8000/v1/chat/completions", NODE_ENV: "production" } as any)).toBe(false);
   });
 
@@ -87,6 +89,45 @@ describe("self-hosted custom model", () => {
     expect(body.model).toBe("own-v1");
     expect(body.max_tokens).toBe(128);
     expect(body.response_format).toEqual({ type: "json_object" });
+  });
+
+  it("retries a 5xx exactly once and applies a timeout even to injected fetches", async () => {
+    snapshot();
+    setEnv({ CUSTOM_MODEL_ENDPOINT: "https://model.example.com/v1/chat/completions" });
+    const calls: Array<RequestInit | undefined> = [];
+    const fetchImpl = vi.fn(async (_url: string, init?: RequestInit) => {
+      calls.push(init);
+      return jsonResponse({}, 503);
+    });
+    await expect(
+      requestCompletion({
+        system: "s",
+        prompt: "p",
+        maxTokens: 64,
+        fetchImpl: fetchImpl as any,
+        env: process.env,
+      }),
+    ).rejects.toBeInstanceOf(CustomModelError);
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    for (const init of calls) {
+      expect(init?.signal).toBeInstanceOf(AbortSignal);
+    }
+  });
+
+  it("rejects a hosted endpoint injected through fetch before any call", async () => {
+    snapshot();
+    setEnv({ CUSTOM_MODEL_ENDPOINT: "https://api.openai.com/v1/chat/completions" });
+    const fetchImpl = vi.fn();
+    await expect(
+      requestCompletion({
+        system: "s",
+        prompt: "p",
+        maxTokens: 64,
+        fetchImpl: fetchImpl as any,
+        env: process.env,
+      }),
+    ).rejects.toBeInstanceOf(CustomModelError);
+    expect(fetchImpl).not.toHaveBeenCalled();
   });
 
   it("falls back deterministically on 5xx, invalid JSON, gate failure, or unhealthy endpoint", async () => {

@@ -5,6 +5,8 @@ import { getAiMode, selfHostedProviderOrder } from "../src/core/ai/models";
 import {
   createEmbedderFromEnv,
   createHashingEmbedder,
+  createHttpEmbedder,
+  EmbeddingError,
   isOwnEmbeddingsEndpoint,
 } from "../ai/rag/embedder";
 import { getProviderAdapters, adapterStatus } from "../src/core/visibility/adapters";
@@ -156,11 +158,30 @@ describe("embeddings default to deterministic hashing", () => {
     expect(createHashingEmbedder(256).dimensions).toBe(256);
   });
 
+  it("rejects a hosted endpoint before an injected fetch can contact it", () => {
+    const fetchSpy = vi.fn();
+    for (const endpoint of [
+      "https://api.openai.com/v1/embeddings",
+      "https://www.googleapis.com/embed",
+    ]) {
+      expect(
+        () =>
+          createHttpEmbedder(endpoint, { fetchImpl: fetchSpy as unknown as typeof fetch }),
+        endpoint,
+      ).toThrow(EmbeddingError);
+      expect(() =>
+        createEmbedderFromEnv({ env: { EMBEDDINGS_ENDPOINT: endpoint } }),
+      ).toThrow(EmbeddingError);
+    }
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
   it("accepts only our own /embed endpoint, never a hosted embeddings API", () => {
     expect(
       isOwnEmbeddingsEndpoint("https://embeddings.internal.example.com/embed", { env: {} }),
     ).toBe(true);
     expect(isOwnEmbeddingsEndpoint("https://api.openai.com/v1/embeddings", { env: {} })).toBe(false);
+    expect(isOwnEmbeddingsEndpoint("https://www.googleapis.com/embed", { env: {} })).toBe(false);
     expect(isOwnEmbeddingsEndpoint("http://127.0.0.1:8010/embed", { env: {} })).toBe(false);
     expect(
       isOwnEmbeddingsEndpoint("http://127.0.0.1:8010/embed", {

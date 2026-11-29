@@ -38,7 +38,9 @@ function getServiceAccountCredentials(): { client_email: string; private_key: st
 
 export function getWorkspaceAuth() {
   if (!isGoogleConfigured()) {
-    throw new Error("Google Workspace credentials are not configured (GOOGLE_SERVICE_ACCOUNT_B64).");
+    throw new Error(
+      "Legacy Google Workspace integrations are disabled. Set ALLOW_GOOGLE_WORKSPACE_INTEGRATIONS=true and GOOGLE_SERVICE_ACCOUNT_B64/JSON to opt in.",
+    );
   }
   const creds = getServiceAccountCredentials();
   return new google.auth.JWT({

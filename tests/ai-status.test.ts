@@ -1,4 +1,5 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { clearOwnModelHealthCache } from "@/core/ai/custom-model";
 import { GET as aiTrainingGet } from "@/app/api/ai-training/route";
 import { GET as versionGet } from "@/app/api/version/route";
 import { GET as aiStatusGet } from "@/app/api/ai/status/route";
@@ -14,11 +15,21 @@ const MANAGED_KEYS = [
   "CUSTOM_MODEL_API_KEY",
   "VERCEL_GIT_COMMIT_SHA",
   "SEO_STUDIO_API_BEARER_TOKEN",
+  "PLATFORM_SESSION_SECRET",
+  "NODE_ENV",
 ];
+
+const OWN_ENDPOINT = "https://models.internal.example.com/v1/chat/completions";
+
+function testRequest(headers: Record<string, string> = {}): Request {
+  return new Request("http://localhost:3000/api/ai/test", { method: "POST", headers });
+}
 
 function restoreEnv() {
   for (const key of MANAGED_KEYS) delete process.env[key];
   Object.assign(process.env, ENV_SNAPSHOT);
+  vi.unstubAllGlobals();
+  clearOwnModelHealthCache();
 }
 
 describe("status routes and cache headers", () => {
@@ -105,7 +116,7 @@ describe("GET /api/ai/status and POST /api/ai/test", () => {
     expect(status.statusLabel).toBe("AI: Own model · offline — deterministic mode");
     expect(status.sourceBadge).toBe("Deterministic");
 
-    const testRes = await aiTestPost();
+    const testRes = await aiTestPost(testRequest());
     expect(testRes.status).toBe(200);
     expect(testRes.headers.get("Cache-Control")).toBe("no-store");
     const test = (await testRes.json()) as {
@@ -120,5 +131,72 @@ describe("GET /api/ai/status and POST /api/ai/test", () => {
     expect(test.statusLabel).toBe("AI: Own model · offline — deterministic mode");
     expect(test.ok).toBe(true);
     expect(test.text.length).toBeGreaterThan(0);
+  });
+
+  it("requires an operator sign-in shape when a model endpoint is configured", async () => {
+    for (const key of MANAGED_KEYS) delete process.env[key];
+    (process.env as Record<string, string | undefined>).NODE_ENV = "production";
+    process.env.CUSTOM_MODEL_ENDPOINT = OWN_ENDPOINT;
+    const fetchSpy = vi.fn();
+    vi.stubGlobal("fetch", fetchSpy);
+
+    const res = await aiTestPost(testRequest());
+    expect(res.status).toBe(401);
+    expect(res.headers.get("Cache-Control")).toBe("no-store");
+    const body = (await res.json()) as { error?: { code?: string; message?: string } };
+    expect(body).toEqual({
+      error: {
+        code: "operator_auth_unconfigured",
+        message: expect.stringContaining("Operator authentication is not configured"),
+      },
+    });
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it("allows an authenticated model-backed test without contacting a hosted host", async () => {
+    for (const key of MANAGED_KEYS) delete process.env[key];
+    (process.env as Record<string, string | undefined>).NODE_ENV = "production";
+    process.env.CUSTOM_MODEL_ENDPOINT = OWN_ENDPOINT;
+    process.env.SEO_STUDIO_API_BEARER_TOKEN = "operator-token-with-at-least-32-bytes";
+    const fetchMock = vi.fn(async (url: unknown) => {
+      const target = String(url);
+      if (target.endsWith("/health")) {
+        return { ok: true, status: 200, json: async () => ({ ok: true }) } as unknown as Response;
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ choices: [{ message: { content: "ready" } }] }),
+      } as unknown as Response;
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const res = await aiTestPost(
+      testRequest({ authorization: "Bearer operator-token-with-at-least-32-bytes" }),
+    );
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { source: string; ok: boolean };
+    expect(body.source).toBe("own-model");
+    expect(body.ok).toBe(true);
+    for (const call of fetchMock.mock.calls) {
+      expect(String(call[0])).toMatch(/^https:\/\/models\.internal\.example\.com\//);
+      expect(String(call[0])).not.toMatch(/openai|anthropic|generativelanguage|groq|perplexity/i);
+    }
+  });
+
+  it("keeps deterministic mode public even when an endpoint is configured", async () => {
+    for (const key of MANAGED_KEYS) delete process.env[key];
+    (process.env as Record<string, string | undefined>).NODE_ENV = "production";
+    process.env.AI_MODE = "deterministic";
+    process.env.CUSTOM_MODEL_ENDPOINT = OWN_ENDPOINT;
+    const fetchSpy = vi.fn();
+    vi.stubGlobal("fetch", fetchSpy);
+
+    const res = await aiTestPost(testRequest());
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { source: string; badge: string };
+    expect(body.source).toBe("deterministic");
+    expect(body.badge).toBe("Deterministic");
+    expect(fetchSpy).not.toHaveBeenCalled();
   });
 });

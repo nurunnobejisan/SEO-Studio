@@ -11,6 +11,7 @@
  */
 
 import type { Embedder } from "../types.ts";
+import { assertSafeEgressUrl } from "../../src/lib/security/host-policy.ts";
 
 const TOKEN_PATTERN = /[a-z0-9]+/g;
 const UNIGRAM_WEIGHT = 1;
@@ -150,7 +151,15 @@ export function isSafeEmbeddingsEndpoint(
   if (url.protocol !== "http:" && url.protocol !== "https:") {
     return false;
   }
-  if (url.username || url.password) {
+  // Secrets belong in the Authorization header, never in the endpoint URL.
+  if (url.search || url.hash) {
+    return false;
+  }
+  // The shared policy rejects hosted LLM/SEO API hosts (including hosted
+  // embedding endpoints) and credentials embedded in the URL.
+  try {
+    assertSafeEgressUrl(raw);
+  } catch {
     return false;
   }
   const env = options.env ?? (typeof process !== "undefined" ? process.env : {});
@@ -281,6 +290,14 @@ export function createHttpEmbedder(
       headers.authorization = `Bearer ${apiKey}`;
     }
     const body = JSON.stringify({ input: texts });
+
+    // Re-check at the fetch boundary: an injected transport must not be able
+    // to redirect a request to a hosted API even if construction was bypassed.
+    try {
+      assertSafeEgressUrl(endpoint);
+    } catch (err) {
+      throw new EmbeddingError((err as Error).message);
+    }
 
     let response: Response;
     if (fetchImpl) {
