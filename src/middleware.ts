@@ -18,7 +18,7 @@
  *      `/api/visibility/gaps`, `/api/visibility-suite`.
  *   2. Costly / crawl / LLM GET routes (`PROTECTED_GET_ROUTE_PREFIXES`):
  *      `/api/brain`, `/api/full-audit`, `/api/heading-audit`,
- *      `/api/image-audit`, `/api/geo/check`.
+ *      `/api/image-audit`, `/api/geo/check`, `/api/operator/*`.
  *
  * Rate-limit state is per instance (see `lib/security/rate-limit.ts`); it is an
  * abuse brake, not a billing quota.

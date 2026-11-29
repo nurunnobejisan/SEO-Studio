@@ -1,3 +1,45 @@
+# SEO-Studio AI SEO Model (v3) — Agent Log
+
+## v3 start — inherited state (step 0)
+
+Base branch: `ml/v2-wp7-serving-hardening` (last v2 branch). v1 is merged into
+`main`; **no v2 PR is merged**, so v3 stacks on the v2 tip rather than `main`.
+All ten v2 WPs exist on branches (WP4–WP7 were added in follow-up passes); no
+WP is missing, although WP7's topology-dependent items remain deferred under
+D-042.
+
+| WP group | Branch/PR | Status |
+|---|---|---|
+| v1 WP1–WP11 | PRs #66–#77, all merged into `main` | merged |
+| v2 WP1 review queue | `ml/v2-wp1-review-queue` / #79 | branch only, open |
+| v2 WP2 DPO builder | `ml/v2-wp2-dpo-builder` / #82 | branch only, open |
+| v2 WP3 readyTasks | `ml/v2-wp3-readytasks` / #84 | branch only, open |
+| v2 WP4 Tier 2 slices | `ml/v2-wp4-tier2-slices` / #88 | branch only, open |
+| v2 WP5 classifier | `ml/v2-wp5-classifier` / #89 | branch only, open |
+| v2 WP6 circuit breaker | `ml/v2-wp6-circuit-breaker` / #90 | branch only, open |
+| v2 WP7 serving hardening | `ml/v2-wp7-serving-hardening` / #91 | branch only, open |
+| v2 WP8 extension guard | `ml/v2-wp8-extension-guard` / #85 | branch only, open |
+| v2 WP9 weekly refresh | `ml/v2-wp9-weekly-refresh` / #86 | branch only, open |
+| v2 WP10 model card | `ml/v2-wp10-model-card` / #87 | branch only, open |
+
+`readyTasks` on the v2 tip: `[]` for both registry entries; no entry carries a
+measured score. Measured `OutcomeRecord`s: **0** in this checkout (no
+`data/outcomes.jsonl` / `outcome-changes.jsonl`; only test fixtures use
+`kind: "deployment"`). Nothing is promoted or deployed; `AI_ADAPTER_MODE=off`.
+Consequences: WP1/WP4–WP8 are buildable now; WP2/WP3 and any outcome claims
+wait for real measured outcomes and stay behind off-by-default flags.
+
+### WP1 — Fix → outcome linkage (`ml/v3-wp1-fix-outcome-linkage`)
+
+Built: optional `FixChain` on `ChangeEvent`, fail-closed `assertDeployedFix()`
+for `source: "model"` (requires model call, review, approval and deploy ids),
+`buildFixOutcomeView()` grouping by kind/provider/adapter with `insufficient
+data` / `after window filling` statuses and a 20-change floor, operator-only
+`/api/operator/fix-outcomes`, a settings page, Supabase migration `0007`, and
+tests. Decisions D-043–D-045 recorded. No outcomes were invented.
+
+---
+
 # SEO-Studio AI SEO Model (v1) — Agent Log
 
 Running work-package log for v1 adapter readiness.

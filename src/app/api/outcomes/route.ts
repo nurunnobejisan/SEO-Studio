@@ -3,6 +3,7 @@ import { isAuthenticatedPrincipal, principalFromRequest } from "@/lib/platform/a
 import { getGscSearchAnalytics, isGoogleConfigured } from "@/core/gsc/client";
 import {
   measureChange,
+  type FixChain as DeploymentFixChain,
   type MeasureDeps,
   type OutcomeRecord,
 } from "@/core/outcomes";
@@ -68,6 +69,7 @@ export async function POST(req: NextRequest) {
         summary: typeof body.summary === "string" ? body.summary : undefined,
         kind: typeof body.kind === "string" ? body.kind : undefined,
         fixRef: typeof body.fixRef === "string" ? body.fixRef : undefined,
+        fixChain: body.fixChain as DeploymentFixChain | undefined,
         tenantId: principal.organizationId,
       });
       return NextResponse.json({ success: true, change, duplicate });
