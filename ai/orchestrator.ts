@@ -137,6 +137,7 @@ export async function generateFixPatch(
 
   const mutations: PatchMutation[] = [];
   const deferred: DeferredIssue[] = [];
+  let usedModel = false;
 
   for (const issue of report.issues) {
     if (!issue.fixable) {
@@ -157,6 +158,10 @@ export async function generateFixPatch(
         issue,
         reason: `Model path failed: ${error instanceof Error ? error.message : String(error)}`,
       });
+    }
+
+    if (mutation) {
+      usedModel = true;
     }
 
     if (!mutation) {
@@ -180,7 +185,6 @@ export async function generateFixPatch(
       continue;
     }
 
-    mutation = { ...mutation, autoApply: isAutoApplyEligible(mutation, options.autoPilot ?? false) };
     mutations.push(mutation);
   }
 
@@ -191,7 +195,19 @@ export async function generateFixPatch(
     mode: report.mode,
     createdAt: now,
     mutations,
+    source: usedModel ? "model" : "deterministic",
   };
+
+  // Model-origin patches are excluded from auto-apply regardless of tier.
+  for (let i = 0; i < mutations.length; i += 1) {
+    mutations[i] = {
+      ...mutations[i],
+      autoApply: isAutoApplyEligible(mutations[i], options.autoPilot ?? false, patch),
+    };
+  }
+
+  // Keep the array in the patch identity so later validation sees the flags.
+  patch.mutations = mutations;
 
   const validation = validateFixPatch(patch, { report });
 

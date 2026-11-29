@@ -8,6 +8,7 @@
 
 import type { FixPatch, PatchMutation } from "../ai/types.ts";
 import type { PatchDiffEntry } from "../cms/types.ts";
+import { isModelOriginPatch } from "../ai/patch-origin.ts";
 import { previewPatchDiff } from "../cms/deploy.ts";
 import type { ApprovalRequest, ApprovalStatus, AutoPilotPolicy, PatchTriage, RiskTier } from "./types.ts";
 import { isRiskWithin } from "./triage.ts";
@@ -27,13 +28,25 @@ export interface ApprovalDecision {
 export function evaluateApproval(
   triage: PatchTriage,
   policy: AutoPilotPolicy = DEFAULT_AUTOPILOT_POLICY,
-  options: { approveAll?: boolean } = {}
+  options: { approveAll?: boolean; patch?: Pick<FixPatch, "source"> } = {}
 ): ApprovalDecision {
+  if (options.patch && isModelOriginPatch(options.patch) && options.approveAll) {
+    return {
+      status: "pending",
+      reason: "Model-origin patches require explicit per-patch human approval; approve-all is disabled.",
+    };
+  }
   if (options.approveAll) {
     return { status: "approved", reason: "Operator approved all mutations." };
   }
   if (!policy.enabled) {
     return { status: "pending", reason: "Auto-pilot disabled — awaiting operator approval." };
+  }
+  if (options.patch && isModelOriginPatch(options.patch)) {
+    return {
+      status: "pending",
+      reason: "Model-origin patches require explicit per-patch human approval; auto-pilot is disabled.",
+    };
   }
 
   const deployable = triage.mutations.filter((mutation) => mutation.action !== "manual_review");
@@ -70,6 +83,11 @@ export function selectAutoDeployableMutations(
   policy: AutoPilotPolicy = DEFAULT_AUTOPILOT_POLICY,
   approveAll = false
 ): PatchMutation[] {
+  // Model-origin patches are never auto-deployable from the healing pipeline;
+  // they can only be deployed via the explicit approval endpoint.
+  if (isModelOriginPatch(patch)) {
+    return [];
+  }
   return patch.mutations.filter((mutation, index) => {
     if (mutation.action === "manual_review") {
       return false;
@@ -116,7 +134,7 @@ export function createApprovalQueue(): ApprovalQueue {
 
   return {
     submit({ patch, triage, policy = DEFAULT_AUTOPILOT_POLICY, approveAll, now }) {
-      const decision = evaluateApproval(triage, policy, { approveAll });
+      const decision = evaluateApproval(triage, policy, { approveAll, patch });
       const at = now ?? new Date().toISOString();
       const request: ApprovalRequest = {
         id: nextId(),

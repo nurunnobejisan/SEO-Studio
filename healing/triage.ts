@@ -103,7 +103,9 @@ export function triagePatch(patch: FixPatch, issues: AuditIssue[] = []): PatchTr
   );
 
   const autoDeployable =
-    deployable.length > 0 && deployable.every((mutation) => mutation.risk === "low");
+    deployable.length > 0 &&
+    deployable.every((mutation) => mutation.risk === "low") &&
+    patch.source !== "model";
 
   return {
     mutations,

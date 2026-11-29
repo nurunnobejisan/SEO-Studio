@@ -58,6 +58,8 @@ export const FixPatchSchema = z
     mode: z.enum(["universal", "hotel"]),
     createdAt: z.string().min(1),
     mutations: z.array(PatchMutationSchema),
+    source: z.enum(["model", "deterministic", "operator"]).optional(),
+    approvedByOperator: z.boolean().optional(),
   })
   .strict();
 

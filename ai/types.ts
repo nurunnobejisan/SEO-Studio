@@ -141,6 +141,14 @@ export interface FixPatch {
   mode: AuditMode;
   createdAt: string;
   mutations: PatchMutation[];
+  /**
+   * Origin of the patch value. `model` patches can never be auto-applied; they
+   * require explicit per-patch human approval. Defaults to deterministic for
+   * legacy callers.
+   */
+  source?: "model" | "deterministic" | "operator";
+  /** Explicit operator approval of this exact patch, not a bulk flag. */
+  approvedByOperator?: boolean;
 }
 
 export interface PatchValidationResult {

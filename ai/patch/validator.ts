@@ -11,6 +11,7 @@
  */
 
 import type { AuditIssue, AuditReport } from "../../rules/types.ts";
+import { canAutoApplyMutation } from "../patch-origin.ts";
 import type {
   FixPatch,
   MutationAction,
@@ -207,12 +208,16 @@ export function riskForField(field: string): PatchRisk {
 /** Whether the auto-pilot gate may deploy this mutation without human review. */
 export function isAutoApplyEligible(
   mutation: Pick<PatchMutation, "risk" | "action">,
-  autoPilot: boolean
+  autoPilot: boolean,
+  patch?: Pick<FixPatch, "source">
 ): boolean {
-  if (!autoPilot) {
+  if (
+    mutation.risk !== "low" ||
+    !canAutoApplyMutation(mutation, patch ?? { source: "deterministic" }, { autoPilot })
+  ) {
     return false;
   }
-  return mutation.risk === "low" && mutation.action !== "manual_review";
+  return true;
 }
 
 /** How many mutations a patch will deploy automatically vs. queue for review. */

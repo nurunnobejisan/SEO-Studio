@@ -80,6 +80,18 @@ now allows only the `outcomes` source and explicitly refuses `geo-bench` and
 `source: "outcomes"`. Decisions D-055–D-057 recorded. No benchmark or archive
 data was loaded or trained on.
 
+### WP6 — Model-origin approval gate (`ml/v3-wp6-model-origin-approval-gate`)
+
+Added `source` provenance to `FixPatch`; `generateFixPatch()` marks a patch as
+`model` if any mutation came from a model call and `deterministic` otherwise.
+Model-origin patches are excluded from `autoApply`, `triagePatch().autoDeployable`,
+healing auto-pilot, and the platform's direct `autoPilot`/`approveAll` routes at
+every risk tier. Only the trusted approval endpoint can set the server-owned
+`approvedByOperator` flag on the exact stored patch; `cms/deploy.ts` then allows
+that human-approved patch through. Client-supplied approval flags are stripped
+from deployment payloads. Decisions D-058–D-060 recorded. No model-generated
+fix was deployed, and no approval was self-granted.
+
 ---
 
 # SEO-Studio AI SEO Model (v1) — Agent Log

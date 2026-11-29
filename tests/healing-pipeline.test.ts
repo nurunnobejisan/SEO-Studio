@@ -253,6 +253,38 @@ describe("Phase 4 — Approval gate & auto-pilot", () => {
     expect(selected.map((m) => m.field)).toEqual(["meta_description", "canonical_url"]);
   });
 
+  it("never auto-approves or auto-deploys a model-origin patch", () => {
+    const modelPatch = {
+      patchId: "ptch_model",
+      auditId: "a",
+      targetUrl: TARGET_URL,
+      mode: "universal" as const,
+      createdAt: NOW,
+      source: "model" as const,
+      mutations: [
+        { field: "meta_description", action: "replace" as const, before: null, after: "New", risk: "low" as const, autoApply: true },
+        { field: "image_alt_text", action: "replace" as const, before: null, after: "Alt", risk: "low" as const, autoApply: true },
+      ],
+    };
+    const modelTriage = triagePatch(modelPatch);
+    const policy = { enabled: true, maxRisk: "low" as const };
+
+    expect(modelTriage.autoDeployable).toBe(false);
+    expect(modelTriage.requiresApproval).toBe(true);
+    expect(evaluateApproval(modelTriage, policy, { approveAll: true, patch: modelPatch }).status).toBe("pending");
+    expect(selectAutoDeployableMutations(modelPatch, modelTriage, policy, true)).toHaveLength(0);
+
+    const queued = createApprovalQueue().submit({
+      patch: modelPatch,
+      triage: modelTriage,
+      policy,
+      approveAll: true,
+      now: NOW,
+    });
+    expect(queued.status).toBe("pending");
+    expect(queued.reason).toMatch(/explicit per-patch human approval/);
+  });
+
   it("lets an operator approve or reject a queued request", () => {
     const queue = createApprovalQueue();
     const request = queue.submit({ patch, triage, now: NOW });
