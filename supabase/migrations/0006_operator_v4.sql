@@ -348,3 +348,59 @@ begin
   end loop;
 end;
 $$;
+
+-- ---------------------------------------------------- atomic lease claim ---
+-- WS1 PR 1b. The signed tick calls this ONCE per due schedule. It atomically
+-- claims the schedule (only if enabled and the previous lease expired) and
+-- inserts the resumable run row. The unique (tenant_id, property_id, batch_id)
+-- constraint makes two overlapping ticks with the same batch produce exactly
+-- one run. Restricted to service_role: the claim is a system/cron operation,
+-- not something a tenant request should be able to trigger.
+create or replace function public.operator_acquire_lease(
+  p_tenant uuid,
+  p_property uuid,
+  p_schedule uuid,
+  p_batch text,
+  p_owner text,
+  p_until timestamptz
+) returns uuid
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_id uuid;
+begin
+  update public.operator_schedules s
+     set lease_owner = p_owner,
+         lease_until = p_until,
+         updated_at = now()
+   where s.id = p_schedule
+     and s.tenant_id = p_tenant
+     and s.property_id = p_property
+     and s.enabled
+     and (s.lease_until is null or s.lease_until <= now())
+   returning s.id into v_id;
+
+  if v_id is null then
+    return null;
+  end if;
+
+  insert into public.operator_runs (
+    tenant_id, property_id, schedule_id, batch_id, status, stage,
+    cursor, lease_owner, lease_until, started_at
+  ) values (
+    p_tenant, p_property, p_schedule, p_batch, 'queued', 'scan',
+    jsonb_build_object('batchId', p_batch), p_owner, p_until, now()
+  )
+  on conflict (tenant_id, property_id, batch_id) do nothing
+  returning id into v_id;
+
+  return v_id;
+end;
+$$;
+
+revoke all on function public.operator_acquire_lease(uuid, uuid, uuid, text, text, timestamptz)
+  from public, anon, authenticated;
+grant execute on function public.operator_acquire_lease(uuid, uuid, uuid, text, text, timestamptz)
+  to service_role;

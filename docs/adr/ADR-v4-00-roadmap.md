@@ -63,11 +63,12 @@ Fixed in this PR: router allow-list (§1 #6), stale data-card counts (§1 #9), c
 (§1 #10), golden-v1 leakage guard (§1 #11), risk-tier unification (Additional risks), and the
 unawaited patch write (§1 #13).
 
-Still open and deliberately **not** guessed: RLS policies and tenant mapping (§2.2 —
-**tenant mapping decided 2026-11-29**: `tenant_id` = `public.clients.id`; RLS policies land with
-migration `0006_operator_v4.sql`), `vercel.json` / cron choice (§2.1 — gates PR 1b), public-benchmark
-client scrubbing (WS4), exact Qwen3.5 repo id/licence and any retrain (WS3), and the
-`/api/operator/tick` lease design (WS1 PR 1b).
+Still open and deliberately **not** guessed: public-benchmark client scrubbing (WS4), exact
+Qwen3.5 repo id/licence and any retrain (WS3). **Decided so far:** tenant mapping (§2.2 —
+`tenant_id` = `public.clients.id`, via `client_members`; RLS policies in
+`0006_operator_v4.sql`) and the §2.1 cron/lease design (WS1 PR 1b applied the recommended
+Vercel Cron + `CRON_SECRET` signed endpoint and the atomic `operator_acquire_lease` RPC;
+operator sign-off on the 60 s `maxDuration` setting is still pending).
 
 ---
 
@@ -79,18 +80,21 @@ client scrubbing (WS4), exact Qwen3.5 repo id/licence and any retrain (WS3), and
 the default/maximum for Vercel Node functions; configure `maxDuration` explicitly). Every route
 must finish inside it. `/api/operator/tick` therefore:
 
-- takes a bounded batch (default 10 due schedules, configurable `maxJobs`),
-- acquires a lease row per schedule (`lease_owner`, `lease_until`) inside a Postgres transaction
-  (`SELECT … FOR UPDATE SKIP LOCKED` or a unique partial index on `(schedule_id, due_minute)`),
-- performs at most one stage/one target per tick where a stage needs a network crawl,
+- takes a bounded batch (default 10 due schedules, configurable `limit`),
+- acquires a lease row per schedule (`lease_owner`, `lease_until`) atomically via the
+  service-role `operator_acquire_lease` RPC, whose insert is idempotent on
+  `(tenant_id, property_id, batch_id)`,
+- crawls each claimed target at most once per tick, and stops claiming new work when the
+  monotonic time budget (default 55 s) is spent (the "one stage/target" sketch was too small to
+  satisfy the 10-due-schedules acceptance test),
 - never uses `setInterval`, never leaves a write as `void db…`/`void fetch…`,
 - records resumable progress in `operator_runs` (`stage`, `cursor`, `status`) so a timeout resumes
   rather than restarting.
 
-**OPEN DECISION (ops — gates WS1 PR 1b, not PR 1a):** confirm 60 s `maxDuration` and choose
-Vercel Cron vs GitHub Actions cron. Recommendation: Vercel Cron (`vercel.json`) with
-`CRON_SECRET`-signed `POST /api/operator/tick`; GitHub Actions cron as the failover if the team
-prefers not to expose a Vercel Cron endpoint.
+**DECISION APPLIED IN WS1 PR 1b (recommended default, operator sign-off on `maxDuration`
+pending):** Vercel Cron (`vercel.json`, every minute) with a `CRON_SECRET`-signed
+`POST|GET /api/operator/tick`; GitHub Actions cron remains the failover if the team prefers not
+to expose a Vercel Cron endpoint. The endpoint fails closed when `CRON_SECRET` is unset.
 
 ### 2.2 Tenant and property identity
 
