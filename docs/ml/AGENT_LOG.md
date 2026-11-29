@@ -466,6 +466,29 @@ with unit + integration tests instead of stubbed.
   integration through `generateClaudeText` proving a tripped adapter is
   never called during cooldown).
 
+## WP7 — Serving hardening (branch `ml/v2-wp7-serving-hardening`, follow-up pass)
+
+WP7 was deferred at v2 end ("best done with the deployed topology in front
+of us"). The deployed-independent parts are nonetheless well-defined and
+testable, so they are built now; anything genuinely topology-dependent is
+recorded as a documented reverse-condition in D-042 rather than guessed:
+
+- `ml/serve/server.py` (D-042):
+  - per-client token-bucket rate limiting on `/v1/chat/completions`
+    (defaults 120 rpm / burst 30, `--rate-limit-rpm` / `--rate-limit-burst`,
+    0 disables); over-limit → `429 rate_limited` + `Retry-After`;
+    `/health` and `/v1/models` unlimited; client key = direct peer address
+    (X-Forwarded-For deliberately untrusted);
+  - constant-time bearer comparison (`hmac.compare_digest`);
+  - v1 guarantees untouched: servability gate, fail-closed upstream,
+    body-size cap, no prompt logging.
+- `ml/serve/README.md`: hardening section + run flags.
+- Tests: 7 new cases in `tests/python/test_ml_serve.py` (burst/refill/
+  isolation/cap/disable, live-HTTP 429 + Retry-After, health unlimited,
+  hmac source assertion) — the suite also brought `server.py` itself to
+  clean ruff status (mechanical typing modernization only, no behaviour
+  change).
+
 ## Status table
 
 | WP | Title | Branch | PR | Status |
@@ -476,15 +499,29 @@ with unit + integration tests instead of stubbed.
 | WP4 | Tier 2 training slices | `ml/v2-wp4-tier2-slices` | stacked on WP10 | **built (follow-up pass)** |
 | WP5 | Page-type classifier training | `ml/v2-wp5-classifier` | stacked on WP4 | **built (follow-up pass)** |
 | WP6 | Monitoring + circuit breaker | `ml/v2-wp6-circuit-breaker` | stacked on WP5 | **built (follow-up pass)** |
-| WP7 | Serving hardening | — | — | **not started** (see below) |
+| WP7 | Serving hardening | `ml/v2-wp7-serving-hardening` | stacked on WP6 | **built (follow-up pass)** |
 | WP8 | Extension inference guard | `ml/v2-wp8-extension-guard` | [#85](https://github.com/nurunnobejisan/SEO-Studio/pull/85) | **built** |
 | WP9 | Weekly dataset refresh workflow | `ml/v2-wp9-weekly-refresh` | [#86](https://github.com/nurunnobejisan/SEO-Studio/pull/86) | **built** |
 | WP10 | Model card + CC proposal + docs | `ml/v2-wp10-model-card` | stacked on #86 | **built** |
 
 Branches are stacked in merge order: #79 → #82 → #84 → #85 → #86 → WP10 →
 WP4 (`ml/v2-wp4-tier2-slices`) → WP5 (`ml/v2-wp5-classifier`) →
-WP6 (`ml/v2-wp6-circuit-breaker`).
+WP6 (`ml/v2-wp6-circuit-breaker`) → WP7 (`ml/v2-wp7-serving-hardening`).
 None was merged by the agent — merging is a human action.
+
+## Check results (WP7 follow-up, on `ml/v2-wp7-serving-hardening`)
+
+- `npm run typecheck` — clean
+- `npm run lint` — no warnings/errors
+- `npx vitest run` — **865 tests passed**
+- `npm run test:ts` — green
+- `npm run test:seo` — green
+- `npm run train:validate` — golden v2 + sources + 17 dataset cards in sync
+- `npm run ml:golden:check` — golden set matches frozen hash
+- `python3 -m pytest tests/python -q` — **519 passed, 1 skipped** (+7 serving-hardening tests)
+- `python3 -m ruff check ml/serve/server.py tests/python/test_ml_serve.py` — clean
+- `npm run build` — production build succeeds
+- Chrome extension `tsc` — clean
 
 ## Check results (WP6 follow-up, on `ml/v2-wp6-circuit-breaker`)
 
@@ -553,26 +590,24 @@ None was merged by the agent — merging is a human action.
 - Golden v2 candidates remain `humanReviewed: false`; no review row was
   approved by the agent (hard limit).
 
-## Why WP7 was not started
+## Why WP7's topology-dependent scope was not guessed
 
-(WP4–WP6 were deferred at v2 end but subsequently built in the follow-up
-pass — see their sections above. WP7 remains deferred.)
+WP4–WP6 were deferred at v2 end but subsequently built in the follow-up
+pass — see their sections above. WP7's deployment-independent parts are
+built too (see its section above). What remains open:
 
-- **WP4 (Tier 2 slices):** ~~deferred~~ **built** in the follow-up pass;
-  the builder is gated and truthful at 0 rows until human-reviewed source
-  data exists.
-- **WP5 (classifier training):** ~~deferred~~ **built** in the follow-up
-  pass as training discipline (split + honest fit report, D-040); the actual
-  weights still need the human GPU/label run.
-- **WP6 (monitoring + circuit breaker):** ~~deferred~~ **built** in the
-  follow-up pass (D-041) — the drop-only breaker with half-open probes is
-  deterministic and fully unit/integration tested. Live-traffic dashboards
-  remain a human/ops concern (state is exposed via
-  `getAdapterBreakerState()` + the existing gate counters and latency
-  stats).
-- **WP7 (serving hardening):** `ml/serve/server.py` exists from v1; hardening
-  (rate limits, authz for the GPU endpoint) is best done with the deployed
-  serving topology in front of us, not guessed.
+- **WP7 (topology-dependent hardening):** proxy-aware client keys, TLS
+  termination, and network placement are decisions about a deployment that
+  does not exist yet; D-042 records the exact condition under which each can
+  be revisited instead of hard-coding guesses.
+
+## v2 follow-up pass complete — all ten packages built
+
+All of WP1–WP10 are now built. The only remaining deferred scope is
+live-traffic dashboarding (WP6 state is exposed for whoever builds the
+ops surface), the topology-dependent serving decisions recorded in D-042,
+and the actual GPU run itself (human-only). See the status table for the
+full branch chain.
 
 ## Defaults the agent took
 

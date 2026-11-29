@@ -16,7 +16,7 @@ import threading
 import urllib.error
 import urllib.request
 from pathlib import Path
-from typing import Any, Dict
+from typing import Any
 
 import pytest
 
@@ -172,9 +172,9 @@ def test_list_models_hides_unservable(registry_path: Path):
 
 
 def test_chat_forwards_openai_shape(registry_path: Path):
-    captured: Dict[str, Any] = {}
+    captured: dict[str, Any] = {}
 
-    def fake_fetch(url: str, payload: Dict[str, Any], headers: Dict[str, str]):
+    def fake_fetch(url: str, payload: dict[str, Any], headers: dict[str, str]):
         captured.update(url=url, payload=payload, headers=headers)
         return {
             "status": 200,
@@ -290,7 +290,7 @@ def _get(url: str) -> Any:
         return exc.code, json.loads(exc.read().decode("utf-8"))
 
 
-def _post(url: str, body: bytes, headers: Dict[str, str] | None = None) -> Any:
+def _post(url: str, body: bytes, headers: dict[str, str] | None = None) -> Any:
     request = urllib.request.Request(  # noqa: S310
         url, data=body, headers=headers or {"content-type": "application/json"}, method="POST"
     )
@@ -389,3 +389,150 @@ def test_main_reports_registry_errors(tmp_path: Path, capsys: pytest.CaptureFixt
 def test_registry_module_exports():
     for name in ("migrate_model_id", "load_registry", "resolve_model", "assert_servable"):
         assert hasattr(registry_module, name)
+
+
+# --------------------------------------------------------------------------- #
+# v2 WP7 (D-042): rate limiter + hardened auth
+# --------------------------------------------------------------------------- #
+
+from ml.serve.server import RateLimiter  # noqa: E402
+
+
+class _FakeClock:
+    def __init__(self) -> None:
+        self.t = 1_000.0
+
+    def __call__(self) -> float:
+        return self.t
+
+    def advance(self, seconds: float) -> None:
+        self.t += seconds
+
+
+def test_rate_limiter_allows_burst_then_429s():
+    clock = _FakeClock()
+    limiter = RateLimiter(rpm=120, burst=3, now=clock)
+    for _ in range(3):
+        allowed, retry = limiter.acquire("client-a")
+        assert allowed and retry == 0.0
+    allowed, retry = limiter.acquire("client-a")
+    assert not allowed
+    assert retry > 0.0
+
+
+def test_rate_limiter_refills_over_time():
+    clock = _FakeClock()
+    # 60 rpm = 1 token/s; burst 1.
+    limiter = RateLimiter(rpm=60, burst=1, now=clock)
+    assert limiter.acquire("c")[0] is True
+    allowed, retry = limiter.acquire("c")
+    assert not allowed
+    assert 0.9 <= retry <= 1.1
+    clock.advance(retry + 0.01)
+    assert limiter.acquire("c")[0] is True
+
+
+def test_rate_limiter_keys_are_isolated():
+    limiter = RateLimiter(rpm=60, burst=1, now=_FakeClock())
+    assert limiter.acquire("a")[0] is True
+    assert limiter.acquire("b")[0] is True
+    assert limiter.acquire("a")[0] is False
+
+
+def test_rate_limiter_capacity_caps_accumulation():
+    clock = _FakeClock()
+    limiter = RateLimiter(rpm=60, burst=2, now=clock)
+    clock.advance(10_000)  # idle far longer than the capacity refill
+    for _ in range(2):
+        assert limiter.acquire("a")[0] is True
+    assert limiter.acquire("a")[0] is False  # never more than burst
+
+
+def test_rate_limiter_disabled_at_zero_rpm():
+    limiter = RateLimiter(rpm=0, burst=1, now=_FakeClock())
+    for _ in range(10):
+        assert limiter.acquire("a") == (True, 0.0)
+
+
+def test_serve_config_rate_limit_defaults_and_disable():
+    # rpm=0 disables limiting entirely.
+    disabled = ModelGateway(_config(Path(str(DEFAULT_REGISTRY)), rate_limit_rpm=0))
+    assert disabled.rate_limiter.rate_per_sec == 0.0
+    for _ in range(5):
+        assert disabled.rate_limiter.acquire("c") == (True, 0.0)
+
+    strict = ModelGateway(ServeConfig(
+        registry_path=str(DEFAULT_REGISTRY),
+        rate_limit_rpm=120,
+        rate_limit_burst=2,
+    ))
+    assert strict.rate_limiter.rate_per_sec == 2.0
+    assert strict.rate_limiter.burst == 2
+
+
+def test_http_rate_limits_completions_but_not_health(registry_path: Path):
+    config = _config(registry_path, rate_limit_rpm=60, rate_limit_burst=2)
+    server = serve(config, "127.0.0.1", 0)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    base = f"http://127.0.0.1:{server.server_address[1]}"
+    try:
+        # Two completion requests consume the burst; the third is limited.
+        body = json.dumps({"model": READY_ID, "messages": _messages()}).encode("utf-8")
+        for _ in range(2):
+            status, _ = _post(f"{base}/v1/chat/completions", body)
+            assert status == 503  # passes the limiter, hits fail-closed upstream
+        status, payload = _post(f"{base}/v1/chat/completions", body)
+        assert status == 429
+        assert payload["error"]["code"] == "rate_limited"
+
+        # /health and /v1/models remain unlimited.
+        for _ in range(5):
+            status, _ = _get(f"{base}/health")
+            assert status == 200
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=5)
+
+
+def test_http_retry_after_header_present(registry_path: Path):
+    config = _config(registry_path, rate_limit_rpm=60, rate_limit_burst=1)
+    server = serve(config, "127.0.0.1", 0)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    base = f"http://127.0.0.1:{server.server_address[1]}"
+    try:
+        body = json.dumps({"model": READY_ID, "messages": _messages()}).encode("utf-8")
+        assert _post(f"{base}/v1/chat/completions", body)[0] == 503
+        request = urllib.request.Request(  # noqa: S310
+            f"{base}/v1/chat/completions", data=body,
+            headers={"content-type": "application/json"}, method="POST",
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=5) as response:  # noqa: S310
+                headers = dict(response.headers)
+                status = response.status
+        except urllib.error.HTTPError as exc:
+            headers = dict(exc.headers)
+            status = exc.code
+        assert status == 429
+        assert int(headers.get("retry-after", "0")) >= 1
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=5)
+
+
+def test_bearer_comparison_is_constant_time_semantics():
+    # The handler must use hmac.compare_digest for bearer tokens (D-042):
+    # assert the source uses it, plus a functional sanity check.
+    import hmac as hmac_module
+    import inspect
+
+    from ml.serve.server import build_handler
+
+    source = inspect.getsource(build_handler)
+    assert "compare_digest" in source
+    assert hmac_module.compare_digest("Bearer x", "Bearer x") is True
+    assert hmac_module.compare_digest("Bearer x", "Bearer y") is False

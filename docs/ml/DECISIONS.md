@@ -702,3 +702,29 @@ chain, never towards silence; and "protective" infrastructure that can also
 **Reverse.** Any change that lets the breaker widen scope (auto-close
 without a probe success, raising canary percentage, re-enabling `on`)
 requires a new D-number and a human-owned promotion story.
+
+### D-042 — The gateway rate-limits completions per peer and compares bearers in constant time
+
+**Date.** 2026-11-29.
+
+**Decision.** `ml/serve/server.py` (v2 WP7) hardens the v1 serving gateway
+without changing its contract: `/v1/chat/completions` now runs through a
+per-client token bucket (`RateLimiter` — thread-safe, injectable clock,
+defaults 120 requests/min with burst 30, `--rate-limit-rpm` /
+`--rate-limit-burst`, `0` disables). Over-limit requests get
+`429 rate_limited` with a `Retry-After` header; `/health` and `/v1/models`
+stay unlimited. The client key is the **direct peer address** — an
+`X-Forwarded-For` header is deliberately *not* trusted, since a spoofable
+key would let any client evade or exhaust another client's budget. The
+bearer check now uses `hmac.compare_digest` (constant time) instead of `==`.
+Existing guarantees (servability gate, fail-closed upstream, body-size cap,
+no prompt logging) are unchanged.
+
+**Reason.** The gateway fronts a GPU inference server whose capacity is the
+scarcest resource in the stack; without a limiter one misbehaving client can
+starve every other request, and the previous `==` token comparison leaked
+the key prefix through timing on a network-facing surface.
+
+**Reverse.** If a reverse proxy is placed in front of the gateway, add a
+`--trusted-proxy` mode that keys on `X-Forwarded-For` **only** when the
+request arrives from an allow-listed proxy address — never unconditionally.

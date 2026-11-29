@@ -26,7 +26,22 @@ python3 -m ml.serve.server --upstream ... --allow-unverified
 
 # require a bearer on /v1/* (the app sends CUSTOM_MODEL_API_KEY)
 SERVE_API_KEY=... python3 -m ml.serve.server --upstream ...
+
+# tune the completion rate limit (defaults: 120 rpm, burst 30; 0 disables)
+python3 -m ml.serve.server --upstream ... --rate-limit-rpm 120 --rate-limit-burst 30
 ```
+
+## Hardening (v2 WP7, D-042)
+
+- **Rate limiting** — `/v1/chat/completions` runs through a per-client token
+  bucket keyed by the direct peer address (never a spoofable
+  `X-Forwarded-For`). Over-limit requests get `429 rate_limited` with a
+  `Retry-After` header. `/health` and `/v1/models` stay unlimited.
+- **Constant-time bearer check** — the `Authorization` header is compared
+  with `hmac.compare_digest`; a plain `==` leaks the token prefix through
+  response timing.
+- Existing guarantees unchanged: servability gate, fail-closed upstream (no
+  fake completions), body-size cap, no prompt logging.
 
 Point the app at it with `CUSTOM_MODEL_ENDPOINT=http://…/v1/chat/completions`
 (the app's SSRF guard requires a **public** address — loopback is refused, so

@@ -27,7 +27,7 @@ Status values: `not started` · `in progress` · `done`.
 | 19 | v2: Tier 2 slices (`WP4`, follow-up pass) | in progress | stacked `ml/v2-wp4-tier2-slices` |
 | 20 | v2: classifier training discipline (`WP5`, follow-up pass) | in progress | stacked `ml/v2-wp5-classifier` |
 | 21 | v2: circuit breaker (`WP6`, follow-up pass) | in progress | stacked `ml/v2-wp6-circuit-breaker` |
-| 22 | v2: serving hardening (`WP7`) | not started | — |
+| 22 | v2: serving hardening (`WP7`, follow-up pass) | in progress | stacked `ml/v2-wp7-serving-hardening` |
 
 ---
 
