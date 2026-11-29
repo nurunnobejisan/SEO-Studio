@@ -10,6 +10,8 @@
  * window has no rows, the record is marked `unavailable` with a reason.
  */
 
+import type { GeoCitabilityDelta } from "./geo-citability.ts";
+
 export type OutcomeProvenance = "measured" | "estimated" | "unavailable";
 
 /** Who/what authored the change. Model-written fixes are always human-approved. */
@@ -109,4 +111,6 @@ export interface OutcomeRecord {
     after: MetricTotals | null;
     delta: MetricDelta | null;
   } | null;
+  /** Optional audit-evidence delta; `estimated`, never an AI-citation measurement. */
+  geoCitabilityDelta?: GeoCitabilityDelta;
 }

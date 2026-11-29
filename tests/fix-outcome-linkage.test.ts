@@ -5,7 +5,9 @@ import {
   FixChainError,
   MIN_MEASURED_CHANGES,
 } from "../src/core/outcomes/fix-chain";
+import { computeGeoCitabilityDelta, type GeoCitabilityDelta } from "../src/core/outcomes/geo-citability";
 import type { ChangeEvent, FixChain, OutcomeRecord } from "../src/core/outcomes/types";
+import type { GeoAuditReport } from "../rules/geo/types";
 
 function change(id: string, chain?: FixChain, kind = "metadata_generation"): ChangeEvent {
   return {
@@ -31,7 +33,31 @@ const MODEL_CHAIN: FixChain = {
   deployId: "dep_1",
 };
 
-function outcome(c: ChangeEvent, complete: boolean, clicks: number): OutcomeRecord {
+function audit(score: number, capturedAt: string): GeoAuditReport {
+  return {
+    url: "https://example.com/audit",
+    domain: "example.com",
+    capturedAt,
+    version: "geo-audit/1.0.0",
+    citability: {
+      id: "citability",
+      label: "Citability",
+      score,
+      provenance: "estimated",
+      formula: "documented heuristic",
+      version: "citability/1.0.0",
+      components: [
+        { id: "structured_data", label: "Structured data", weight: 1, score, provenance: "estimated", inputs: {}, notes: [] },
+      ],
+    },
+  } as unknown as GeoAuditReport;
+}
+
+function geoDelta(score: number): GeoCitabilityDelta {
+  return computeGeoCitabilityDelta(audit(score, "2026-01-01T00:00:00Z"), audit(score + 6, "2026-01-20T00:00:00Z"));
+}
+
+function outcome(c: ChangeEvent, complete: boolean, clicks: number, delta?: GeoCitabilityDelta): OutcomeRecord {
   return {
     id: `out_${c.id}`,
     changeId: c.id,
@@ -54,6 +80,7 @@ function outcome(c: ChangeEvent, complete: boolean, clicks: number): OutcomeReco
       after: { clicks: 100, impressions: 1000, ctr: 0.1, position: 10 },
       delta: { clicks: 0, impressions: 0, ctr: 0, position: 0 },
     },
+    ...(delta ? { geoCitabilityDelta: delta } : {}),
   };
 }
 
@@ -100,5 +127,19 @@ describe("fix → outcome linkage", () => {
     expect(view.rows[0]!.status).toBe("not_deployed");
     expect(view.rows[0]!.sampleSize).toBe(0);
     expect(view.rows[0]!.effect).toBeNull();
+  });
+
+  it("shows the audit delta only once the outcome sample is reportable", () => {
+    const changes = Array.from({ length: MIN_MEASURED_CHANGES }, (_, i) => change(`geo_${i}`, MODEL_CHAIN));
+    const outcomes = changes.map((c) => outcome(c, true, 115, geoDelta(40)));
+    const short = buildFixOutcomeView(changes.slice(0, -1), outcomes);
+    expect(short.rows[0]!.geoCitabilityDelta).toBeNull();
+    const full = buildFixOutcomeView(changes, outcomes);
+    expect(full.rows[0]!.geoCitabilityDelta).toMatchObject({
+      sampleSize: MIN_MEASURED_CHANGES,
+      medianScoreDelta: 6,
+      magnitudeBands: { small: 0, medium: MIN_MEASURED_CHANGES, large: 0 },
+    });
+    expect(full.notes.join(" ")).toContain("not a measurement of AI citations");
   });
 });
