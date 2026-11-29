@@ -27,6 +27,15 @@ export interface RollbackStore {
   size(): number;
 }
 
+/** Pipeline-facing contract: sync stores work unchanged, Supabase stores await. */
+export interface AsyncRollbackStore {
+  record(input: RecordSnapshotInput): import("./types.ts").MaybePromise<SnapshotRecord>;
+  get(id: string): import("./types.ts").MaybePromise<SnapshotRecord | null>;
+  latest(targetUrl: string): import("./types.ts").MaybePromise<SnapshotRecord | null>;
+  history(targetUrl: string): import("./types.ts").MaybePromise<SnapshotRecord[]>;
+  size(): import("./types.ts").MaybePromise<number>;
+}
+
 export interface RollbackStoreHooks {
   onRecord?: (record: SnapshotRecord) => void;
 }

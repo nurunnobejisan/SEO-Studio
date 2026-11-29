@@ -10,10 +10,10 @@
 
 import type { AuditReport } from "../rules/types.ts";
 import type { CmsConnector } from "../cms/types.ts";
-import type { ApprovalQueue } from "../healing/approval.ts";
-import type { HealingEventBus } from "../healing/events.ts";
+import type { AsyncApprovalQueue } from "../healing/approval.ts";
+import type { AsyncHealingEventBus } from "../healing/events.ts";
 import { runHealingPipeline } from "../healing/pipeline.ts";
-import type { RollbackStore } from "../healing/rollback-store.ts";
+import type { AsyncRollbackStore } from "../healing/rollback-store.ts";
 import type { ScanScheduler } from "../healing/scheduler.ts";
 import type { AutoPilotPolicy, HealingRunResult, ScanJob } from "../healing/types.ts";
 import type { PatchStore } from "./patch-store.ts";
@@ -29,11 +29,17 @@ export interface HealingRunnerDependencies {
   /** Fetch + audit the target. Injected so tests (and the crawler) plug in. */
   resolveReport: (targetUrl: string) => Promise<AuditReport> | AuditReport;
   policy?: AutoPilotPolicy;
-  events?: HealingEventBus;
-  approvals?: ApprovalQueue;
-  rollbackStore?: RollbackStore;
+  events?: AsyncHealingEventBus;
+  approvals?: AsyncApprovalQueue;
+  rollbackStore?: AsyncRollbackStore;
   patches?: PatchStore;
   now?: () => string;
+  /** Result sink (PR 1c): durable issue/training/outcome writes. Awaiting it
+   *  keeps the tick from marking a run complete before its side effects land. */
+  onResult?: (
+    result: HealingRunResult,
+    job: ScanJob,
+  ) => import("../healing/types.ts").MaybePromise<void>;
 }
 
 export class NoConnectorError extends Error {
@@ -54,7 +60,7 @@ export function createHealingRunner(
     }
     const report = await deps.resolveReport(job.targetUrl);
     const patches = deps.patches;
-    return runHealingPipeline({
+    const result = await runHealingPipeline({
       report,
       connector,
       policy: deps.policy,
@@ -64,6 +70,8 @@ export function createHealingRunner(
       onPatch: patches ? (patch) => { patches.put(patch); } : undefined,
       now: deps.now,
     });
+    await deps.onResult?.(result, job);
+    return result;
   };
 }
 

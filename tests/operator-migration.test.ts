@@ -23,6 +23,7 @@ const TENANT_TABLES = [
   "healing_issues",
   "fix_proposals",
   "approvals",
+  "training_triples",
   "rollback_snapshots",
   "deployments",
   "deployment_outcomes",
@@ -34,6 +35,7 @@ const UNIQUE_CONSTRAINTS: Record<string, string> = {
   operator_schedules: "(tenant_id, property_id, preset)",
   operator_runs: "(tenant_id, property_id, batch_id)",
   healing_issues: "(tenant_id, property_id, issue_key)",
+  training_triples: "(tenant_id, property_id, proposal_id, decision)",
   rollback_snapshots: "(tenant_id, property_id, target_url, version)",
   deployments: "(tenant_id, property_id, idempotency_key)",
   deployment_outcomes: "(tenant_id, property_id, deployment_id, change_id)",
@@ -97,6 +99,14 @@ describe("0006_operator_v4.sql — every tenant table is RLS-isolated", () => {
       expect(tableSql, `${table} must declare unique ${columns}`).not.toBeNull();
       expect(tableSql!).toContain(`unique ${columns}`);
     }
+  });
+
+  it("makes training-triple capture idempotent even for non-UUID proposal refs", () => {
+    const tableSql = statementFor(
+      /create table if not exists public\.training_triples \([\s\S]*?\n\);/,
+    );
+    expect(tableSql).toContain("unique (tenant_id, property_id, idempotency_key)");
+    expect(tableSql).toContain("human_reviewed boolean not null default false");
   });
 
   it("declares a service-role-only atomic lease RPC for the signed tick", () => {

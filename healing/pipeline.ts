@@ -20,11 +20,12 @@ import {
   createApprovalQueue,
   selectAutoDeployableMutations,
 } from "./approval.ts";
-import { createHealingEventBus } from "./events.ts";
+import { createHealingEventBus, type EmitInput } from "./events.ts";
 import { buildExpectations, verifyDeployment } from "./micro-crawler.ts";
 import { createRollbackStore } from "./rollback-store.ts";
 import { triagePatch } from "./triage.ts";
 import type {
+  HealingEvent,
   HealingRunOptions,
   HealingRunResult,
   HealingRunStatus,
@@ -52,14 +53,28 @@ export async function runHealingPipeline(options: HealingRunOptions): Promise<He
   const events = options.events ?? createHealingEventBus(now);
   const queue = options.queue ?? createApprovalQueue();
   const rollbackStore = options.rollbackStore ?? createRollbackStore();
-  const eventStart = events.all().length;
+  const runId = makeRunId(startedAt);
+  const eventStart = (await events.all()).length;
 
-  events.emit({ type: "scan_started", message: `Scanning ${targetUrl}`, targetUrl, at: startedAt });
+  // Durable buses are shared across runs; attribute every event to this run so
+  // the result never includes another run's events (in-memory buses also carry
+  // the id now). `collectEvents` falls back to the old offset slice for custom
+  // buses that do not echo runId.
+  const rawEmit = events.emit.bind(events);
+  const emit = (input: Omit<EmitInput, "runId">): Promise<unknown> | unknown =>
+    rawEmit({ ...input, runId });
+  async function collectEvents(): Promise<HealingEvent[]> {
+    const all = await events.all();
+    const own = all.filter((event) => event.runId === runId);
+    return own.length > 0 ? own : all.slice(eventStart);
+  }
+
+  await emit({ type: "scan_started", message: `Scanning ${targetUrl}`, targetUrl, at: startedAt });
 
   /* Step 2 — triage & patch synthesis -------------------------------------- */
   const { patch, validation, deferred } = await generateFixPatch(options.report, options.patchOptions);
-  options.onPatch?.(patch);
-  events.emit({
+  await options.onPatch?.(patch);
+  await emit({
     type: "patch_synthesized",
     message: `Synthesized ${patch.mutations.length} mutation(s) (${deferred.length} deferred)`,
     patchId: patch.patchId,
@@ -68,9 +83,9 @@ export async function runHealingPipeline(options: HealingRunOptions): Promise<He
   });
 
   const triage = triagePatch(patch, options.report.issues);
-  const approval = queue.submit({ patch, triage, policy, approveAll, now: startedAt });
+  const approval = await queue.submit({ patch, triage, policy, approveAll, now: startedAt });
   if (approval.status === "pending") {
-    events.emit({
+    await emit({
       type: "awaiting_approval",
       message: approval.reason,
       patchId: patch.patchId,
@@ -78,7 +93,7 @@ export async function runHealingPipeline(options: HealingRunOptions): Promise<He
       level: "warning",
     });
   } else {
-    events.emit({
+    await emit({
       type: "auto_approved",
       message: approval.reason,
       patchId: patch.patchId,
@@ -95,14 +110,14 @@ export async function runHealingPipeline(options: HealingRunOptions): Promise<He
     : requested;
   if (approval.status === "pending" || selected.length === 0) {
     return finalize("queued", {
-      runId: makeRunId(startedAt),
+      runId,
       targetUrl,
       patchId: patch.patchId,
       approval,
       deployment: buildDeployment(patch, connector.platform, "queued", 0, false, [], now()),
       verification: null,
       snapshotId: null,
-      events: events.all().slice(eventStart),
+      events: await collectEvents(),
       startedAt,
     }, now());
   }
@@ -112,7 +127,7 @@ export async function runHealingPipeline(options: HealingRunOptions): Promise<He
   try {
     snapshot = await connector.readSnapshot();
   } catch (error) {
-    events.emit({
+    await emit({
       type: "alert",
       message: `Snapshot failed: ${messageOf(error)}`,
       patchId: patch.patchId,
@@ -120,19 +135,19 @@ export async function runHealingPipeline(options: HealingRunOptions): Promise<He
       level: "error",
     });
     return finalize("failed", {
-      runId: makeRunId(startedAt),
+      runId,
       targetUrl,
       patchId: patch.patchId,
       approval,
       deployment: buildDeployment(patch, connector.platform, "failed", 0, false, [messageOf(error)], now()),
       verification: null,
       snapshotId: null,
-      events: events.all().slice(eventStart),
+      events: await collectEvents(),
       startedAt,
     }, now());
   }
 
-  const record = rollbackStore.record({
+  const record = await rollbackStore.record({
     patchId: patch.patchId,
     targetUrl,
     platform: connector.platform,
@@ -140,7 +155,7 @@ export async function runHealingPipeline(options: HealingRunOptions): Promise<He
     reason: "pre-deploy snapshot",
     now: startedAt,
   });
-  events.emit({
+  await emit({
     type: "deployment_started",
     message: `Deploying ${selected.length} mutation(s) to ${connector.platform}`,
     patchId: patch.patchId,
@@ -154,12 +169,12 @@ export async function runHealingPipeline(options: HealingRunOptions): Promise<He
     const result = await connector.applyMutations(connectorMutations);
     if (!result.ok) {
       await safeRestore(connector, snapshot);
-      return rollbackResult(events, eventStart, rollbackStore, patch, connector.platform, result.errors, approval, record.id, now, startedAt, targetUrl);
+      return await rollbackResult(emit, collectEvents, rollbackStore, runId, patch, connector.platform, result.errors, approval, record.id, now, targetUrl, undefined, startedAt);
     }
     applied = result.applied;
   } catch (error) {
     await safeRestore(connector, snapshot);
-    return rollbackResult(events, eventStart, rollbackStore, patch, connector.platform, [messageOf(error)], approval, record.id, now, startedAt, targetUrl);
+    return await rollbackResult(emit, collectEvents, rollbackStore, runId, patch, connector.platform, [messageOf(error)], approval, record.id, now, targetUrl, undefined, startedAt);
   }
 
   /* Step 5 — post-fix verification loop ------------------------------------ */
@@ -187,18 +202,18 @@ export async function runHealingPipeline(options: HealingRunOptions): Promise<He
 
   if (!verified) {
     await safeRestore(connector, snapshot);
-    const result = rollbackResult(events, eventStart, rollbackStore, patch, connector.platform, verification.errors, approval, record.id, now, startedAt, targetUrl, verification);
+    const result = await rollbackResult(emit, collectEvents, rollbackStore, runId, patch, connector.platform, verification.errors, approval, record.id, now, targetUrl, verification, startedAt);
     return result;
   }
 
-  events.emit({
+  await emit({
     type: "verified",
     message: `Live verification passed (HTTP ${verification.status})`,
     patchId: patch.patchId,
     targetUrl,
     data: { checks: verification.checks.length },
   });
-  events.emit({
+  await emit({
     type: "deployed",
     message: `Deployed ${applied} mutation(s) and verified live`,
     patchId: patch.patchId,
@@ -206,14 +221,14 @@ export async function runHealingPipeline(options: HealingRunOptions): Promise<He
   });
 
   return finalize("deployed", {
-    runId: makeRunId(startedAt),
+    runId,
     targetUrl,
     patchId: patch.patchId,
     approval,
     deployment: buildDeployment(patch, connector.platform, "deployed", applied, false, [], now()),
     verification,
     snapshotId: record.id,
-    events: events.all().slice(eventStart),
+    events: await collectEvents(),
     startedAt,
   }, now());
 }
@@ -293,29 +308,31 @@ function buildDeployment(
   };
 }
 
-function rollbackResult(
-  events: ReturnType<typeof createHealingEventBus>,
-  eventStart: number,
-  rollbackStore: ReturnType<typeof createRollbackStore>,
+async function rollbackResult(
+  emit: (input: Omit<EmitInput, "runId">) => Promise<unknown> | unknown,
+  collectEvents: () => Promise<HealingEvent[]>,
+  rollbackStore: NonNullable<HealingRunOptions["rollbackStore"]>,
+  runId: string,
   patch: FixPatch,
   platform: DeploymentResult["platform"],
   errors: string[],
   approval: HealingRunResult["approval"],
   snapshotId: string,
   now: () => string,
-  startedAt: string,
   targetUrl: string,
-  verification: VerificationReport | null = null
-): HealingRunResult {
-  events.emit({
+  verification: VerificationReport | null = null,
+  startedAt?: string,
+): Promise<HealingRunResult> {
+  const latest = await rollbackStore.latest(targetUrl);
+  await emit({
     type: "rolled_back",
     message: `Rolled back — ${errors[0] ?? "verification failed"}`,
     patchId: patch.patchId,
     targetUrl,
     level: "error",
-    data: { snapshotId, version: rollbackStore.latest(targetUrl)?.version },
+    data: { snapshotId, version: latest?.version },
   });
-  events.emit({
+  await emit({
     type: "alert",
     message: `Operator action required: fix failed for ${targetUrl}`,
     patchId: patch.patchId,
@@ -323,15 +340,15 @@ function rollbackResult(
     level: "error",
   });
   return finalize("rolled_back", {
-    runId: makeRunId(startedAt),
+    runId,
     targetUrl,
     patchId: patch.patchId,
     approval,
     deployment: buildDeployment(patch, platform, "rolled_back", 0, true, errors, now()),
     verification,
     snapshotId,
-    events: events.all().slice(eventStart),
-    startedAt,
+    events: await collectEvents(),
+    startedAt: startedAt ?? now(),
   }, now());
 }
 

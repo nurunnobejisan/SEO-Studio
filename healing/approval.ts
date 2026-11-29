@@ -98,10 +98,35 @@ export interface ApprovalQueue {
   pending(): ApprovalRequest[];
   decide(
     id: string,
-    status: Extract<ApprovalStatus, "approved" | "rejected">,
+    status: Extract<ApprovalStatus, "approved" | "rejected" | "edited">,
     note?: string,
-    now?: string
+    now?: string,
+    editedDiff?: unknown,
   ): ApprovalRequest | null;
+}
+
+/**
+ * Contract accepted by `runHealingPipeline`. Synchronous `ApprovalQueue`s are
+ * structurally assignable; the Supabase queue returns promises (PR 1c).
+ */
+export interface AsyncApprovalQueue {
+  submit(input: {
+    patch: FixPatch;
+    triage: PatchTriage;
+    policy?: AutoPilotPolicy;
+    approveAll?: boolean;
+    now?: string;
+  }): import("./types.ts").MaybePromise<ApprovalRequest>;
+  get(id: string): import("./types.ts").MaybePromise<ApprovalRequest | null>;
+  list(): import("./types.ts").MaybePromise<ApprovalRequest[]>;
+  pending(): import("./types.ts").MaybePromise<ApprovalRequest[]>;
+  decide(
+    id: string,
+    status: Extract<ApprovalStatus, "approved" | "rejected" | "edited">,
+    note?: string,
+    now?: string,
+    editedDiff?: unknown,
+  ): import("./types.ts").MaybePromise<ApprovalRequest | null>;
 }
 
 let sequence = 0;
@@ -145,7 +170,7 @@ export function createApprovalQueue(): ApprovalQueue {
       return [...requests.values()].filter((request) => request.status === "pending");
     },
 
-    decide(id, status, note, now) {
+    decide(id, status, note, now, editedDiff) {
       const request = requests.get(id);
       if (!request) {
         return null;
@@ -155,7 +180,14 @@ export function createApprovalQueue(): ApprovalQueue {
         status,
         note,
         decidedAt: now ?? new Date().toISOString(),
-        reason: note ?? (status === "approved" ? "Operator approved." : "Operator rejected."),
+        diff: editedDiff ? (editedDiff as ApprovalRequest["diff"]) : request.diff,
+        reason:
+          note ??
+          (status === "approved"
+            ? "Operator approved."
+            : status === "edited"
+              ? "Operator edited the proposed fix."
+              : "Operator rejected."),
       };
       requests.set(id, updated);
       return updated;

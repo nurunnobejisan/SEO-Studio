@@ -7,11 +7,11 @@
  * carries the tenant_id and property_id read from the schedule row — never from
  * the request body. Request/user paths must keep using JWT-scoped clients + RLS.
  *
- * The healing pipeline is intentionally injected into `runOperatorTick`, so the
- * lease/scheduling work in this PR stays separate from PR 1c (durable adapter
- * wiring). The in-memory approval/rollback/event adapters here preserve the
- * human-approval default for this slice; PR 1c replaces them with the durable
- * `healing/supabase-adapters.ts` versions.
+ * Each claimed job is scoped by the schedule row: the durable Supabase adapters
+ * (`healing/supabase-adapters.ts`) are constructed from that scope, so approval,
+ * rollback, events and failed-verify issues never cross tenants. The pipeline
+ * calls are awaited, including the result sink, so the tick cannot mark a run
+ * complete before its side effects are persisted.
  *
  * A test seam (`setOperatorRuntimeForTests`) lets route tests inject a fully
  * in-memory runtime without touching Supabase or the network.
@@ -20,14 +20,19 @@
 import "server-only";
 import { buildSnapshotFromHtml, runAudit } from "../../../rules/index.ts";
 import type { AuditReport } from "../../../rules/types.ts";
-import { createApprovalQueue } from "../../../healing/approval.ts";
-import { createHealingEventBus } from "../../../healing/events.ts";
+import {
+  createSupabaseApprovalQueue,
+  createSupabaseHealingEventBus,
+  createSupabaseIssueSink,
+  createSupabaseRollbackStore,
+  failedVerificationIssueInput,
+} from "../../../healing/supabase-adapters.ts";
 import {
   createSupabaseTickStore,
   type OperatorJobProcessor,
+  type TickSupabaseClient,
   type TickStore,
 } from "../../../healing/operator-tick.ts";
-import { createRollbackStore } from "../../../healing/rollback-store.ts";
 import { createHealingRunner, NoConnectorError } from "../../../platform/worker.ts";
 import { getPlatformRuntime } from "../platform/runtime.ts";
 import { getSupabase, isSupabaseConfigured } from "../supabase.ts";
@@ -68,9 +73,22 @@ function productionRuntime(): OperatorTickRuntime {
   }
   // The real Supabase client satisfies the minimal structural query surface;
   // the cast is confined to this system-only wiring boundary.
-  const store = createSupabaseTickStore(getSupabase() as unknown as Parameters<typeof createSupabaseTickStore>[0]);
+  const client = getSupabase() as unknown as TickSupabaseClient;
+  const store = createSupabaseTickStore(client);
 
-  const processJob: OperatorJobProcessor = async (job) => {
+  const processJob: OperatorJobProcessor = async (job, context) => {
+    const scope = {
+      client,
+      tenantId: context.scope.tenantId,
+      propertyId: context.scope.propertyId,
+    };
+    const [events, approvals, rollbackStore, issueSink] = await Promise.all([
+      createSupabaseHealingEventBus(scope),
+      createSupabaseApprovalQueue(scope),
+      createSupabaseRollbackStore(scope),
+      createSupabaseIssueSink(scope),
+    ]);
+
     const { platform } = await getPlatformRuntime();
     const connector = platform.gateway.connectors.resolve(job.targetUrl);
     if (!connector) throw new NoConnectorError(job.targetUrl);
@@ -78,11 +96,17 @@ function productionRuntime(): OperatorTickRuntime {
     const runner = createHealingRunner({
       resolveConnector: (targetUrl) => platform.gateway.connectors.resolve(targetUrl),
       resolveReport: resolveAuditReport,
-      // PR 1c swaps these for the durable, tenant-scoped Supabase adapters.
-      events: createHealingEventBus(),
-      approvals: createApprovalQueue(),
-      rollbackStore: createRollbackStore(),
+      events,
+      approvals,
+      rollbackStore,
       now: () => new Date().toISOString(),
+      onResult: async (result) => {
+        // Failed verification rolls back and opens/reopens an issue for the
+        // same property; it is never reported as a success.
+        if (result.status === "rolled_back" && result.verification) {
+          await issueSink.openFailedVerificationIssue(failedVerificationIssueInput(result));
+        }
+      },
     });
     return runner(job);
   };

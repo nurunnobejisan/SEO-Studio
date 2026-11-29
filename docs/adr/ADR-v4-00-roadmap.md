@@ -240,7 +240,10 @@ Two tenants run in parallel through
 
 - PR 1a: migration + Supabase adapters + tenant-isolation tests (no UI).
 - PR 1b: `/api/operator/tick` + lease + resumable stages + cron config.
-- PR 1c: pipeline wiring, failed-verify issue creation, training-capture-on-reject.
+- PR 1c: pipeline wiring, failed-verify issue creation, training-capture-on-reject
+  (`v4/1c-operator-pipeline`: async adapters + durable runtime, `healing_issues`
+  open/reopen on failed verify, one raw training triple per reject/edit, tenant-
+  scoped JSONL training API, two-tenant e2e test).
 - PR 1d: Operator UI + digest.
 - Update `docs/SELF_HEALING_PIPELINE.md`, `docs/OUTCOMES.md`, `docs/PLATFORM_RUNTIME.md`,
   `CHANGELOG.md`; remove/replace `platform/worker.ts` `setInterval` path for production.

@@ -231,8 +231,17 @@ Vercel project to Pro.
 That endpoint resolves connectors from `platform.gateway.connectors` and audits
 a target by fetching it and running `runAudit(buildSnapshotFromHtml(...))`.
 The service-role client is confined to `src/lib/operator/runtime.ts` and is used
-only for this signed system tick (due-schedule enumeration and lease claims).
+only for this signed system tick (due-schedule enumeration, lease claims and the
+per-job durable adapters built from the claimed schedule's tenant/property scope).
 All operator/user-facing reads continue to use JWT-scoped clients with RLS.
+
+Since PR 1c the runner uses the Supabase-backed approval/event/rollback adapters
+rather than in-memory ones. `runHealingPipeline` awaits every adapter call
+(`MaybePromise` contracts), stamps each event with the run id and awaits an
+`onResult` sink before the tick records completion. Reject/edit decisions go
+through `POST /api/operator/approvals/:id/decide`, which verifies the property
+against `client_members` and appends the raw training triple; no write is left
+unawaited in a serverless route.
 
 ## ML runtime environment (Phase 0)
 

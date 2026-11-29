@@ -68,6 +68,18 @@ export interface TrainingTriple {
   consent: true;
   /** Tenant/organisation that owns this data. Enforces per-tenant isolation. */
   tenantId?: string;
+  /** v4 property scope (`public.properties.id`), set on operator captures. */
+  propertyId?: string;
+  /** True once a human has reviewed the triple; operator decisions are raw. */
+  humanReviewed?: boolean;
+  /** Where the triple came from; studio captures stay `studio` by default. */
+  source?: "studio" | "operator";
+  /** Operator decision that produced an operator triple. */
+  decision?: "rejected" | "edited";
+  /** Provenance links back to the v4 run/proposal/issue when available. */
+  runId?: string;
+  proposalId?: string;
+  issueId?: string;
   /** Provenance of the measured/estimated values in the audit and fix. */
   provenance: DataProvenance;
   /** Vertical pack provenance (Task 5.1) — derived server-side when absent. */

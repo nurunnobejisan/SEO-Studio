@@ -34,7 +34,9 @@ import type {
   FixPatch,
   HealingEvent,
   HealingEventType,
+  HealingRunResult,
   PatchTriage,
+  RiskTier,
   ScanJob,
   ScanSchedule,
   ScanTrigger,
@@ -216,7 +218,7 @@ function rowToEvent(row: EventRow): HealingEvent {
   };
 }
 
-const ALERT_TYPES: HealingEventType[] = ["alert", "rolled_back", "rejected"];
+const ALERT_TYPES: HealingEventType[] = ["alert", "rolled_back", "rejected", "edited"];
 
 /* -------------------------------------------------------- scan scheduler --- */
 
@@ -425,9 +427,10 @@ export interface OperatorApprovalQueue {
   pending(): Promise<ApprovalRequest[]>;
   decide(
     id: string,
-    status: Extract<ApprovalStatus, "approved" | "rejected">,
+    status: Extract<ApprovalStatus, "approved" | "rejected" | "edited">,
     note?: string,
     now?: string,
+    editedDiff?: unknown,
   ): Promise<ApprovalRequest | null>;
 }
 
@@ -517,19 +520,29 @@ export async function createSupabaseApprovalQueue(scope: OperatorScope): Promise
       return all.filter((request) => request.status === "pending");
     },
 
-    async decide(id, status, note, now) {
+    async decide(id, status, note, now, editedDiff) {
       const row = await scopedProposal(id);
       if (!row) {
         return null;
       }
       const at = now ?? new Date().toISOString();
+      const reason =
+        note ??
+        (status === "approved"
+          ? "Operator approved."
+          : status === "edited"
+            ? "Operator edited the proposed fix."
+            : "Operator rejected.");
       const { error } = await client
         .from("fix_proposals")
         .update({
           status,
-          note: note ?? (status === "approved" ? "Operator approved." : "Operator rejected."),
+          note: note ?? reason,
           decided_at: at,
           updated_at: at,
+          ...(status === "edited"
+            ? { human_edited: true, diff: editedDiff ?? row.diff }
+            : {}),
         })
         .eq("id", id)
         .eq("tenant_id", tenantId)
@@ -545,6 +558,8 @@ export async function createSupabaseApprovalQueue(scope: OperatorScope): Promise
         decided_by: "operator",
         decided_at: at,
         comment: note ?? "",
+        policy_snapshot: {},
+        ...(status === "edited" ? { edited_diff: editedDiff ?? null } : {}),
       });
       if (ledgerError) {
         throw new Error(`failed to append approval ledger row: ${stringifyError(ledgerError)}`);
@@ -554,7 +569,8 @@ export async function createSupabaseApprovalQueue(scope: OperatorScope): Promise
         status,
         note,
         decidedAt: at,
-        reason: note ?? (status === "approved" ? "Operator approved." : "Operator rejected."),
+        diff: status === "edited" ? ((editedDiff ?? row.diff) as ApprovalRequest["diff"]) : rowToApprovalRequest(row).diff,
+        reason,
       };
     },
   };
@@ -727,6 +743,128 @@ export async function createSupabaseHealingEventBus(scope: OperatorScope): Promi
     subscribe(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);
+    },
+  };
+}
+
+/* --------------------------------------------------- failed-verification issue --- */
+
+export interface FailedVerificationIssueInput {
+  runId: string;
+  patchId: string;
+  issueKey: string;
+  category: string;
+  risk: RiskTier;
+  evidence: Record<string, unknown>;
+  at: string;
+}
+
+export interface IssueRecord {
+  id: string;
+  issueKey: string;
+  status: "open" | "reopened";
+}
+
+export interface OperatorIssueSink {
+  /** Opens a new issue, or reopens the existing one for the same issue key. */
+  openFailedVerificationIssue(input: FailedVerificationIssueInput): Promise<IssueRecord>;
+}
+
+/** Stable, opaque issue key from the failed checks — no free text goes into the key. */
+function verificationIssueKey(result: HealingRunResult): string {
+  const reasons = result.verification?.errors ?? result.deployment?.errors ?? [];
+  const basis = [result.targetUrl, result.patchId, ...reasons].join("|");
+  let hash = 2166136261;
+  for (let index = 0; index < basis.length; index += 1) {
+    hash ^= basis.charCodeAt(index);
+    hash = Math.imul(hash, 16777619);
+  }
+  return `verify_failed:${(hash >>> 0).toString(16)}`;
+}
+
+/** A failed verification must never report success: map the run to an issue. */
+export function failedVerificationIssueInput(
+  result: HealingRunResult,
+  at: string = result.finishedAt,
+): FailedVerificationIssueInput {
+  return {
+    runId: result.runId,
+    patchId: result.patchId,
+    issueKey: verificationIssueKey(result),
+    category: "verification_failed",
+    risk: result.approval.triage.overallRisk,
+    evidence: {
+      pipelineRunId: result.runId,
+      status: result.status,
+      patchId: result.patchId,
+      snapshotId: result.snapshotId,
+      errors: result.verification?.errors ?? result.deployment?.errors ?? [],
+      verifiedAt: result.verification?.verifiedAt ?? null,
+    },
+    at,
+  };
+}
+
+export async function createSupabaseIssueSink(scope: OperatorScope): Promise<OperatorIssueSink> {
+  await assertOperatorScope(scope);
+  const { client, tenantId, propertyId } = scope;
+
+  return {
+    async openFailedVerificationIssue(input) {
+      const { data: existing, error: readError } = await client
+        .from("healing_issues")
+        .select("*")
+        .eq("tenant_id", tenantId)
+        .eq("property_id", propertyId)
+        .eq("issue_key", input.issueKey)
+        .maybeSingle();
+      if (readError) {
+        throw new Error(`failed to read healing issue: ${stringifyError(readError)}`);
+      }
+
+      if (existing) {
+        const { data, error } = await client
+          .from("healing_issues")
+          .update({
+            status: "reopened",
+            risk: input.risk,
+            category: input.category,
+            evidence: input.evidence,
+            run_id: input.runId,
+            resolved_at: null,
+            updated_at: input.at,
+          })
+          .eq("id", existing.id)
+          .eq("tenant_id", tenantId)
+          .eq("property_id", propertyId)
+          .select()
+          .single();
+        if (error || !data) {
+          throw new Error(`failed to reopen healing issue: ${stringifyError(error)}`);
+        }
+        return { id: String(data.id), issueKey: input.issueKey, status: "reopened" };
+      }
+
+      const { data, error } = await client
+        .from("healing_issues")
+        .insert({
+          tenant_id: tenantId,
+          property_id: propertyId,
+          run_id: input.runId,
+          issue_key: input.issueKey,
+          category: input.category,
+          risk: input.risk,
+          status: "open",
+          evidence: input.evidence,
+          first_seen_at: input.at,
+          created_at: input.at,
+        })
+        .select()
+        .single();
+      if (error || !data) {
+        throw new Error(`failed to open healing issue: ${stringifyError(error)}`);
+      }
+      return { id: String(data.id), issueKey: input.issueKey, status: "open" };
     },
   };
 }
