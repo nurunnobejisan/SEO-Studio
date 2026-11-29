@@ -268,3 +268,34 @@ def test_process_property_pipeline() -> None:
     assert audit.geoSignals.hasFaqSchema is True
     assert audit.templatePayload.templateId == "brand-compliant-hotel-onpage"
     assert len(audit.templatePayload.renderedOutput) > 100
+
+
+def test_opt_in_booking_flow_preview_is_additive() -> None:
+    """The opt-in audit renders by explicit ID; the default library is unchanged."""
+    extractor = HotelExtractor()
+    facts: ExtractedHotelFacts = extractor.extract_from_html(
+        SAMPLE_HOTEL_HTML, url="https://grandpacific-hotel.com"
+    )
+    geo_result = GeoScorer().score(facts)
+    processor = TemplateProcessor()
+
+    assert len(TemplateProcessor.TEMPLATE_FILES) == 12
+    assert "hotel-booking-flow-local-seo-audit" not in TemplateProcessor.TEMPLATE_FILES
+    assert (
+        TemplateProcessor.OPT_IN_TEMPLATE_FILES["hotel-booking-flow-local-seo-audit"]
+        == "hotel-booking-flow-local-seo-audit.md"
+    )
+
+    default_payloads = processor.render_all_templates(facts, geo_result)
+    assert len(default_payloads) == 12
+    assert "hotel-booking-flow-local-seo-audit" not in default_payloads
+
+    payload = processor.render_template(
+        "hotel-booking-flow-local-seo-audit", facts, geo_result
+    )
+    assert payload.validationWarnings == []
+    assert "{{" not in payload.renderedOutput
+    assert "The Grand Pacific Hotel & Spa" in payload.renderedOutput
+    assert "Hotel / LodgingBusiness" in payload.renderedOutput
+    assert "HotelRoom" in payload.renderedOutput
+    assert "Audit date:" in payload.renderedOutput

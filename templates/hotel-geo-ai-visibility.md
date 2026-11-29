@@ -85,7 +85,7 @@ Generative engines filter options using Boolean amenity constraints. General sta
 | **Connectivity & Workspace** | Verified Mbps upload/download speeds, in-room ergonomic desk, power/USB-C distribution | `Complimentary 100 Mbps fiber Wi-Fi; ergonomic Herman Miller work chair with desk-level USB-C hubs` |
 
 ### 1.3 Grounded Entity Positioning Statement (Single Paragraph)
-> "{{hotelName}} is a {{propertyTier}} {{brandName}} property located at {{streetAddress}} in {{cityName}}, {{stateCode}} {{postalCode}}, situated {{distanceToPrimaryAttraction}} from {{primaryAttraction}}. The hotel features {{totalRoomCount}} smoke-free guest rooms and suites, {{meetingSpaceSqFt}} sq ft of flexible event space, {{poolDescription}}, and {{breakfastType}}. Guests receive direct booking advantages including {{loyaltyProgram}} points accrual, complimentary {{wifiSpeed}} Wi-Fi, and a Best Rate Guarantee."
+> "{{hotelName}} is a {{propertyTier}} {{brandName}} property located at {{streetAddress}} in {{cityName}}, {{stateCode}} {{postalCode}}, situated {{distanceToPrimaryAttraction}} from {{primaryAttraction}}. The hotel features {{totalRoomCount}} smoke-free guest rooms and suites, {{meetingSpaceSqFt}} sq ft of flexible event space, {{poolDescription}}, and {{breakfastType}}. Direct booking benefits must be limited to terms currently published by the property; do not assert a rate guarantee or amenity that has no source."
 
 ---
 
@@ -195,7 +195,7 @@ Generative engines extract direct answers from high-density, factual Q&A blocks.
 **A:** Yes, the property features a {{poolDescription}} open daily from 8:00 AM to 10:00 PM. The 24-hour on-site fitness center includes Life Fitness treadmills, elliptical trainers, free weights up to 50 lbs, resistance bands, and hydration stations.
 
 #### Q: What direct booking benefits are available at {{hotelName}}?
-**A:** Guests booking directly through {{brandDomain}} receive the guaranteed lowest room rates, flexible 24-hour cancellation privileges, complimentary high-speed Wi-Fi, and accrual of {{loyaltyProgram}} points toward free reward nights and tier upgrades.
+**A:** Guests booking directly through {{brandDomain}} may receive benefits published by the property, such as {{loyaltyProgram}} point accrual. Confirm rates, cancellation windows and amenities against the current booking page before publishing; this template does not assert offer terms.
 
 ---
 

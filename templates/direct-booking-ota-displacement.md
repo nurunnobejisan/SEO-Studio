@@ -51,10 +51,10 @@ flowchart TD
 
 | Booking Window | Keyword Category | Target Search Query Patterns | On-Page Page Target | Primary Conversion Hook |
 |---|---|---|---|---|
-| **6–10 Weeks Out** | **Official Site Verification** | `{{hotelName}} official site`<br>`{{hotelName}} direct website` | Homepage / Brand Overview | Canonical trust badge + Best Rate Guarantee |
-| **4–8 Weeks Out** | **Package & Value Incentives** | `{{cityName}} hotel packages with breakfast`<br>`{{hotelName}} parking package` | Special Offers & Packages | Bundled value unavailable on third-party OTAs |
-| **4–6 Weeks Out** | **Promo & Discount Queries** | `{{hotelName}} discount code`<br>`{{hotelName}} promo code`<br>`{{hotelName}} aaa aarp rate` | Offers & Direct Deals Page | Transparent member rates matching or beating public coupons |
-| **2–4 Weeks Out** | **Policy & Flexibility Verification** | `{{hotelName}} cancellation policy`<br>`{{hotelName}} check in time early` | FAQ / Booking Terms | 24-Hour flexible cancellation vs. strict OTA non-refundable rules |
+| **6–10 Weeks Out** | **Official Site Verification** | `{{hotelName}} official site`<br>`{{hotelName}} direct website` | Homepage / Brand Overview | Canonical trust badge + published direct-booking terms |
+| **4–8 Weeks Out** | **Package & Value Incentives** | `{{cityName}} hotel packages with breakfast`<br>`{{hotelName}} parking package` | Special Offers & Packages | Bundled value described only from the property's package page |
+| **4–6 Weeks Out** | **Promo & Discount Queries** | `{{hotelName}} discount code`<br>`{{hotelName}} promo code`<br>`{{hotelName}} aaa aarp rate` | Offers & Direct Deals Page | Transparent member rates; verify published terms before use |
+| **2–4 Weeks Out** | **Policy & Flexibility Verification** | `{{hotelName}} cancellation policy`<br>`{{hotelName}} check in time early` | FAQ / Booking Terms | Compare the property's published cancellation policy with OTA rules |
 
 ---
 
@@ -64,9 +64,9 @@ Present this clear, side-by-side comparison table on your property overview, off
 
 | Feature & Guest Benefit | Booking Directly on {{brandDomain}} | Booking via Third-Party OTAs (Expedia, Booking.com) |
 |---|---|---|
-| **Lowest Price Guarantee** | **Guaranteed Lowest Public Rate**<br>Matches any verified lower public rate + extra 25% discount or 5,000 bonus points | Subject to platform commissions and hidden booking fees at final checkout |
-| **Cancellation & Date Flexibility** | **Flexible 24-Hour Cancellation**<br>Cancel or modify reservation up to 24 hours prior to arrival with zero penalty fees | Often locked into rigid non-refundable policies or complex third-party change vouchers |
-| **Loyalty Points & Tier Credits** | **Full {{loyaltyProgram}} Point Accrual**<br>Earn elite night credits, bonus points, and tier milestone perks | **Zero Loyalty Points**<br>Third-party reservations are excluded from tier upgrades and points |
+| **Published Rate Terms** | **State the property's current rate terms**<br>Verify the exact offer on the booking page before publishing; no discount or points amount is asserted here | Subject to platform commissions and hidden booking fees at final checkout |
+| **Cancellation & Date Flexibility** | **Published Cancellation Terms**<br>State only the property's current policy; verify it on the booking page before publishing | Often locked into rigid non-refundable policies or complex third-party change vouchers |
+| **Loyalty Points & Tier Credits** | **Published {{loyaltyProgram}} Benefits**<br>List only benefits currently published for the property | Third-party reservations may exclude loyalty benefits; verify per programme terms |
 | **Room Selection & Preferences** | **Priority Room Allocation**<br>Choose specific floor, high-floor view, bed configuration, and adjoining rooms | "Run of House" inventory; room placement is assigned last upon guest arrival |
 | **Direct Customer Support** | **Direct Access to Hotel Front Desk**<br>Modify check-in times or request upgrades directly with our local team | Rerouted through offshore third-party call centers with multi-hour wait times |
 | **Hidden Surcharge Protection** | **Transparent All-Inclusive Pricing**<br>Itemized taxes, parking fees, and amenity access clearly stated upfront | Hidden resort fees, platform service surcharges, or foreign currency conversion fees |
@@ -75,19 +75,19 @@ Present this clear, side-by-side comparison table on your property overview, off
 
 ## 3. High-Converting H2/H3 Layout Modules
 
-### 3.1 Module A: Best Rate Guarantee & Direct Booking Hook
+### 3.1 Module A: Published Rate Terms & Direct Booking Hook
 ```html
 <section class="direct-booking-hero">
   <div class="guarantee-badge">OFFICIAL HOTEL SITE GUARANTEE</div>
-  <h2>Why Booking Direct at {{hotelName}} Guarantees the Best Stay</h2>
+  <h2>Why Booking Direct at {{hotelName}} Starts with Published Terms</h2>
   <p class="lead">
-    Third-party booking websites charge up to 20% in distributor markups and limit your flexibility. When you reserve your stay directly through {{brandDomain}} or by calling our local team at {{localPhoneNumber}}, you secure exclusive rates and personalized service.
+    Third-party booking websites can limit flexibility. When you reserve directly through {{brandDomain}} or by calling the property at {{localPhoneNumber}}, use only the rates and service commitments published by the property.
   </p>
 
   <div class="perks-grid">
     <div class="perk-card">
-      <h3>Guaranteed Lowest Rate</h3>
-      <p>If you find a lower qualified public rate for the same room type and dates within 24 hours of booking, we will match it and discount it further.</p>
+      <h3>Published Rate Terms</h3>
+      <p>Compare qualified public rates for the same room type and dates, then quote the property's current rate-match policy only after verifying it on the booking page.</p>
     </div>
     <div class="perk-card">
       <h3>Full {{loyaltyProgram}} Privileges</h3>
@@ -145,8 +145,8 @@ Micro-copy placed adjacent to booking widgets, room rate tables, and CTA buttons
 
 | Placement | Primary Button Copy | Supporting Micro-Copy (Directly Below CTA) |
 |---|---|---|
-| **Hero Booking Widget** | `Check Direct Availability & Rates` | *Best Rate Guaranteed | Instant Confirmation Directly with Hotel Front Desk* |
-| **Room Details Card** | `Select Room & Lock in Member Rate` | *Members save up to 10% | Free cancellation until 4:00 PM 1 day prior* |
+| **Hero Booking Widget** | `Check Direct Availability & Rates` | *Published booking terms | Confirmation directly with the property* |
+| **Room Details Card** | `Select Room & Member Rate` | *Verify current member rate and cancellation terms on the booking page before publishing* |
 | **Special Offers Banner** | `Claim Exclusive Direct Package` | *Only available when booking on {{brandDomain}} | No hidden third-party fees* |
 | **Header Sticky Navigation** | `Book Direct & Save` | *Earn {{loyaltyProgram}} Points on Every Stay* |
 
@@ -162,16 +162,16 @@ Micro-copy placed adjacent to booking widgets, room rate tables, and CTA buttons
     <span class="trust-desc">What you see is what you pay at checkout</span>
   </div>
   <div class="trust-item">
-    <span class="trust-title">24-Hour Cancellation Window</span>
-    <span class="trust-desc">Flexible travel protection on standard rates</span>
+    <span class="trust-title">Published Cancellation Terms</span>
+    <span class="trust-desc">State the property's current policy; verify before publishing</span>
   </div>
   <div class="trust-item">
     <span class="trust-title">Official Brand Confirmation</span>
     <span class="trust-desc">Your reservation is instantly entered into our property management system</span>
   </div>
   <div class="trust-item">
-    <span class="trust-title">Best Price Promise</span>
-    <span class="trust-desc">Found a lower rate? We will match it and discount it by 25%</span>
+    <span class="trust-title">Published Price Promise</span>
+    <span class="trust-desc">Found a lower rate? Review the property's current published rate-match terms</span>
   </div>
 </div>
 ```
@@ -181,8 +181,8 @@ Micro-copy placed adjacent to booking widgets, room rate tables, and CTA buttons
 ### 4.3 Exit-Intent & Cart Abandonment Interception Modal
 *Triggered when a user hovers their mouse toward the browser back/close button or navigates away toward an OTA:*
 
-* **Headline**: Wait! Get the Guaranteed Lowest Rate on Your {{cityName}} Stay
+* **Headline**: Review the Published Rate for Your {{cityName}} Stay
 * **Body Copy**: 
-  > "Before you check Expedia or Booking.com, remember that third-party sites cannot offer our {{loyaltyProgram}} member discounts or flexible 24-hour cancellation privileges. Complete your reservation directly with us today to lock in your room at the guaranteed lowest rate."
+  > "Before you check Expedia or Booking.com, confirm the benefits currently published for the property, including any {{loyaltyProgram}} terms. Use the property's booking page as the source for rates and cancellation details."
 * **Primary Action**: `Lock in Direct Member Rate` (Links to direct booking funnel)
 * **Secondary Action**: `Continue Browsing`

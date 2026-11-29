@@ -37,6 +37,8 @@ src/packs/
     ├── keywords.json      # 78-row / 6-category × 13 strategy matrix (Task 4.1)
     └── schema-rules.ts    # PackSchemaRule[] for the vertical
     # hotel additionally owns brand-guardrails.ts and templates.ts
+    # hotel-booking-flow-local-seo-audit is an opt-in export in templates.ts;
+    # it is deliberately absent from TEMPLATES_DATA and the derived checklist.
 ```
 
 Import everything from the barrel:
@@ -276,6 +278,20 @@ sources they build on:
 | Rule engine (mode-aware) | `rules/` — `runAudit(snapshot, options)` |
 | Contextual schema rules (Task 3.3) | `rules/universal/schema-context.ts` |
 | Mode detection | `rules/context/detect-mode.ts` |
+
+### Opt-in hotel audit template (issue #26)
+
+`HOTEL_BOOKING_FLOW_LOCAL_SEO_TEMPLATE` in `src/packs/hotel/templates.ts` is an
+additive, opt-in surface for booking-flow reachability, local SEO/NAP and
+Hotel / HotelRoom / LodgingBusiness schema checks. Its schema rows are derived
+from `src/packs/hotel/schema-rules.ts`, so the audit checklist and the pack's
+registered rules cannot drift. It is **not** appended to `TEMPLATES_DATA`; the
+default template catalog, derived `HOTEL_CHECKLIST` and six pack definitions
+are unchanged. Operators preview it through `getBookingFlowTemplate()` or by
+rendering template ID `hotel-booking-flow-local-seo-audit` with the Python
+`TemplateProcessor` (`OPT_IN_TEMPLATE_FILES`, explicit ID only — the default
+`render_all_templates()` batch still contains the original 12 templates). The
+companion root template is `templates/hotel-booking-flow-local-seo-audit.md`.
 
 ## Checklist for a new pack PR
 

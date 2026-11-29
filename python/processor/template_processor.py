@@ -48,6 +48,12 @@ class TemplateProcessor:
         "hotel-room-showcase": "hotel-room-showcase.html",
     }
 
+    # Opt-in previews: renderable by explicit ID, but intentionally excluded
+    # from render_all_templates() so the default batch never changes (issue #26).
+    OPT_IN_TEMPLATE_FILES: dict[str, str] = {
+        "hotel-booking-flow-local-seo-audit": "hotel-booking-flow-local-seo-audit.md",
+    }
+
     def __init__(self, templates_dir: Optional[Path] = None) -> None:
         if templates_dir:
             self.templates_dir = templates_dir
@@ -266,8 +272,17 @@ class TemplateProcessor:
         facts: ExtractedHotelFacts,
         geo: Optional[GeoScoreResult] = None,
     ) -> TemplatePayload:
-        """Render a single SEO Studio template grounded in property facts."""
-        filename = self.TEMPLATE_FILES.get(template_id, template_id)
+        """Render a single SEO Studio template grounded in property facts.
+
+        Opt-in templates are accepted here by explicit ID only; callers that
+        want the default library use render_all_templates(), which iterates
+        TEMPLATE_FILES exclusively.
+        """
+        filename = (
+            self.TEMPLATE_FILES.get(template_id)
+            or self.OPT_IN_TEMPLATE_FILES.get(template_id)
+            or template_id
+        )
         template_path = self.templates_dir / filename
         if not template_path.exists():
             # Try appending .md or .html

@@ -94,7 +94,7 @@ Google enforces strict guidelines prohibiting keyword stuffing in business title
   - `{{brandName}} {{cityName}} - Best Oceanfront Hotel Free Breakfast & Parking`
   - `{{brandName}} Downtown Suites near {{conventionCenter}}`
   - `Cheap Hotels in {{cityName}} | {{hotelName}}`
-* **Compliant (100% Policy-Safe)**:
+* **Compliant patterns (verify against current Google and brand policy)**:
   - `{{hotelName}}`
   - `{{hotelName}} at {{airportOrCenterName}}` (only if matching exterior building signage)
 
@@ -154,7 +154,7 @@ flowchart TD
 #### Week 1: Direct Booking & Loyalty Value Post (Type: Offer / What's New)
 * **Visual**: Clean twilight exterior or executive suite photography.
 * **Copy (80–100 words)**:
-  > "Planning your next getaway to {{cityName}}? Enjoy the guaranteed lowest rate and flexible booking when reserving direct at {{hotelName}}. Members of {{loyaltyProgram}} earn points toward free nights and access exclusive member rates, complimentary high-speed Wi-Fi, and early check-in options. Explore our beachfront suites just steps from {{primaryAttraction}}."
+  > "Planning your next getaway to {{cityName}}? Review the property's published direct-booking terms at {{hotelName}}. Confirm any {{loyaltyProgram}} benefits, Wi-Fi and check-in options against the current booking page before publishing. Explore the property's rooms near {{primaryAttraction}}."
 * **CTA Button**: `Book` (URL: `{{canonicalUrl}}?utm_source=gbp&utm_medium=post&utm_campaign=loyalty_offer`)
 
 #### Week 2: Local Attraction & Event Anchor Post (Type: Event / What's New)

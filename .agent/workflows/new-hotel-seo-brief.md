@@ -72,8 +72,9 @@ flowchart TD
 
 ### Phase 5: Commercial Displacement & Group RFP Strategy
 1. Integrate direct-booking value props from `templates/direct-booking-ota-displacement.md`:
-   - Transparent price match guarantee and flexible cancellation micro-copy.
-   - Loyalty point bonus promotions and exclusive direct booking amenities.
+   - Use only the property's published rate and cancellation terms; leave unknown offer language blank.
+   - List loyalty benefits only when the current booking page publishes them.
+   - Optional: preview the opt-in `templates/hotel-booking-flow-local-seo-audit.md` via `TemplateProcessor` to collect booking-flow, NAP and Hotel/Room/LodgingBusiness checks before compiling the brief.
 2. Integrate venue capacity specifications from `templates/hotel-meetings-events-rfp.md`:
    - Ballroom square footage, ceiling heights, and banquet/reception/classroom capacities.
    - Planner-focused AV and catering terms with RFP submission pathway.

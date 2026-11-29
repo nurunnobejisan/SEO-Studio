@@ -51,6 +51,8 @@ Chrome Web Store submission or store assets.
 
 **Single GEO visibility score (issue #24):** `src/core/visibility/score.ts` derives one `measured` / `estimated` / `unavailable` score from the citability heuristic and measured provider answers, exposed additively by `/api/visibility` and the AI Visibility Connector card. No provider answer → `null`, not 0. See `docs/geo/VISIBILITY_TRACKING.md` and `tests/visibility-score.test.ts`.
 
+**Opt-in hotel audit template (issue #26):** `src/packs/hotel/templates.ts` exports `HOTEL_BOOKING_FLOW_LOCAL_SEO_TEMPLATE` outside `TEMPLATES_DATA`, covering booking flow, NAP and Hotel/HotelRoom/LodgingBusiness schema with rows derived from `src/packs/hotel/schema-rules.ts`. It is previewable by explicit ID via `TemplateProcessor.OPT_IN_TEMPLATE_FILES`; default catalog, checklist, six packs and the 12-template batch are unchanged. The flagged unsubstantiated brand-policy claims in three root hotel templates were corrected without adding new facts. See `docs/PACKS.md`, `tests/hotel-booking-flow-template.test.ts` and `tests/python/test_hotel_engine.py`.
+
 ---
 
 ## 2. 13-Agent AI Swarm Roster
