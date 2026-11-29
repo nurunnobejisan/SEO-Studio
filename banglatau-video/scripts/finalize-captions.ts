@@ -58,15 +58,21 @@ const fixes: Array<[RegExp, string]> = [
 
 const final = captions.map((caption) => {
   const text = fixes.reduce((acc, [pattern, replacement]) => acc.replace(pattern, replacement), caption.text);
-  if (text === caption.text) return caption;
+  const cleanWords = caption.words.filter((word) => word.text.trim() !== '[_BEG_]');
+  if (text === caption.text) return {...caption, words: cleanWords};
 
   // Re-map the original DTW word timestamps onto the corrected words so the
   // gold highlight still tracks the narration.
   const newWords = text.split(/\s+/).filter(Boolean);
-  const oldWords = caption.words.length ? caption.words : [{text: caption.text, startMs: caption.startMs, endMs: caption.endMs}];
+  const sourceWords = cleanWords.length
+    ? cleanWords
+    : [{text: caption.text, startMs: caption.startMs, endMs: caption.endMs}];
   const words: Word[] = newWords.map((word, index) => {
-    const oldIndex = Math.min(oldWords.length - 1, Math.round((index / Math.max(1, newWords.length - 1)) * (oldWords.length - 1)));
-    const source = oldWords[oldIndex];
+    const sourceIndex = Math.min(
+      sourceWords.length - 1,
+      Math.round((index / Math.max(1, newWords.length - 1)) * (sourceWords.length - 1)),
+    );
+    const source = sourceWords[sourceIndex];
     return {
       text: word,
       startMs: source.startMs,

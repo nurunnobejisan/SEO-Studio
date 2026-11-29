@@ -347,13 +347,13 @@
   },
   {
     "text": "Four domains, a mobile wallet, a Facebook page shop, a bank,",
-    "startMs": 0,
+    "startMs": 28360,
     "endMs": 33520,
     "words": [
       {
         "text": "Four",
-        "startMs": 0,
-        "endMs": 28360
+        "startMs": 28360,
+        "endMs": 28580
       },
       {
         "text": "domains,",
@@ -639,12 +639,12 @@
   },
   {
     "text": "The user gets the required info — nothing less. Then we check",
-    "startMs": 0,
+    "startMs": 56720,
     "endMs": 63580,
     "words": [
       {
         "text": "The",
-        "startMs": 0,
+        "startMs": 56720,
         "endMs": 57120
       },
       {

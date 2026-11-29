@@ -46,7 +46,9 @@ const main = async () => {
   whisperCppOutput.transcription.forEach((item, index) => {
     const caption = captions[index];
     if (!caption || !item.text.trim()) return;
-    const tokens = item.tokens.filter((token) => token.text.trim()) as Token[];
+    const tokens = item.tokens.filter(
+      (token) => token.text.trim() && token.text.trim() !== '[_BEG_]',
+    ) as Token[];
     const last = groups[groups.length - 1];
     const canJoin =
       last &&
