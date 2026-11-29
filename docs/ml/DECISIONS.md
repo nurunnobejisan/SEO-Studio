@@ -862,3 +862,24 @@ not dirty the worktree.
 
 **Reverse.** Restoring a tracked telemetry file requires a new decision and
 proof that no client-derived content can enter it; the default stays ignored.
+
+### D-049 — The dormant classifier port is allow-listed, not wired in
+
+**Date.** 2026-11-29 (CI follow-up after PR #130).
+
+**Decision.** `scripts/find-orphans.py` explicitly allow-lists only
+`src/core/ai/page-classifier.ts` as an intentionally unreachable product
+module. A Python test pins the allow-list to that single path and asserts no
+product module imports the port. The classifier stays dormant until a human
+measures >= 0.85 macro-F1 on golden v2 and promotes a model through
+`ml.serve.register`; app routing is unchanged.
+
+**Reason.** CI's orphan-module gate (correctly) failed when the predict-only
+TS port was added without runtime wiring. Widening the allow-list generically
+or importing the port into a live path would either hide future orphans or
+change behaviour before measurement. A narrow, tested exception preserves
+both guarantees.
+
+**Reverse.** When a human promotes a measured model, remove this allow-list
+entry and wire the port in the same PR; adding any other dormant module needs
+its own decision.
