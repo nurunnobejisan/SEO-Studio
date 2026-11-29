@@ -728,3 +728,49 @@ the key prefix through timing on a network-facing surface.
 **Reverse.** If a reverse proxy is placed in front of the gateway, add a
 `--trusted-proxy` mode that keys on `X-Forwarded-For` **only** when the
 request arrives from an allow-listed proxy address — never unconditionally.
+
+---
+
+## 2026-11-29 — v3 WP1
+
+### D-043 — Outcome-first evaluation needs 20 measured changes before an effect
+
+**Decision.** An effect may only be reported when at least 20 complete,
+measured, control-adjusted `OutcomeRecord`s exist for the same change kind,
+provider and adapter bucket. Below that the operator view says `insufficient
+data` or `after window filling`; it never says "effect".
+
+**Reason.** With zero measured records today, any lower threshold would turn
+noise into a claim. Twenty is the smallest sample that still looks like a
+signal; the threshold is a named constant so it can be raised after real data.
+
+**Reverse.** Change `MIN_MEASURED_CHANGES` in `src/core/outcomes/fix-chain.ts`
+and re-run the operator view; no stored outcome is rewritten.
+
+### D-044 — A model fix needs the whole chain before it can be measured
+
+**Decision.** `ChangeEvent.fixChain.source === "model"` is only valid when
+`modelCallId`, `reviewId`, `approvalId` and `deployId` are all present.
+`assertDeployedFix()` enforces this before the event is appended, and migration
+`0007` repeats it as a SQL CHECK. Legacy deployment rows without a chain stay
+readable; they are never attributed to a model.
+
+**Reason.** The v3 core rule is "measured outcomes judge" — but a fix that was
+never deployed has no outcome to judge. Risk tier is irrelevant: auto-pilot is
+forbidden for model-written changes (WP6).
+
+**Reverse.** Remove the check only after introducing a separate, explicitly
+labelled "proposed fix" outcome path; do not relax it to make a report look
+healthier.
+
+### D-045 — Adapter and free-chain outcomes are separate attribution buckets
+
+**Decision.** The Fix outcomes view groups by `kind|provider|adapterVersion`,
+with `null` rendered as `free-chain`. The same fix kind served by an adapter and
+by the frontier/free chain can never share a sample or an effect.
+
+**Reason.** A trained adapter and a changing frontier provider are different
+interventions; pooling them would attribute one model's effect to the other.
+
+**Reverse.** Add a deliberately named `pooled` view that computes the union
+explicitly; never silently merge the two buckets.

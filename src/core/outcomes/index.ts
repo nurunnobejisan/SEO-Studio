@@ -7,7 +7,7 @@
  */
 
 import crypto from "node:crypto";
-import type { ChangeEvent, OutcomeProvenance } from "./types.ts";
+import type { ChangeEvent, FixChain, OutcomeProvenance } from "./types.ts";
 
 export * from "./types.ts";
 export {
@@ -25,6 +25,14 @@ export {
   type WindowPlan,
 } from "./windows.ts";
 export { measureChange, outcomeId, type MeasureDeps } from "./measure.ts";
+export {
+  assertDeployedFix,
+  buildFixOutcomeView,
+  FixChainError,
+  MIN_MEASURED_CHANGES,
+  type FixOutcomeGroup,
+  type FixOutcomeView,
+} from "./fix-chain.ts";
 
 /**
  * Derive a Search Console property identifier from a page URL. Defaults to the
@@ -50,6 +58,8 @@ export interface DeploymentChangeInput {
   fixRef?: string;
   provenance?: OutcomeProvenance;
   id?: string;
+  /** v3 fix→outcome chain; a model fix must include a deployId. */
+  fixChain?: FixChain;
 }
 
 /**
@@ -71,5 +81,6 @@ export function changeEventFromDeployment(input: DeploymentChangeInput): ChangeE
     tenantId: input.tenantId,
     fixRef: input.fixRef,
     provenance: input.provenance ?? "measured",
+    fixChain: input.fixChain,
   };
 }

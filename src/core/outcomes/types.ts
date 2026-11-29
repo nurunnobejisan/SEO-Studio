@@ -12,6 +12,29 @@
 
 export type OutcomeProvenance = "measured" | "estimated" | "unavailable";
 
+/** Who/what authored the change. Model-written fixes are always human-approved. */
+export type FixSource = "rules" | "model" | "manual" | "deployment";
+
+/**
+ * End-to-end provenance for one applied fix (v3 WP1).
+ *
+ * Every id is optional for legacy deployment entries, but a `model` change is
+ * only valid once the whole chain exists: model call → review decision →
+ * approval → deploy. Without a deploy id no OutcomeRecord may be created.
+ */
+export interface FixChain {
+  source: FixSource;
+  task?: string;
+  provider?: string;
+  /** Registered adapter version, or `null` when the free/frontier chain served it. */
+  adapterVersion?: string | null;
+  modelCallId?: string;
+  reviewId?: string;
+  approvalId?: string;
+  deployId?: string;
+  rollbackId?: string;
+}
+
 /** A single page that was changed and should be tracked for outcomes. */
 export interface ChangeEvent {
   id: string;
@@ -29,6 +52,8 @@ export interface ChangeEvent {
   fixRef?: string;
   /** Provenance of the audit the change was based on. */
   provenance: OutcomeProvenance;
+  /** v3 fix→outcome chain. Missing on legacy rows; never inferred. */
+  fixChain?: FixChain;
 }
 
 export interface PageMetric {

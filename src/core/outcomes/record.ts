@@ -8,6 +8,7 @@
  */
 
 import { changeEventFromDeployment, type DeploymentChangeInput } from "./index.ts";
+import { assertDeployedFix } from "./fix-chain.ts";
 import { appendChange, readChanges } from "./store.ts";
 import type { ChangeEvent } from "./types.ts";
 
@@ -18,6 +19,7 @@ export interface RecordChangeResult {
 }
 
 export async function recordChange(input: DeploymentChangeInput): Promise<RecordChangeResult> {
+  assertDeployedFix(input.fixChain);
   const change = changeEventFromDeployment(input);
   const existing = await readChanges();
   if (existing.some((entry) => entry.id === change.id)) {

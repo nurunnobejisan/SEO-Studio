@@ -18,6 +18,7 @@ export const OPERATOR_TOKEN_ENV = "SEO_STUDIO_API_BEARER_TOKEN";
  * - `/api/heading-audit` -> invokes `crawlWebsiteHeadings` (outbound crawl)
  * - `/api/image-audit`   -> invokes `crawlWebsiteImages` (outbound crawl)
  * - `/api/geo/check`     -> invokes `runGeoCheck` (outbound crawl + AI checks)
+ * - `/api/operator/*`    -> operator-only reports (fix outcomes, consent, deletion)
  */
 export const PROTECTED_GET_ROUTE_PREFIXES: readonly string[] = [
   "/api/brain",
@@ -25,6 +26,7 @@ export const PROTECTED_GET_ROUTE_PREFIXES: readonly string[] = [
   "/api/heading-audit",
   "/api/image-audit",
   "/api/geo/check",
+  "/api/operator",
 ];
 
 export type OperatorAuthResult =
