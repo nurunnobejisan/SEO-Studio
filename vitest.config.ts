@@ -15,6 +15,8 @@ export default defineConfig({
   },
   test: {
     environment: "node",
+    // Hermetic DNS for the SSRF egress guard — see tests/setup/hermetic-dns.ts.
+    setupFiles: ["tests/setup/hermetic-dns.ts"],
     include: ["tests/**/*.test.ts", "src/tasks/**/*.test.ts"],
     exclude: [
       "**/node_modules/**",

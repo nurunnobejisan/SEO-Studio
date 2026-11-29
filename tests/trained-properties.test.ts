@@ -38,7 +38,7 @@ describe("trained-properties.json dataset hygiene (A4)", () => {
     const result = dedupeTrainedProperties(rows);
     expect(result.removedPlaceholders).toHaveLength(0);
     expect(result.exactDuplicatesRemoved).toBe(0);
-    expect(result.reviewGroups.length).toBe(6);
+    expect(result.reviewGroups.length).toBe(4);
   });
 });
 

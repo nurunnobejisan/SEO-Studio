@@ -144,7 +144,9 @@ export function PropertySwitcher({
                       return (
                         <CommandItem
                           key={`recent-${prop.name}-${prop.url}`}
-                          value={`recent-${prop.name}`}
+                          // cmdk treats equal values as one item; include the url so
+                          // same-name properties (vanity vs brand.com) stay distinct.
+                          value={`recent-${prop.name}-${prop.url}`}
                           onSelect={() => {
                             selectProperty(prop);
                             setOpen(false);
@@ -171,7 +173,7 @@ export function PropertySwitcher({
                   return (
                     <CommandItem
                       key={`${prop.name}-${prop.url}`}
-                      value={`${prop.name}-${prop.city}`}
+                      value={`${prop.name}-${prop.city}-${prop.url}`}
                       onSelect={() => {
                         selectProperty(prop);
                         setOpen(false);

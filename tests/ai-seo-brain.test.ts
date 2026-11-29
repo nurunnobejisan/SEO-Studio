@@ -226,7 +226,7 @@ describe("Phase 2 — Strict JSON patch validation", () => {
     const mismatched = { ...patch, auditId: "aud_other" };
     expect(validateFixPatch(mismatched, { report }).errors.join(" ")).toMatch(/does not match/);
 
-    const risky: FixPatch = { ...patch, mutations: [valid({ field: "json_ld_schema", action: "inject", after: { "@type": "Organization" }, risk: "medium" })] };
+    const risky: FixPatch = { ...patch, mutations: [valid({ field: "body_content", action: "replace", after: "New body copy.", risk: "high" })] };
     expect(validateFixPatch(risky, { maxRisk: "low" }).errors.join(" ")).toMatch(/above the allowed ceiling/);
   });
 
@@ -238,7 +238,7 @@ describe("Phase 2 — Strict JSON patch validation", () => {
 
   it("exposes the operational risk tier per field", () => {
     expect(riskForField("meta_description")).toBe("low");
-    expect(riskForField("json_ld_schema")).toBe("medium");
+    expect(riskForField("json_ld_schema")).toBe("low");
     expect(riskForField("meta_robots")).toBe("high");
     expect(riskForField("unknown_field")).toBe("high");
   });

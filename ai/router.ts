@@ -114,11 +114,16 @@ export function routeTask(
   providers: ProviderDescriptor[] = loadProviders()
 ): RouteDecision {
   const tier = classifyTask(task);
-  // Phase 4: when the fine-tuned model is configured it owns its tier —
-  // it is the purpose-built model for these tasks; otherwise fall back to
-  // the first configured provider on the tier, then to any configured one.
+  // Phase 4: the fine-tuned model is preferred only for the allow-listed Tier 1
+  // tasks (`schema_generation`, `metadata_generation`). Other Tier 1 tasks and
+  // every Tier 2 task stay on their normal provider even if the adapter is
+  // configured; otherwise fall back to the first configured provider on the
+  // tier, then to any configured one.
+  const adapterEligible = isV1AdapterTask(task);
   const primary =
-    providers.find((p) => p.configured && p.tier === tier && p.id === "seo-studio-tuned") ??
+    (adapterEligible
+      ? providers.find((p) => p.configured && p.tier === tier && p.id === "seo-studio-tuned")
+      : undefined) ??
     providers.find((p) => p.configured && p.tier === tier) ??
     null;
   const sameTier = providers.filter((p) => p.configured && p.tier === tier && p.id !== primary?.id);

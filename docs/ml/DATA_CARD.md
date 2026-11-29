@@ -50,14 +50,19 @@ is declared in `input.measured` and marked `provenance: "measured"`.
 
 | source | `use` | rows |
 |---|---|---:|
-| `repo-synthetic` | train | 26 |
+| `repo-synthetic` | train | 19 |
 | `commoncrawl` | train | 14 |
 | `schemaorg` | train_attribution | 5 |
-| `wikidata` | train | 9 |
-| `google-search-central` | train_attribution | 12 |
+| `wikidata` | train | 7 |
+| `google-search-central` | train_attribution | 7 |
 | `lighthouse-labels` | train | 0 |
 | `httparchive` | eval_only | 0 |
 | `geo-bench` | eval_only | 0 |
+
+Counts are measured from the frozen JSONL (2026-11-29); an earlier revision of
+this table listed 26 / 9 / 12 for `repo-synthetic` / `wikidata` /
+`google-search-central`. The JSONL and its frozen hash are unchanged — the
+table was stale, not the data.
 
 Attribution-required sources used here (`schemaorg`, `google-search-central`)
 are recorded in `THIRD_PARTY_NOTICES.md` / `docs/ATTRIBUTION.md`.
@@ -77,8 +82,12 @@ contact) are exercised here first; they become vault labels in Phase 4.
 - **52 rows is a smoke test, not a benchmark.** It catches regressions; it does
   not establish a quality claim. Any published number comes from a larger,
   separately-carded set.
-- **Two `thenines.com` pages are real** (homepage and FAQ); the rest are
-  synthetic fixtures written against the schema, not crawled pages.
+- **Contains client data — internal only.** Six frozen cases reference
+  `thenines.com` / domain hash `e4810d425bbb39d9` (five `repo-synthetic`,
+  one `commoncrawl`), covering the real homepage and FAQ URLs plus repeated
+  variants. The remaining cases are synthetic fixtures written against the
+  schema. This file must never be re-exported into a public benchmark or
+  eval dataset; see `docs/adr/ADR-v4-00-roadmap.md` §1 #10 and §6.
 
 ## Changing this set
 

@@ -992,17 +992,6 @@
     "status": "Active"
   },
   {
-    "name": "Hotel Elysium",
-    "brand": "Independent",
-    "city": "",
-    "state": "",
-    "url": "",
-    "propertyType": "Independent",
-    "category": "SMB Independent",
-    "projectType": "Ongoing",
-    "status": "Active"
-  },
-  {
     "name": "Hotel Per La (Brand)",
     "brand": "Soft Brand",
     "city": "",
@@ -1117,17 +1106,6 @@
     "propertyType": "Branded",
     "category": "Branded",
     "projectType": "Backlink",
-    "status": "Active"
-  },
-  {
-    "name": "Klondike Cabins",
-    "brand": "Independent",
-    "city": "",
-    "state": "",
-    "url": "",
-    "propertyType": "Independent",
-    "category": "SMB Independent",
-    "projectType": "Ongoing",
     "status": "Active"
   },
   {
