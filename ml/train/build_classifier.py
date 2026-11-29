@@ -40,6 +40,7 @@ from typing import Any, Optional
 from ml.clean.pii import strip_pii
 from ml.registry import LicenceError, load_registry
 from ml.retrieve.classifier import (
+    CLASSIFIER_GATE_MACRO_F1,
     confusion_matrix,
     extract_features,
     macro_f1,
@@ -292,6 +293,9 @@ def fit_classifier(
         "trainPageTypes": sorted({label for _, label in train_pairs}),
         "evalPageTypes": sorted(set(eval_labels)),
         "trainEvalOverlap": len(overlap),
+        "gateMacroF1": CLASSIFIER_GATE_MACRO_F1,
+        # None means "not measured" — never coerced to a passing boolean.
+        "gatePassed": None,
     }
 
     model: Optional[dict[str, Any]] = None
@@ -323,6 +327,7 @@ def fit_classifier(
 
     y_pred = [predict(model, row.get("input") or {}) for row in eval_rows]
     report["macroF1"] = round(macro_f1(eval_labels, y_pred), 4)
+    report["gatePassed"] = report["macroF1"] >= CLASSIFIER_GATE_MACRO_F1
     report["perClass"] = per_class_metrics(eval_labels, y_pred)
     report["confusionMatrix"] = confusion_matrix(eval_labels, y_pred)
     report["scoreSource"] = "eval_split_only"

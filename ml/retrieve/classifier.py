@@ -43,12 +43,21 @@ __all__ = [
     "save_model",
     "load_model",
     "MODEL_VERSION",
+    "FEATURE_HASH",
+    "CLASSIFIER_GATE_MACRO_F1",
 ]
 
 MODEL_VERSION = 1
 _TEXT_BUCKETS = 512
 _MAX_TEXT_TOKENS = 400
 _TOKEN_SPLIT = re.compile(r"[a-z0-9]+")
+#: D-044: SHA-256 truncated to 64 bits is available in both Python and Node,
+#: so the TypeScript port can extract byte-identical features. Models carry
+#: this id and are refused by the TS port if it differs.
+FEATURE_HASH = "sha256-8"
+#: Release gate for `classifier_macro_f1` on golden v2 (WP5). A score below
+#: this leaves the runtime classifier off; `None` means "not measured".
+CLASSIFIER_GATE_MACRO_F1 = 0.85
 
 
 # ---------------------------------------------------------------- features --
@@ -61,9 +70,8 @@ def _bucket_words(word_count: int) -> str:
 
 
 def _hashed_token(token: str, buckets: int = _TEXT_BUCKETS) -> Tuple[str, float]:
-    digest = hashlib.blake2b(
-        token.encode("utf-8"), digest_size=8, person=b"page-classifier"
-    ).digest()
+    """Deterministic token bucket shared byte-for-byte with the TS port (D-044)."""
+    digest = hashlib.sha256(token.encode("utf-8")).digest()[:8]
     value = int.from_bytes(digest, "big")
     sign = 1.0 if (value >> 63) == 0 else -1.0
     return f"tok:{value % buckets}", sign
@@ -189,6 +197,7 @@ def train(
 
     return {
         "version": MODEL_VERSION,
+        "featureHash": FEATURE_HASH,
         "labels": labels,
         "featureNames": feature_names,
         "weights": weights,

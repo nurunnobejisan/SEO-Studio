@@ -652,3 +652,13 @@ updated `ml/eval/golden_v2/README.md` and extended
 `tests/golden-v2-check.test.ts` (missing checks, review sample, full strict
 fixture). No golden rows were approved or fabricated; today's file still has
 0 reviewed rows. Merge after PR #91.
+
+## WP5 follow-up — classifier parity and gate (`ml/v2-wp5-classifier-parity`)
+
+Changed token hashing to cross-runtime `sha256-8` (D-044) and ported only
+feature extraction + `predict` to `src/core/ai/page-classifier.ts`, with a
+Python-vs-TypeScript parity test on shared fixtures and a model-hash guard.
+`fit_classifier` reports `gateMacroF1: 0.85` and `gatePassed: null` when no
+score can be computed honestly. Nothing is wired into the app and no score
+was invented — today's build still has zero labelled rows. Merge after
+PR #118.
