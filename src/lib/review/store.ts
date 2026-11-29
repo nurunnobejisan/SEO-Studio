@@ -32,8 +32,10 @@ import {
   queueStats,
   ReviewRowError,
   type AnyReviewRow,
+  type GoldenCandidateMeta,
   type ReviewAction,
   type ReviewQueueSource,
+  type ReviewRow,
 } from "../../core/review/queue.ts";
 import type { TrainingTriple } from "../../core/training/dataset.ts";
 import { seoStudioDataFile } from "../platform/data-dir.ts";
@@ -85,6 +87,64 @@ export function goldenCaseId(row: Pick<AnyReviewRow, "id" | "input" | "task">): 
   return createHash("sha256")
     .update(`${row.task ?? ""}|${stableStringify(row.input)}`, "utf8")
     .digest("hex");
+}
+
+/**
+ * Convert one `propose_golden_v2.py` candidate into a review-queue row while
+ * keeping its original source/provenance/synthetic flags. Human approval may
+ * only add a decision — it must not turn an estimated candidate into measured
+ * evidence (D-053). Already-reviewed candidates are never enqueued.
+ */
+function goldenCandidateFromProducer(line: string, lineNumber: number): ReviewRow | null {
+  let value: unknown;
+  try {
+    value = JSON.parse(line);
+  } catch {
+    return null;
+  }
+  if (!value || typeof value !== "object") return null;
+  const row = value as Record<string, unknown>;
+  const text = (key: string): string | null =>
+    typeof row[key] === "string" && String(row[key]).trim() ? String(row[key]) : null;
+  const id = text("id");
+  const task = text("task");
+  const source = text("source");
+  const licence = text("licence");
+  const createdAt = text("createdAt");
+  if (!id || !/^[0-9a-f]{64}$/.test(id) || !task || !source || !licence || !createdAt) return null;
+  if (row.humanReviewed !== false || !row.input || row.output === undefined || row.output === null) {
+    return null;
+  }
+  if (typeof row.synthetic !== "boolean") return null;
+  if (!["measured", "estimated", "unavailable"].includes(String(row.provenance))) return null;
+  if (!Array.isArray(row.checks) || !row.checks.every((gate) => typeof gate === "string" && gate)) {
+    return null;
+  }
+  const meta: GoldenCandidateMeta = {
+    id,
+    task,
+    source,
+    licence,
+    synthetic: row.synthetic,
+    provenance: row.provenance as GoldenCandidateMeta["provenance"],
+    createdAt,
+    checks: [...row.checks] as string[],
+  };
+  return {
+    id: `rq_golden_${id}`,
+    refId: id,
+    source: "golden_candidate",
+    task,
+    input: row.input,
+    candidateOutput: row.output,
+    // Producer `checks` are declarations, not passed gate results; never
+    // fabricate a pass here.
+    gateResults: [],
+    sourceLicence: licence,
+    enqueuedAt: createdAt,
+    goldenCandidate: meta,
+    reviewed: false,
+  };
 }
 
 async function readQueue(): Promise<AnyReviewRow[]> {
@@ -167,14 +227,17 @@ export async function syncQueue(): Promise<{ enqueued: number; total: number }> 
   ] as const) {
     const lines = await readJsonl(seoStudioDataFile(file));
     for (let index = 0; index < lines.length; index += 1) {
-      let producerRow: AnyReviewRow;
+      let producerRow: AnyReviewRow | null = null;
       try {
         producerRow = parseReviewRow(lines[index], index + 1);
       } catch {
-        // Skip malformed producer lines; the producer is responsible.
-        continue;
+        // A golden candidate from `propose_golden_v2.py` is not a review row;
+        // convert it explicitly so its provenance survives the queue.
+        if (file === GOLDEN_CANDIDATES_FILE) {
+          producerRow = goldenCandidateFromProducer(lines[index], index + 1);
+        }
       }
-      if (producerRow.reviewed) continue;
+      if (!producerRow || producerRow.reviewed) continue;
       const refId = producerRow.refId ?? producerRow.id;
       if (known.has(refId)) continue;
       known.add(refId);
@@ -295,22 +358,29 @@ function exportDpo(rows: ReviewedOnly[]): string[] {
 
 function exportGolden(rows: ReviewedOnly[]): string[] {
   return rows
-    .filter((row) => row.source === "golden_candidate")
-    .map((row) =>
-      JSON.stringify({
-        id: goldenCaseId(row),
-        task: row.task ?? "metadata_generation",
+    .filter((row) => row.source === "golden_candidate" && !!row.goldenCandidate)
+    .map((row) => {
+      // Fail closed: without the producer's metadata we cannot honestly
+      // declare source, licence or provenance, so no golden row is emitted.
+      const meta = row.goldenCandidate as GoldenCandidateMeta;
+      return JSON.stringify({
+        id: meta.id,
+        task: row.task ?? meta.task,
         input: row.input,
         output: row.output ?? row.candidateOutput,
-        checks: row.gateResults.filter((gate) => gate.passed).map((gate) => gate.gate),
-        licence: row.sourceLicence,
-        source: "review_queue",
+        checks: meta.checks,
+        licence: meta.licence,
+        source: meta.source,
         split: "eval",
-        synthetic: false,
-        provenance: "measured",
+        synthetic: meta.synthetic,
+        provenance: meta.provenance,
+        createdAt: meta.createdAt,
+        humanReviewed: true,
+        reviewedBy: row.reviewer,
+        reviewStatus: "approved",
         note: row.reason ?? `Approved via review queue (${row.action}) by ${row.reviewer}.`,
-      }),
-    );
+      });
+    });
 }
 
 type ReviewedOnly = Extract<AnyReviewRow, { reviewed: true }>;

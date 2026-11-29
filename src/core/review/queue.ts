@@ -33,6 +33,22 @@ export interface GateResult {
   detail?: string;
 }
 
+/**
+ * Original producer metadata for a golden-v2 candidate. Human approval adds a
+ * review decision; it does not convert estimated/synthetic evidence into a
+ * measured first-party row.
+ */
+export interface GoldenCandidateMeta {
+  id: string;
+  task: string;
+  source: string;
+  licence: string;
+  synthetic: boolean;
+  provenance: "measured" | "estimated" | "unavailable";
+  createdAt: string;
+  checks: string[];
+}
+
 export interface ReviewRow {
   id: string;
   /** Id of the underlying record (triple id, golden case id, …), if any. */
@@ -45,6 +61,8 @@ export interface ReviewRow {
   /** Licence of the source the row was derived from, e.g. `Own`, `CC BY 4.0`. */
   sourceLicence: string;
   enqueuedAt: string;
+  /** Present on golden-candidate rows; required for an honest golden export. */
+  goldenCandidate?: GoldenCandidateMeta;
   reviewed: false;
 }
 
@@ -58,6 +76,7 @@ export interface ReviewedRow {
   gateResults: GateResult[];
   sourceLicence: string;
   enqueuedAt: string;
+  goldenCandidate?: GoldenCandidateMeta;
   reviewed: true;
   reviewer: string;
   reviewedAt: string;
