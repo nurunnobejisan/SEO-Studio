@@ -17,6 +17,9 @@
  *     that sets `reviewed: true` without one;
  *   - a rejected row is never exported to a builder (exportApproved filters
  *     on the core `isTrainEligible`);
+ *   - a training row is exported only while its property's explicit
+ *     `trainingConsent` is true (v3 WP8); revocation is re-checked on every
+ *     export, so previously approved rows do not re-enter a later build;
  *   - approving a teacher triple flips it to the `reviewed` tier in the
  *     triple store; rejecting it leaves it `raw` (never training-eligible)
  *     and records the rejection in the queue so it does not resurface.
@@ -36,6 +39,8 @@ import {
   type ReviewQueueSource,
 } from "../../core/review/queue.ts";
 import type { TrainingTriple } from "../../core/training/dataset.ts";
+import { isTrainingConsented, type TrainingConsentRecord } from "../../core/training/consent.ts";
+import { listTrainingConsents } from "../training/consent-store.ts";
 import { seoStudioDataFile } from "../platform/data-dir.ts";
 
 export const QUEUE_FILE = "ml-review-queue.jsonl";
@@ -247,9 +252,10 @@ export async function recordDecision(args: DecisionInput): Promise<AnyReviewRow>
 export type ExportFormat = "sft" | "dpo" | "golden";
 export const EXPORT_FORMATS: readonly ExportFormat[] = ["sft", "dpo", "golden"];
 
-function exportSft(rows: ReviewedOnly[]): string[] {
+function exportSft(rows: ReviewedOnly[], consents: ReadonlyArray<TrainingConsentRecord>): string[] {
   return rows
     .filter((row) => row.source === "teacher_triple")
+    .filter((row) => isTrainingConsented(row.propertyId, consents))
     .map((row) =>
       JSON.stringify({
         messages: [
@@ -265,6 +271,7 @@ function exportSft(rows: ReviewedOnly[]): string[] {
         metadata: {
           source: "review_queue",
           tenantId: row.refId ?? row.id,
+          propertyId: row.propertyId ?? null,
           consent: true,
           licence: row.sourceLicence,
           task: row.task ?? "metadata_generation",
@@ -274,9 +281,10 @@ function exportSft(rows: ReviewedOnly[]): string[] {
     );
 }
 
-function exportDpo(rows: ReviewedOnly[]): string[] {
+function exportDpo(rows: ReviewedOnly[], consents: ReadonlyArray<TrainingConsentRecord>): string[] {
   return rows
     .filter((row) => row.source === "shadow_disagreement")
+    .filter((row) => isTrainingConsented(row.propertyId, consents))
     .map((row) => {
       const rejected = row.originalOutput ?? row.candidateOutput;
       return JSON.stringify({
@@ -285,6 +293,7 @@ function exportDpo(rows: ReviewedOnly[]): string[] {
         rejected,
         metadata: {
           source: "review_queue",
+          propertyId: row.propertyId ?? null,
           consent: true,
           licence: row.sourceLicence,
           task: row.task ?? "metadata_generation",
@@ -320,12 +329,21 @@ type ReviewedOnly = Extract<AnyReviewRow, { reviewed: true }>;
  *   sft    → chat rows for `ml/train/build_sft.py`
  *   dpo    → preference pairs for `ml/train/build_dpo.py`
  *   golden → golden-v2 cases for `scripts/check-golden-set.ts`
- * Rejected rows are structurally excluded.
+ * Rejected rows are structurally excluded. SFT/DPO rows additionally require
+ * current per-property training consent.
  */
-export async function exportApproved(format: ExportFormat): Promise<string> {
+export async function exportApproved(
+  format: ExportFormat,
+  options: { consents?: ReadonlyArray<TrainingConsentRecord> } = {},
+): Promise<string> {
   const rows = (await readQueue()).filter(isTrainEligible) as ReviewedOnly[];
+  const consents = options.consents ?? (await listTrainingConsents());
   const lines =
-    format === "sft" ? exportSft(rows) : format === "dpo" ? exportDpo(rows) : exportGolden(rows);
+    format === "sft"
+      ? exportSft(rows, consents)
+      : format === "dpo"
+        ? exportDpo(rows, consents)
+        : exportGolden(rows);
   return lines.length ? `${lines.join("\n")}\n` : "";
 }
 

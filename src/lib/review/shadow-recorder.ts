@@ -11,9 +11,10 @@
  *   different: it exists *for* human review, so truncated input/output
  *   previews are stored, operator-accessible only, never committed to git
  *   (`data/` is gitignored);
- * - `metadata.consent` defaults to **false** — client-derived content stays
- *   out of training exports until an explicit per-property consent flag
- *   exists (v3); the DPO builder therefore refuses these rows by default;
+ * - `metadata.consent` reflects the property's explicit `trainingConsent`
+ *   flag and defaults to **false** — client-derived content stays out of
+ *   training exports until a human grants consent in-app; revocation is read
+ *   again at export time, so old rows cannot re-enter a later build;
  * - write failures are swallowed: a review-queue hiccup must never break
  *   generation.
  */
@@ -22,6 +23,8 @@ import { createHash } from "node:crypto";
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
 import { seoStudioDataFile } from "@/lib/platform/data-dir";
+import { isTrainingConsented } from "@/core/training/consent";
+import { listTrainingConsents } from "@/lib/training/consent-store";
 
 export const SHADOW_DISAGREEMENTS_FILE = path.join("ml-review", "shadow-disagreements.jsonl");
 
@@ -76,6 +79,9 @@ export async function recordShadowDisagreement(
       return id; // already captured for this adapter output
     }
 
+    const propertyId = input.propertyId?.trim() || null;
+    const consent = propertyId ? isTrainingConsented(propertyId, await listTrainingConsents()) : false;
+
     const row = {
       id,
       refId: id,
@@ -87,14 +93,15 @@ export async function recordShadowDisagreement(
           : truncate(JSON.stringify(input.input ?? null)),
       candidateOutput: truncate(adapter),
       gateResults: input.gateResults ?? [],
-      sourceLicence: "Own data + consent (pending consent flag)",
+      sourceLicence: consent ? "Own data + consent" : "Own data + consent (pending consent flag)",
       enqueuedAt: new Date().toISOString(),
       reviewed: false as const,
+      // Property provenance is required at export time; the export layer checks
+      // the *current* consent record, so a later revocation still excludes it.
+      propertyId,
       metadata: {
-        // v3 WP8 will thread the real per-property trainingConsent flag; until
-        // then client-derived rows never train (the DPO builder refuses them).
-        consent: false,
-        tenantId: input.propertyId ? `shadow:${input.propertyId}` : "shadow",
+        consent,
+        tenantId: propertyId ? `shadow:${propertyId}` : "shadow",
         standardOutput: truncate(standard),
         requestId: input.requestId ?? null,
       },

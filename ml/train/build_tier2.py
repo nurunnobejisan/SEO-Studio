@@ -49,6 +49,7 @@ from .build_sft import (
     load_golden_hosts,
 )
 from .config import FIRST_PARTY_SOURCES
+from .consent import ConsentError, is_consented, load_consents, property_id_of
 from .dataset import DEFAULT_GOLDEN, _refuses_golden, golden_fingerprints
 from .errors import DatasetError
 
@@ -94,11 +95,14 @@ def build_tier2_slices(
     *,
     golden_path: Path = DEFAULT_GOLDEN,
     strip_pii_enabled: bool = True,
+    consent_path: Optional[Path] = None,
+    consents: Optional[Mapping[str, bool]] = None,
 ) -> tuple[dict[str, list[dict[str, Any]]], dict[str, Any]]:
     """Filter, gate and split Tier 2 rows; returns ``({task: rows}, report)``."""
     from ml.registry import load_registry
 
     registry = load_registry()
+    consent_state = dict(consents) if consents is not None else load_consents(consent_path)
     exact_golden, fragment_golden = golden_fingerprints(golden_path)
     golden_hosts, golden_domain_hashes = load_golden_hosts(golden_path)
 
@@ -154,6 +158,10 @@ def build_tier2_slices(
                 continue
             if not str(raw.get("tenantId") or meta.get("tenantId") or "").strip():
                 _refuse("missing_tenant", source)
+                continue
+            consent_property_id = property_id_of(raw, meta)
+            if not consent_property_id or not is_consented(consent_property_id, consent_state):
+                _refuse("property_consent_missing_or_revoked", source)
                 continue
 
         messages = raw.get("messages")
@@ -218,6 +226,8 @@ def build_tier2_slices(
         if source in FIRST_PARTY_SOURCES:
             record_meta["consent"] = True
             record_meta["tenantId"] = str(raw.get("tenantId") or meta.get("tenantId") or "")
+            if consent_property_id:
+                record_meta["propertyId"] = consent_property_id
 
         kept[task].append({"messages": clean_messages, "meta": record_meta})
         by_job[task][split] += 1
@@ -245,6 +255,7 @@ def build_tier2_slices(
         "bySource": {s: dict(c) for s, c in by_source.items()},
         "bySplit": dict(by_split),
         "piiStripped": pii_stripped,
+        "consentedPropertyCount": sum(1 for granted in consent_state.values() if granted),
         "trainHostCount": len(train_hosts),
         "evalHostCount": len(eval_hosts),
         "hostOverlapCount": 0,
@@ -265,13 +276,21 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument("--report", type=Path, default=DEFAULT_REPORT)
     parser.add_argument("--out-dir", type=Path, default=REPO_ROOT / "data" / "build")
     parser.add_argument("--golden", type=Path, default=DEFAULT_GOLDEN)
+    parser.add_argument(
+        "--consent-file",
+        type=Path,
+        default=None,
+        help="Override the per-property training-consent JSONL path",
+    )
     parser.add_argument("--dry-run", action="store_true", help="Validate without writing files")
     args = parser.parse_args(list(argv) if argv is not None else None)
 
     try:
         items = _load_input_rows(args.inputs or [])
-        kept, report = build_tier2_slices(items, golden_path=args.golden)
-    except DatasetError as exc:
+        kept, report = build_tier2_slices(
+            items, golden_path=args.golden, consent_path=args.consent_file
+        )
+    except (DatasetError, ConsentError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
 

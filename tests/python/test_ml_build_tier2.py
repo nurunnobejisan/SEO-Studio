@@ -113,8 +113,8 @@ def test_unknown_source_is_refused() -> None:
 
 def test_first_party_row_needs_consent_and_tenant() -> None:
     row = _tier2_row({"source": "vault", "consent": True})
-    row["metadata"] = {"tenantId": "tenant-9"}
-    kept, report = build_tier2_slices([(row, None)])
+    row["metadata"] = {"tenantId": "tenant-9", "propertyId": "prop-test"}
+    kept, report = build_tier2_slices([(row, None)], consents={"prop-test": True})
     assert len(kept["rag_synthesis"]) == 1
     assert kept["rag_synthesis"][0]["meta"]["consent"] is True
     assert kept["rag_synthesis"][0]["meta"]["tenantId"] == "tenant-9"

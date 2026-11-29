@@ -50,6 +50,7 @@ from ml.retrieve.classifier import (
 
 from .build_sft import assign_host_split, extract_registrable_host, load_golden_hosts
 from .config import FIRST_PARTY_SOURCES
+from .consent import is_consented, load_consents, property_id_of
 from .dataset import DEFAULT_GOLDEN
 from .errors import DatasetError
 
@@ -105,6 +106,7 @@ def gate_classifier_row(
     row: Mapping[str, Any],
     *,
     golden_hosts: frozenset,
+    consents: Optional[Mapping[str, bool]] = None,
 ) -> tuple[Optional[dict[str, Any]], Optional[str]]:
     """Gate one labelled row; returns ``(clean_row, refusal_reason)``.
 
@@ -126,11 +128,15 @@ def gate_classifier_row(
     except Exception:
         return None, "unknown_source"
 
+    consent_property_id = property_id_of(row)
     if source in FIRST_PARTY_SOURCES:
         if row.get("consent") is not True:
             return None, "missing_consent"
         if not str(row.get("tenantId") or "").strip():
             return None, "missing_tenant"
+        consent_state = dict(consents) if consents is not None else load_consents()
+        if not consent_property_id or not is_consented(consent_property_id, consent_state):
+            return None, "property_consent_missing_or_revoked"
 
     example_input = row.get("input")
     if not isinstance(example_input, Mapping) or not example_input:
@@ -145,6 +151,8 @@ def gate_classifier_row(
         return None, "golden_host"
 
     clean = dict(row)
+    if consent_property_id:
+        clean["propertyId"] = consent_property_id
     clean["input"] = strip_pii(dict(example_input))
     clean["output"] = dict(row.get("output") or {})
     clean["source"] = source
@@ -158,9 +166,12 @@ def build_classifier_split(
     rows: Iterable[tuple[Mapping[str, Any], Optional[str]]],
     *,
     golden_path: Path = DEFAULT_GOLDEN,
+    consent_path: Optional[Path] = None,
+    consents: Optional[Mapping[str, bool]] = None,
 ) -> tuple[dict[str, list[dict[str, Any]]], dict[str, Any]]:
     """Gate + dedupe + host-split labelled rows into train/eval lists."""
     golden_hosts, _golden_domain_hashes = load_golden_hosts(golden_path)
+    consent_state = dict(consents) if consents is not None else load_consents(consent_path)
 
     splits: dict[str, list[dict[str, Any]]] = {"train": [], "eval": []}
     refused_by_reason: Counter = Counter()
@@ -172,7 +183,9 @@ def build_classifier_split(
     eval_hosts: set = set()
 
     for raw, _default_source in rows:
-        clean, reason = gate_classifier_row(raw, golden_hosts=golden_hosts)
+        clean, reason = gate_classifier_row(
+            raw, golden_hosts=golden_hosts, consents=consent_state
+        )
         source = str(raw.get("source") or "").strip() or "unknown"
         bucket = by_source.setdefault(source, Counter())
         if clean is None:
@@ -223,6 +236,7 @@ def build_classifier_split(
             split: dict(counter) for split, counter in by_page_type.items()
         },
         "piiStripped": pii_stripped,
+        "consentedPropertyCount": sum(1 for granted in consent_state.values() if granted),
         "hostOverlapCount": 0,
         "golden": str(golden_path),
     }
@@ -349,6 +363,12 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     build_parser.add_argument("--eval-out", type=Path, default=DEFAULT_EVAL)
     build_parser.add_argument("--report", type=Path, default=DEFAULT_SPLIT_REPORT)
     build_parser.add_argument("--golden", type=Path, default=DEFAULT_GOLDEN)
+    build_parser.add_argument(
+        "--consent-file",
+        type=Path,
+        default=None,
+        help="Override the per-property training-consent JSONL path",
+    )
 
     fit_parser = sub.add_parser("fit", help="train on train split, score on eval split")
     fit_parser.add_argument("--train", type=Path, default=DEFAULT_TRAIN)
@@ -364,7 +384,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             from .build_sft import _load_input_rows
 
             rows = _load_input_rows(args.inputs)
-            splits, report = build_classifier_split(rows, golden_path=args.golden)
+            splits, report = build_classifier_split(
+                rows, golden_path=args.golden, consent_path=args.consent_file
+            )
             _write_jsonl(args.train_out, splits["train"])
             _write_jsonl(args.eval_out, splits["eval"])
             args.report.parent.mkdir(parents=True, exist_ok=True)

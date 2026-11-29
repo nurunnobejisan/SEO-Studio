@@ -94,8 +94,9 @@ def test_first_party_needs_consent_and_tenant() -> None:
     _, reason = gate_classifier_row(_row({"source": "vault"}), golden_hosts=frozenset())
     assert reason == "missing_consent"
     clean, reason = gate_classifier_row(
-        _row({"source": "vault", "consent": True, "tenantId": "tenant-1"}),
+        _row({"source": "vault", "consent": True, "tenantId": "tenant-1", "propertyId": "prop-test"}),
         golden_hosts=frozenset(),
+        consents={"prop-test": True},
     )
     assert reason is None and clean is not None
 

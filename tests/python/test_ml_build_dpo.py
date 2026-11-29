@@ -55,7 +55,7 @@ def _review_row(overrides: dict | None = None) -> dict:
         "decision": "approved",
         "action": "approve",
         "output": {"title": "Hotel Aurora | Official Site"},
-        "metadata": {"consent": True, "tenantId": "tenant-1"},
+        "metadata": {"consent": True, "tenantId": "tenant-1", "propertyId": "prop-test"},
     }
     row.update(overrides or {})
     return row
@@ -69,6 +69,7 @@ def _healing_row(overrides: dict | None = None) -> dict:
         "decision": "approved",
         "consent": True,
         "tenantId": "tenant-1",
+        "propertyId": "prop-test",
         "source": "patches",
     }
     row.update(overrides or {})
@@ -156,7 +157,7 @@ def test_build_dpo_v2_gates_and_host_split(tmp_path: Path) -> None:
 
     records, _ = load_decision_records(producer_files={"healing": healing, "vault": vault}, review_queue_path=queue)
     pairs, _ = pair_decisions(records)
-    rows, report = build_dpo_v2(pairs, golden_path=GOLDEN)
+    rows, report = build_dpo_v2(pairs, golden_path=GOLDEN, consents={"prop-test": True})
 
     origins = {row["metadata"]["origin"] for row in rows}
     assert origins == {"healing", "vault", "review_queue"}
@@ -180,7 +181,7 @@ def test_chosen_equals_rejected_refused(tmp_path: Path) -> None:
     _write_jsonl(queue, rows)
     records, _ = load_decision_records(producer_files={}, review_queue_path=queue)
     pairs, _ = pair_decisions(records)
-    kept, report = build_dpo_v2(pairs, golden_path=GOLDEN)
+    kept, report = build_dpo_v2(pairs, golden_path=GOLDEN, consents={"prop-test": True})
     assert kept == []
     assert report["refusedByReason"]["chosen_equals_rejected"] == 1
 
@@ -198,7 +199,7 @@ def test_pii_stripped_and_report_counts(tmp_path: Path) -> None:
     _write_jsonl(queue, [row])
     records, _ = load_decision_records(producer_files={}, review_queue_path=queue)
     pairs, _ = pair_decisions(records)
-    kept, report = build_dpo_v2(pairs, golden_path=GOLDEN)
+    kept, report = build_dpo_v2(pairs, golden_path=GOLDEN, consents={"prop-test": True})
     assert len(kept) == 1
     assert "+1 503 555 0123" not in kept[0]["prompt"]
     assert "+1 503 555 0123" not in kept[0]["rejected"]

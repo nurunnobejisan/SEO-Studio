@@ -32,6 +32,7 @@ import {
   TRIPLES_FILE,
 } from "../src/lib/review/store";
 import { GET as queueGet, POST as queuePost } from "../src/app/api/review-queue/route";
+import { setTrainingConsent } from "../src/lib/training/consent-store";
 
 let dataDir: string;
 
@@ -271,6 +272,13 @@ describe("review queue store", () => {
       id: "rq_shadow_ok",
       source: "shadow_disagreement",
       task: "metadata_generation",
+      propertyId: "prop-1",
+    });
+    await setTrainingConsent({
+      propertyId: "prop-1",
+      trainingConsent: true,
+      updatedBy: "op-1",
+      now: "2026-11-29T00:00:00.000Z",
     });
     await seedQueueFile([golden, shadow]);
 
@@ -288,9 +296,11 @@ describe("review queue store", () => {
       prompt: string;
       chosen: unknown;
       rejected: unknown;
+      metadata: { propertyId: string; consent: boolean };
     };
     expect(dpoRow.chosen).toEqual({ title: "Hotel Aurora | Official Site" });
     expect(dpoRow.rejected).toEqual(shadow.candidateOutput);
+    expect(dpoRow.metadata).toMatchObject({ propertyId: "prop-1", consent: true });
 
     const goldenOut = JSON.parse((await exportApproved("golden")).trim()) as {
       id: string;
@@ -305,6 +315,41 @@ describe("review queue store", () => {
 
     // SFT export contains only approved teacher triples — none here.
     expect(await exportApproved("sft")).toBe("");
+  });
+
+  it("rechecks per-property consent on every export so revocation removes rows", async () => {
+    const shadow = rowFixture({
+      id: "rq_shadow_consent",
+      source: "shadow_disagreement",
+      propertyId: "prop-revoke",
+    });
+    await seedQueueFile([shadow]);
+    await recordDecision({ id: shadow.id, action: "approve", reviewer: "op-1" });
+
+    // No explicit grant: a human-approved row still stays out of training data.
+    expect(await exportApproved("dpo")).toBe("");
+
+    await setTrainingConsent({
+      propertyId: "prop-revoke",
+      trainingConsent: true,
+      updatedBy: "op-1",
+    });
+    expect(await exportApproved("dpo")).not.toBe("");
+
+    await setTrainingConsent({
+      propertyId: "prop-revoke",
+      trainingConsent: false,
+      updatedBy: "op-1",
+    });
+    expect(await exportApproved("dpo")).toBe("");
+
+    // A later grant wins over the older revocation without re-reviewing.
+    await setTrainingConsent({
+      propertyId: "prop-revoke",
+      trainingConsent: true,
+      updatedBy: "op-1",
+    });
+    expect(await exportApproved("dpo")).not.toBe("");
   });
 
   it("rejects a decision on an unknown row", async () => {
