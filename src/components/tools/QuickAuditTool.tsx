@@ -178,7 +178,11 @@ export function QuickAuditTool() {
             ) : (
               <div className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-4">
-                  <ScoreRing score={report.score} label="On-Page Score" />
+                  <ScoreRing
+                    score={report.score}
+                    label="On-Page Score"
+                    subtitle="Weighted ratio across 12 on-page checks"
+                  />
                   <div className="grid grid-cols-3 gap-3 text-center">
                     <div className="rounded-sm border border-border bg-surface-2/60 px-3 py-2">
                       <p className="nums text-heading text-success-fg">{report.summary.passCount}</p>
