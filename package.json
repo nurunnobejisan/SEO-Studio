@@ -15,6 +15,8 @@
     "test:ts": "node --import tsx --test tests/ts/*.test.ts",
     "export:schemas": "tsx scripts/export-schemas.ts",
     "export:json-schemas": "tsx scripts/export-json-schemas.ts",
+    "widths:generate": "tsx scripts/generate-bengali-widths.ts",
+    "widths:check": "tsx scripts/generate-bengali-widths.ts --check",
     "build:extension": "node scripts/build-extension.js",
     "extension:build": "cd chrome-extension && npm run build",
     "extension:pack": "cd chrome-extension && npm run build && cd dist && rm -f ../../public/seo-studio.zip && zip -r ../../public/seo-studio.zip . -x '*.DS_Store'",
@@ -71,6 +73,7 @@
     "zod": "^3.23.8"
   },
   "devDependencies": {
+    "@napi-rs/canvas": "^1.2.1",
     "@types/chrome": "^0.0.280",
     "@types/js-yaml": "^4.0.9",
     "@types/jsdom": "^30.0.0",
