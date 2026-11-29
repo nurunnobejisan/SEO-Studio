@@ -180,6 +180,29 @@ function parseScriptSrcs(html: string): string[] {
   return srcs;
 }
 
+/**
+ * hreflang alternates declared via <link rel="alternate" hreflang="…">.
+ * Returned as-is (including invalid tags and x-default) so validation can
+ * report on them; null when the page declares none.
+ */
+function parseHreflangAlternates(html: string): { lang: string; href: string }[] | null {
+  const alternates: { lang: string; href: string }[] = [];
+  const pattern = /<link\b[^>]*>/gi;
+  let match: RegExpExecArray | null;
+  while ((match = pattern.exec(html)) !== null) {
+    const tag = match[0];
+    if (!/\brel\s*=\s*["']alternate["']/i.test(tag)) {
+      continue;
+    }
+    const lang = /\bhreflang\s*=\s*["']([^"']+)["']/i.exec(tag)?.[1];
+    const href = /\bhref\s*=\s*["']([^"']+)["']/i.exec(tag)?.[1];
+    if (lang && href) {
+      alternates.push({ lang, href });
+    }
+  }
+  return alternates.length > 0 ? alternates : null;
+}
+
 function detectReservationWidgets(html: string): boolean {
   const lower = html.toLowerCase();
   if (/name\s*=\s*["'](checkin|check-in|checkout|check-out|arrival|departure)["']/.test(lower)) {
@@ -227,6 +250,7 @@ export function buildSnapshotFromHtml(
     ),
     metaRobots: metaContent(html, "name", "robots"),
     language: firstMatch(html, /<html[^>]+lang\s*=\s*["']([^"']+)["']/i),
+    hreflangAlternates: parseHreflangAlternates(html),
     headings: parseHeadings(html),
     images: parseImages(html),
     links: parseLinks(html, hostname),
@@ -275,6 +299,7 @@ export function createSnapshot(partial: Partial<PageSnapshot> & { url: string })
     canonical: partial.canonical ?? null,
     metaRobots: partial.metaRobots ?? null,
     language: partial.language ?? null,
+    hreflangAlternates: partial.hreflangAlternates ?? null,
     headings: partial.headings ?? [],
     images: partial.images ?? [],
     links: partial.links ?? [],

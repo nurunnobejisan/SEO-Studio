@@ -107,6 +107,11 @@ export interface PageSnapshot {
   canonical: string | null;
   metaRobots: string | null;
   language: string | null;
+  /**
+   * hreflang alternates declared on the page (rel="alternate" hreflang="…"),
+   * used for multilingual cluster validation (WS2). Absent when none declared.
+   */
+  hreflangAlternates?: { lang: string; href: string }[] | null;
   headings: HeadingEntry[];
   images: ImageAsset[];
   links: LinkEntry[];
