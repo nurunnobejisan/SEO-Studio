@@ -1069,17 +1069,6 @@
     "status": "Active"
   },
   {
-    "name": "Hotel Elysium",
-    "brand": "Independent",
-    "city": "",
-    "state": "",
-    "url": "",
-    "propertyType": "Independent",
-    "category": "SMB Independent",
-    "projectType": "Ongoing",
-    "status": "Active"
-  },
-  {
     "name": "Hotel Per La (Brand)",
     "brand": "Soft Brand",
     "city": "",
@@ -1227,17 +1216,6 @@
     "propertyType": "Branded",
     "category": "Branded",
     "projectType": "Backlink",
-    "status": "Active"
-  },
-  {
-    "name": "Klondike Cabins",
-    "brand": "Independent",
-    "city": "",
-    "state": "",
-    "url": "",
-    "propertyType": "Independent",
-    "category": "SMB Independent",
-    "projectType": "Ongoing",
     "status": "Active"
   },
   {
@@ -1408,17 +1386,6 @@
     "state": "MT",
     "url": "https://www.marriott.com/en-us/hotels/bznar-ac-hotel-bozeman-downtown/overview/",
     "propertyType": "Branded Lifestyle",
-    "category": "Full Flag Brand",
-    "projectType": "Ongoing",
-    "status": "Active"
-  },
-  {
-    "name": "Embassy Suites by Hilton Minneapolis Downtown",
-    "brand": "Embassy Suites / Hilton",
-    "city": "Minneapolis",
-    "state": "MN",
-    "url": "https://www.hilton.com/en/hotels/mspsees-embassy-suites-minneapolis-downtown/",
-    "propertyType": "Full Service Suites",
     "category": "Full Flag Brand",
     "projectType": "Ongoing",
     "status": "Active"
@@ -1774,23 +1741,6 @@
     "projectType": "Ongoing",
     "status": "Active",
     "managementGroup": "HHM; 30 Points Audit",
-    "platforms": [
-      "ai_mode",
-      "ai_overview",
-      "chatgpt",
-      "gemini"
-    ]
-  },
-  {
-    "name": "The Grand Hotel Golf Resort & Spa (PCH)",
-    "brand": "Marriott",
-    "city": "Point Clear",
-    "state": "AL",
-    "url": "https://www.marriott.com/en-us/hotels/ptlak-grand-hotel-golf-resort-and-spa-autograph-collection/overview/",
-    "propertyType": "Select Service",
-    "category": "Full Flag Brand",
-    "projectType": "Ongoing",
-    "status": "Draft",
     "platforms": [
       "ai_mode",
       "ai_overview",
@@ -3560,24 +3510,6 @@
     ]
   },
   {
-    "name": "AC Hotel Bozeman Downtown",
-    "brand": "Marriott",
-    "city": "Bozeman",
-    "state": "MT",
-    "url": "https://www.marriott.com/en-us/hotels/bznar-ac-hotel-bozeman-downtown/",
-    "propertyType": "Select Service",
-    "category": "Full Flag Brand",
-    "projectType": "Ongoing",
-    "status": "Active",
-    "managementGroup": "Bentley Legacy",
-    "platforms": [
-      "ai_mode",
-      "ai_overview",
-      "chatgpt",
-      "gemini"
-    ]
-  },
-  {
     "name": "Embassy Suites by Hilton Minneapolis Downtown",
     "brand": "Hilton",
     "city": "Minneapolis",
@@ -3632,24 +3564,6 @@
       "perplexity"
     ],
     "notes": "Boutique lifestyle hotel located between historic North End, Quincy Market, and TD Garden, featuring Rose Town restaurant."
-  },
-  {
-    "name": "Renaissance Shoals Resort & Spa",
-    "brand": "Marriott",
-    "city": "Florence",
-    "state": "AL",
-    "url": "https://www.marriott.com/en-us/hotels/mslbr-renaissance-shoals-resort-and-spa/",
-    "propertyType": "Full Service",
-    "category": "Soft Brand.com",
-    "projectType": "Ongoing",
-    "status": "Active",
-    "managementGroup": "PCH Hospitality",
-    "platforms": [
-      "ai_mode",
-      "ai_overview",
-      "chatgpt",
-      "gemini"
-    ]
   },
   {
     "name": "AC Hotel Los Angeles South Bay",

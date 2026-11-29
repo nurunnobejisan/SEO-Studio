@@ -38,15 +38,15 @@ const DATA_PATH = resolve(process.cwd(), "src/data/trained-properties.json");
  * Pairs already flagged for an owner decision. After the owner decides on a
  * pair, remove its entry here AND in tests/trained-properties-hygiene.test.ts,
  * then fix the JSON.
+ *
+ * Empty since 2026-11-29: the owner reviewed all six pairs then on record
+ * (Grand Hotel PCH, Renaissance Shoals, AC Hotel Bozeman, Embassy Suites
+ * Minneapolis mspsees/mspsses, Hotel Elysium, Klondike Cabins) and each pair
+ * was resolved by deleting the duplicate record in
+ * src/data/trained-properties.json. Any same-name pair appearing again is NEW
+ * and fails the hygiene test.
  */
-export const KNOWN_REVIEW_PAIRS: readonly string[] = [
-  "The Grand Hotel Golf Resort & Spa (PCH)",
-  "Renaissance Shoals Resort & Spa",
-  "AC Hotel Bozeman Downtown",
-  "Embassy Suites by Hilton Minneapolis Downtown",
-  "Hotel Elysium",
-  "Klondike Cabins",
-];
+export const KNOWN_REVIEW_PAIRS: readonly string[] = [];
 
 function loadProperties(): TrainedProperty[] {
   return JSON.parse(readFileSync(DATA_PATH, "utf8")) as TrainedProperty[];
