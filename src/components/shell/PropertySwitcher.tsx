@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { Building2, Check, ChevronsUpDown, Globe, Plus } from "lucide-react";
 import {
   Button,
@@ -22,6 +23,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/index";
+import { useOperatorSignedIn } from "@/lib/client/use-operator-signed-in";
 import { cn } from "@/lib/utils";
 import { useWorkspace, type ActiveProperty } from "./WorkspaceContext";
 
@@ -37,6 +39,7 @@ export function PropertySwitcher({
   inverted?: boolean;
 }) {
   const { activeProperty, recentProperties, selectProperty, autofillPropertyByUrl } = useWorkspace();
+  const signedIn = useOperatorSignedIn();
   const [open, setOpen] = React.useState(false);
   const [query, setQuery] = React.useState("");
   const [results, setResults] = React.useState<ActiveProperty[]>([]);
@@ -48,29 +51,32 @@ export function PropertySwitcher({
   const [addError, setAddError] = React.useState<string | null>(null);
 
   React.useEffect(() => {
-    if (!open) return;
+    if (!open || !signedIn || query.trim().length < 2) {
+      setResults([]);
+      return;
+    }
     let cancelled = false;
+    setLoading(true);
     const timer = setTimeout(async () => {
-      setLoading(true);
       try {
         const res = await fetch(`/api/properties/search?q=${encodeURIComponent(query.trim())}&limit=20`);
         if (!res.ok) return;
         const json = (await res.json()) as { matches?: ActiveProperty[] };
         if (!cancelled && json.matches) {
-          setResults(json.matches);
+          setResults(json.matches.slice(0, 20));
         }
       } catch {
         // ignore network issues
       } finally {
         if (!cancelled) setLoading(false);
       }
-    }, 120);
+    }, 200);
 
     return () => {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [open, query]);
+  }, [open, query, signedIn]);
 
   async function handleAddByUrl(e: React.FormEvent) {
     e.preventDefault();
@@ -123,20 +129,29 @@ export function PropertySwitcher({
         </PopoverTrigger>
         <PopoverContent align="start" className="w-80 p-0">
           <Command shouldFilter={false}>
-            <CommandInput
-              placeholder="Search name, brand, or city..."
-              value={query}
-              onValueChange={setQuery}
-            />
+            {signedIn && (
+              <CommandInput
+                placeholder="Search name, brand, or city..."
+                value={query}
+                onValueChange={setQuery}
+              />
+            )}
             <CommandList id={listboxId}>
-              {loading && (
+              {!signedIn && (
+                <div className="px-3 py-2 text-caption text-text-muted" data-testid="roster-sign-in-hint">
+                  <Link href="/platform" className="font-semibold text-link hover:underline">
+                    Sign in to search trained properties
+                  </Link>
+                </div>
+              )}
+              {signedIn && loading && (
                 <div className="px-3 py-2 text-caption text-text-muted">Searching properties...</div>
               )}
-              {!loading && results.length === 0 && (
+              {signedIn && !loading && query.trim().length >= 2 && results.length === 0 && (
                 <CommandEmpty>No matching properties found.</CommandEmpty>
               )}
 
-              {recentProperties.length > 0 && !query.trim() && (
+              {signedIn && recentProperties.length > 0 && !query.trim() && (
                 <>
                   <CommandGroup heading="Recent">
                     {recentProperties.map((prop) => {
@@ -165,31 +180,34 @@ export function PropertySwitcher({
                 </>
               )}
 
-              <CommandGroup heading={query.trim() ? "Matches" : "Trained Properties"}>
-                {results.map((prop) => {
-                  const active = prop.name === activeProperty.name && prop.url === activeProperty.url;
-                  return (
-                    <CommandItem
-                      key={`${prop.name}-${prop.url}`}
-                      value={`${prop.name}-${prop.city}`}
-                      onSelect={() => {
-                        selectProperty(prop);
-                        setOpen(false);
-                      }}
-                    >
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-body font-medium text-text">{prop.name}</p>
-                        <p className="truncate text-caption text-text-muted">
-                          {[prop.brand, prop.city, prop.state].filter(Boolean).join(" · ")}
-                        </p>
-                      </div>
-                      {active && <Check className="h-4 w-4 shrink-0 text-brand" aria-hidden="true" />}
-                    </CommandItem>
-                  );
-                })}
-              </CommandGroup>
-
-              <CommandSeparator />
+              {signedIn && results.length > 0 && (
+                <>
+                  <CommandGroup heading="Matches">
+                    {results.map((prop) => {
+                      const active = prop.name === activeProperty.name && prop.url === activeProperty.url;
+                      return (
+                        <CommandItem
+                          key={`${prop.name}-${prop.url}`}
+                          value={`${prop.name}-${prop.city}`}
+                          onSelect={() => {
+                            selectProperty(prop);
+                            setOpen(false);
+                          }}
+                        >
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-body font-medium text-text">{prop.name}</p>
+                            <p className="truncate text-caption text-text-muted">
+                              {[prop.brand, prop.city, prop.state].filter(Boolean).join(" · ")}
+                            </p>
+                          </div>
+                          {active && <Check className="h-4 w-4 shrink-0 text-brand" aria-hidden="true" />}
+                        </CommandItem>
+                      );
+                    })}
+                  </CommandGroup>
+                  <CommandSeparator />
+                </>
+              )}
               <CommandGroup>
                 <CommandItem
                   value="add-property-by-url"

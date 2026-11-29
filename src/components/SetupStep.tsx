@@ -1,8 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useState } from "react";
+import Link from "next/link";
 import { HILTON_BRANDS, isHalfAndHalfEligible } from "@/config/hilton-rules";
-import portfolioProperties from "@/data/trained-properties.json";
+import { useOperatorSignedIn } from "@/lib/client/use-operator-signed-in";
 import { DEFAULT_RULES } from "@/config/rules";
 import { BUCKETS } from "@/lib/engine/bucket";
 import type { Property, SitemapPage, TemplateId } from "@/lib/types";
@@ -25,8 +26,6 @@ interface PortfolioEntry {
   backlinkSlidesUrl?: string;
 }
 
-const PORTFOLIO = portfolioProperties as PortfolioEntry[];
-
 export function PropertySetup({
   property,
   onChange,
@@ -42,24 +41,42 @@ export function PropertySetup({
   onCrawlUrl?: () => void;
   crawling?: boolean;
 }) {
+  const signedIn = useOperatorSignedIn();
   const [portfolioFilter, setPortfolioFilter] = useState("");
-  const filteredPortfolio = useMemo(() => {
-    const q = portfolioFilter.trim().toLowerCase();
-    if (!q) return PORTFOLIO;
-    return PORTFOLIO.filter(
-      (p) =>
-        p.name.toLowerCase().includes(q) ||
-        p.url.toLowerCase().includes(q) ||
-        (p.category ?? "").toLowerCase().includes(q) ||
-        (p.brand ?? "").toLowerCase().includes(q) ||
-        (p.city ?? "").toLowerCase().includes(q),
-    );
-  }, [portfolioFilter]);
+  const [portfolioResults, setPortfolioResults] = useState<PortfolioEntry[]>([]);
+  const [portfolioLoading, setPortfolioLoading] = useState(false);
+
+  // The roster never ships in the bundle. Signed-in operators fetch at most 20
+  // matches from the protected route, only after a 2-character debounced query.
+  useEffect(() => {
+    if (!signedIn || portfolioFilter.trim().length < 2) {
+      setPortfolioResults([]);
+      return;
+    }
+    let cancelled = false;
+    setPortfolioLoading(true);
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(`/api/properties/search?q=${encodeURIComponent(portfolioFilter.trim())}&limit=20`);
+        if (!res.ok) return;
+        const json = (await res.json()) as { matches?: PortfolioEntry[] };
+        if (!cancelled) setPortfolioResults((json.matches ?? []).slice(0, 20));
+      } catch {
+        if (!cancelled) setPortfolioResults([]);
+      } finally {
+        if (!cancelled) setPortfolioLoading(false);
+      }
+    }, 200);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [signedIn, portfolioFilter]);
 
   const set = <K extends keyof Property>(k: K, v: Property[K]) => onChange({ ...property, [k]: v });
 
   function selectPortfolioProperty(name: string) {
-    const picked = PORTFOLIO.find((p) => p.name === name);
+    const picked = portfolioResults.find((p) => p.name === name);
     if (!picked) return;
     const metaNotes = [
       picked.propertyType || picked.category ? `Type: ${picked.propertyType || picked.category}` : "",
@@ -79,52 +96,67 @@ export function PropertySetup({
   }
 
   return (
-    <Card title="1. Property Setup" subtitle="Quick-pick from your 132 trained client properties or enter details manually.">
-      <div className="mb-5 rounded-2xl border border-slate-200 bg-slate-50/80 p-4">
-        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-          <label className="text-caption font-bold uppercase tracking-wider text-slate-600">
-            Portfolio Quick-Pick ({filteredPortfolio.length} of {PORTFOLIO.length} properties)
-          </label>
-          <input
-            type="search"
-            value={portfolioFilter}
-            onChange={(e) => setPortfolioFilter(e.target.value)}
-            placeholder="Filter by name, city, brand, soft vanity…"
-            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-caption sm:w-64"
-          />
-        </div>
-        <select
-          className="input bg-white"
-          value={PORTFOLIO.some((p) => p.name === property.name) ? property.name : ""}
-          onChange={(e) => selectPortfolioProperty(e.target.value)}
-        >
-          <option value="">Select a property from portfolio ({PORTFOLIO.length})…</option>
-          {filteredPortfolio.map((p) => (
-            <option key={`${p.name}-${p.url}`} value={p.name}>
-              {p.name}
-              {p.category || p.propertyType ? ` [${p.category || p.propertyType}]` : ""}
-              {p.city && p.state ? ` — ${p.city}, ${p.state}` : ""}
-            </option>
-          ))}
-        </select>
-        {(() => {
-          const activeEntry = PORTFOLIO.find((p) => p.name === property.name);
-          if (!activeEntry?.slidesUrl && !activeEntry?.backlinkSlidesUrl) return null;
-          return (
-            <div className="mt-2 flex flex-wrap gap-4 text-caption text-slate-600">
-              {activeEntry.slidesUrl && (
-                <a href={activeEntry.slidesUrl} target="_blank" rel="noreferrer" className="font-semibold text-indigo-600 hover:underline">
-                  Duplicate Content Audit Slides ↗
-                </a>
-              )}
-              {activeEntry.backlinkSlidesUrl && (
-                <a href={activeEntry.backlinkSlidesUrl} target="_blank" rel="noreferrer" className="font-semibold text-indigo-600 hover:underline">
-                  Backlinking Strategy Slides ↗
-                </a>
-              )}
+    <Card title="1. Property Setup" subtitle="Add a property by URL, or sign in to search trained properties.">
+      <div className="mb-5 rounded-2xl border border-slate-200 bg-slate-50/80 p-4" data-testid="property-source">
+        {!signedIn ? (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-body font-semibold text-slate-700">Add property by URL</span>
+            <Link href="/platform" className="text-caption font-semibold text-indigo-600 hover:underline">
+              Sign in to search trained properties
+            </Link>
+          </div>
+        ) : (
+          <>
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <label className="text-caption font-bold uppercase tracking-wider text-slate-600">
+                {portfolioFilter.trim().length < 2
+                  ? "Trained property search (type at least 2 characters)"
+                  : portfolioLoading
+                    ? "Searching trained properties…"
+                    : `${portfolioResults.length} matching trained properties (max 20)`}
+              </label>
+              <input
+                type="search"
+                value={portfolioFilter}
+                onChange={(e) => setPortfolioFilter(e.target.value)}
+                placeholder="Name, city, brand, or vanity site…"
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-caption sm:w-64"
+              />
             </div>
-          );
-        })()}
+            <select
+              className="input bg-white"
+              value={portfolioResults.some((p) => p.name === property.name) ? property.name : ""}
+              onChange={(e) => selectPortfolioProperty(e.target.value)}
+            >
+              <option value="">Select a trained property…</option>
+              {portfolioResults.map((p) => (
+                <option key={`${p.name}-${p.url}`} value={p.name}>
+                  {p.name}
+                  {p.category || p.propertyType ? ` [${p.category || p.propertyType}]` : ""}
+                  {p.city && p.state ? ` — ${p.city}, ${p.state}` : ""}
+                </option>
+              ))}
+            </select>
+            {(() => {
+              const activeEntry = portfolioResults.find((p) => p.name === property.name);
+              if (!activeEntry?.slidesUrl && !activeEntry?.backlinkSlidesUrl) return null;
+              return (
+                <div className="mt-2 flex flex-wrap gap-4 text-caption text-slate-600">
+                  {activeEntry.slidesUrl && (
+                    <a href={activeEntry.slidesUrl} target="_blank" rel="noreferrer" className="font-semibold text-indigo-600 hover:underline">
+                      Duplicate Content Audit Slides ↗
+                    </a>
+                  )}
+                  {activeEntry.backlinkSlidesUrl && (
+                    <a href={activeEntry.backlinkSlidesUrl} target="_blank" rel="noreferrer" className="font-semibold text-indigo-600 hover:underline">
+                      Backlinking Strategy Slides ↗
+                    </a>
+                  )}
+                </div>
+              );
+            })()}
+          </>
+        )}
       </div>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-6">
         <div className="md:col-span-3">

@@ -47,7 +47,10 @@ add them to Vercel (Production + Preview) as `PLATFORM_OPERATOR_TOKEN` and
 `PLATFORM_SESSION_SECRET`. Redeploy, open `/platform`, paste the operator token
 into the sign-in field, and the console will mint a signed `cw_session` cookie.
 Without these values the console stays signed out and its protected panels are
-hidden — it will not claim that the health endpoint is unreachable.
+hidden — it will not claim that the health endpoint is unreachable. The trained
+client roster is also hidden: `GET /api/properties/search` requires the same
+operator token or signed `cw_session` cookie, and signed-out users only see
+"Add property by URL" plus a sign-in link to `/platform`.
 
 `GET /api/platform/health` is public and read-only; it returns
 `{ ok, version, storage, uptimeMs }` with no secrets. On Vercel the platform's

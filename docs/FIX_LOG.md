@@ -63,6 +63,26 @@ this task):
 - Tests: `tests/platform-health.test.ts` (200 without a session, no secrets,
   ephemeral storage mapping, signed-out message, warning badge).
 
+## #11 — Client roster is never public
+
+- `SetupStep.tsx` no longer imports `trained-properties.json`; its trained
+  quick-pick is a 200 ms debounced `/api/properties/search?q=&limit=20` request
+  that only runs for signed-in operators with >= 2 characters. Signed out it
+  shows "Add property by URL" and a `/platform` sign-in link.
+- `GET /api/properties/search` calls `requireOperator()` itself (defence in
+  depth; middleware already gates `/api/properties`) and refuses queries under
+  two characters. `requireOperator` accepts bearer token or signed session
+  cookie (groundwork from `e68d859`).
+- `PropertySwitcher` and `AppCommandPalette` use the new
+  `useOperatorSignedIn()` hook: signed out they show no names/recent properties,
+  only add-by-URL and the sign-in link.
+- `scripts/check-no-roster-in-bundle.mjs` scans `.next/static/**/*.js` for the
+  first 20 roster names as exact quoted literals and is chained after `next build`.
+- Tests: `tests/property-roster-security.test.ts` (401 unauthenticated, bearer
+  and signed-session results, 20-result cap, 2-character minimum, no JSON import
+  in client code, bundle guard success/failure fixture). Full build passes with
+  the guard.
+
 ## #10 — Content Studio never opens blank
 
 - Added `hasMatrixFor()` / `matrixRowsFor()` to `src/lib/keyword-deliverable.ts`;
