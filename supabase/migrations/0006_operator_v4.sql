@@ -21,26 +21,30 @@ as $$
 $$;
 
 -- ─── Principal → tenant membership ───────────────────────────────────────────
+-- ADR-v4-00 §2.2 decision: the verified session's `Principal.organizationId`
+-- (an opaque org key such as `org_demo`, or a client UUID) maps to a tenant via
+-- this table. `client_id` is public.clients.id and is the value carried in the
+-- JWT `tenant_id` claim and on every operator row.
 
-create table if not exists public.operator_principals (
+create table if not exists public.client_members (
   id uuid primary key default gen_random_uuid(),
-  tenant_id uuid not null references public.clients(id) on delete cascade,
-  principal_id text not null,
-  role text not null default 'viewer' check (role in ('viewer', 'specialist', 'admin')),
+  client_id uuid not null references public.clients(id) on delete cascade,
+  organization_id text not null,
+  role text not null default 'operator' check (role in ('owner', 'operator', 'viewer')),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  unique (tenant_id, principal_id)
+  unique (organization_id, client_id)
 );
 
-create index if not exists operator_principals_tenant_idx
-  on public.operator_principals(tenant_id, created_at desc);
+create index if not exists client_members_tenant_idx
+  on public.client_members(client_id, created_at desc);
 
-alter table public.operator_principals enable row level security;
+alter table public.client_members enable row level security;
 
-create policy operator_principals_scope on public.operator_principals
+create policy client_members_scope on public.client_members
   for all to authenticated
-  using (tenant_id = public.operator_claim_tenant())
-  with check (tenant_id = public.operator_claim_tenant());
+  using (client_id = public.operator_claim_tenant())
+  with check (client_id = public.operator_claim_tenant());
 
 -- ─── Tenant/property consistency guard ───────────────────────────────────────
 
@@ -472,7 +476,7 @@ create trigger operator_events_scope_guard
 -- ─── Grants ───────────────────────────────────────────────────────────────────
 
 grant select, insert, update, delete on
-  public.operator_principals,
+  public.client_members,
   public.operator_schedules,
   public.operator_runs,
   public.healing_issues,

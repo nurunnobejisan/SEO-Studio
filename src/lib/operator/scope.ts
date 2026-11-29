@@ -70,10 +70,10 @@ export async function verifyTenantScope(
     throw new Error("membership verification requires an authenticated principal");
   }
   const { data: membership, error: membershipError } = await db
-    .from("operator_principals")
-    .select("principal_id")
-    .eq("tenant_id", scope.tenantId)
-    .eq("principal_id", principal.id)
+    .from("client_members")
+    .select("organization_id")
+    .eq("client_id", scope.tenantId)
+    .eq("organization_id", principal.organizationId ?? principal.id)
     .maybeSingle();
   if (membershipError) {
     throw new Error(`operator membership verification failed: ${membershipError.message}`);

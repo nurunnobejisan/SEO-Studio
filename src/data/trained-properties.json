@@ -1369,24 +1369,6 @@
     ]
   },
   {
-    "name": "Embassy Suites by Hilton Minneapolis Downtown",
-    "brand": "Hilton",
-    "city": "Minneapolis",
-    "state": "MN",
-    "url": "https://www.hilton.com/en/hotels/mspsses-embassy-suites-minneapolis-downtown/",
-    "propertyType": "Select Service",
-    "category": "Full Flag Brand",
-    "projectType": "Ongoing",
-    "status": "Active",
-    "managementGroup": "HRI Hospitality",
-    "platforms": [
-      "ai_mode",
-      "ai_overview",
-      "chatgpt",
-      "gemini"
-    ]
-  },
-  {
     "name": "Hilton Garden Inn Davis Downtown",
     "brand": "Hilton Garden Inn",
     "city": "Davis",

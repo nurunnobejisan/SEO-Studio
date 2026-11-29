@@ -172,12 +172,14 @@ implementations remain available in `tests/helpers/operator-store.ts` for tests.
 1. Apply `supabase/migrations/0006_operator_v4.sql`.
 2. Set `SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `PLATFORM_SESSION_SECRET`
    and `CMS_VAULT_KEY`. The operator JWT must carry a `tenant_id` claim.
-3. Give the signed-in principal a row in `operator_principals` for its tenant.
+3. Map the signed-in principal's `organizationId` to a tenant with a row in
+   `client_members` (`organization_id` → `client_id`); mint a JWT carrying the
+   matching `tenant_id` claim.
 4. Leave autopilot off; opt in per property only for low-risk mutations.
 
-**Open decision (ADR-v4-00 §2.2):** the tenant mapping above is the recommended
-default (verified `organizationId` → `clients.id`); operator sign-off is still
-required before production rollout.
+**ADR-v4-00 §2.2 decision:** `tenant_id = public.clients.id`, mapped from the
+verified `Principal.organizationId` through `client_members`. The JWT must carry
+that `tenant_id` claim so RLS can enforce it.
 
 ### PR 1b — signed tick, lease and resumable stages
 
