@@ -1,6 +1,6 @@
 # ADR: Trust, Flagship Flow, Outcomes & Hotel Vertical Depth (W0–W3)
 
-- **Status:** Proposed — **Awaiting Owner Review** (no W0–W3 application code written yet)
+- **Status:** Decisions #2–#6 Approved; **Blocked on Base Branch Merge (#92 vs #93)** before `w0-trust` rebase & coding
 - **Date:** 2026-11-29
 - **Author:** Antigravity
 - **Target Branch Sequence:** `w0-trust` -> `w1-flagship` -> `w2-outcomes` -> `w3-hotel-depth` (1 PR per workstream, sequential after green CI)
@@ -367,17 +367,21 @@ Checked against Google Search Central structured data docs (`developers.google.c
 
 ---
 
-## 6. Open Decisions & Owner Sign-Off Required Before Coding
+## 6. Approved Architecture Decisions & Base-Branch Resolution
 
-Before starting implementation on `w0-trust`, please review and confirm these decisions:
+Decisions #2–#6 below are **approved and locked** as of `2026-11-29`:
 
-1. **Base branch (`fix/repo-health` vs PR #93):** `fix/repo-health` is absent on GitHub; PR #93 (`fix/ai-status-and-free-tools`) holds the AI status fixes, `activeRulesCount`, `listTrainingRules` await, `/api/version`, and cleaned `trained-properties.json` (`311 -> 294`). Should PR #93 (and PR #92) be merged into `main` first so `w0-trust` rebases cleanly onto it?
-2. **Client-list privacy scope (W0.3):** Beyond `src/data/trained-properties.json`, should W0.3 also purge/migrate `src/config/properties.json` (162 real client rows with `seoAssignee` and Google Slides URLs) and `src/data/trained-keyword-matrices.ts` (`TRAINED_KEYWORD_DELIVERABLES` real clients), and include all three paths in the non-executed `git filter-repo` owner commands?
-3. **Tenant ID & Auth Architecture:** Existing `src/lib/platform/auth.ts` uses single-operator HMAC `cw_session` tokens (`src/lib/platform/session.ts`) where `organizationId` is optional, while `public.clients` exists in `supabase/migrations/0005_enterprise_clients.sql` without Supabase Auth JWTs. Should `tenant_id` align to `principal.organizationId` (defaulting to `'default'` only in explicit single-operator/dev mode) and how do you plan to authenticate multi-tenant users (Supabase Auth JWTs vs signed `cw_session` with `org` claim)?
-4. **Deploy Check Targets (W0.2):** Please confirm `PRODUCTION_URL` repo variable will be set to `https://seo-studio-one.vercel.app` and confirm whether Vercel Git is already connected to `nurunnobejisan/seo-studio` (`main` branch).
-5. **Default Pricing & Benchmark Constants (W1 & W3.2):**
-   - In W1 (`src/config/fix-effort.ts`), when a tenant has not saved a rate yet, should `price` default to `null` (`"Set hourly rate in Settings"`, strict grounding) or use an explicit editable agency default (e.g. `$150/hr`) clearly labelled `"estimated (default rate)"`?
-   - In W3.2, confirm the default CTR benchmark threshold for `position <= 1.5` (e.g., configurable `< 0.35` brand-term CTR threshold with source disclaimer `"configurable heuristic threshold"`).
-6. **External Paid / Restricted APIs (W3):**
-   - Do you have an approved Google Business Profile API OAuth client, or should W3.1 launch with **Manual CSV/Paste Import** live (`"live"`) and GBP OAuth wired behind the adapter interface (`"coming_soon"` / `"beta"`)?
-   - Which `SerpProvider` adapter should be implemented first alongside `manual_csv` (`dataforseo`, `serpapi`, or both behind disabled-by-default flags)?
+1. **Base branch (`w0-trust` rebase blocker verified on `2026-11-29`):**
+   - `origin/fix/repo-health` does not exist. The instruction was to merge PR #92 (`v4/0-roadmap-adr`) and PR #93 (`fix/ai-status-and-free-tools`) into `main` first, then rebase `w0-trust`.
+   - **Blocker found:** `origin/v4/0-roadmap-adr` (PR #92 @ `2943190`) is currently **failing CI** (`Node · TypeScript · Next.js`: `tests/trained-properties-hygiene.test.ts` failed after `auto: update 2026-11-29 06:54`, while the fix commit `222cba4` landed on `origin/v4/1-operator-loop`), **and** PR #92's `e4181ca` conflicts with PR #93 across **6 shared files** (`src/app/api/ai-training/route.ts`, `src/components/shell/AppShell.tsx`, `src/components/shell/WorkspaceContext.tsx`, `src/components/shell/ai-status.ts`, `src/core/training.ts`, `tests/ai-status.test.ts`).
+   - Meanwhile **PR #93 (`58232bc`) is 9/9 green** (`mergeStateStatus: CLEAN`).
+   - **Recommended order:** Merge PR #93 (`fix/ai-status-and-free-tools`) first (or cherry-pick only PR #92's v4 ADR/ML commits `3f0ec60` + `5807028` cleanly onto `main`), then rebase `w0-trust` onto `main` before coding W0.
+2. **W0.3 Privacy Scope:** Include `src/config/properties.json` (162 entries) and `src/data/trained-keyword-matrices.ts` (`TRAINED_KEYWORD_DELIVERABLES`) alongside `src/data/trained-properties.json` (311 entries on `main`) in both working-tree removal/demo replacement and the prepared maintainer `git filter-repo` commands (never run destructively without explicit maintainer execution).
+3. **Tenant Identity & Auth:** Align `tenant_id` to `principal.organizationId` in `src/lib/platform/auth.ts` as single source of truth; explicitly validate Supabase Auth JWTs on incoming requests, resolve active organization membership, reject mismatched `tenant_id`, and preserve cryptographic signature, expiration, and explicit `organizationId` enforcement for `cw_session` tokens.
+4. **W0.2 Deploy Check Target:** Configure `.github/workflows/deploy-check.yml` against `vars.PRODUCTION_URL` (`https://seo-studio-one.vercel.app` only after the owner confirms Vercel Git is linked to `nurunnobejisan/seo-studio` `main` branch and serves production there).
+5. **Pricing & CTR Defaults (W1 / W3.2):**
+   - **W1 unconfigured tenants:** `price` returns `null` with UI prompt `"Set hourly rate in Settings"` (provenance `"unavailable"`, zero hardcoded `$150/hr` fallback).
+   - **W3.2 brand-query CTR benchmark:** Default to `position <= 1.5` and `CTR < 0.35` (`35%`), configurable per tenant/property.
+6. **W3 API Access:**
+   - **W3.1 GBP:** Launch with manual CSV/paste `"live"` and gate Google Business Profile OAuth behind `"beta"` / `"coming_soon"`.
+   - **W3.1 / W3.2 `SerpProvider`:** Default `SERP_PROVIDER=none` (no-op/unavailable), implementing a shared `SerpProvider` interface with `manual_csv` + `DataForSEO` first (or `SerpApi` drop-in via the same interface).
