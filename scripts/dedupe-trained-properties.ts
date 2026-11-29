@@ -1,6 +1,9 @@
 #!/usr/bin/env tsx
 /**
- * Hygiene & deduplication script for src/data/trained-properties.json.
+ * Hygiene & deduplication script for property datasets (defaults to demo-properties.json).
+ *
+ * Also guards against private client datasets (`src/data/trained-properties.json`,
+ * `src/config/properties.json`) being re-introduced into the working tree.
  *
  * Rules:
  *   1. Remove entries where `name === "Template"` or (`url === ""` and `city === ""` and `category === ""`).
@@ -191,7 +194,24 @@ export function dedupeTrainedProperties(records: TrainedPropertyRecord[]): Dedup
   };
 }
 
-const DEFAULT_DATA_PATH = path.resolve(process.cwd(), "src/data/trained-properties.json");
+const DEFAULT_DATA_PATH = path.resolve(process.cwd(), "src/data/demo-properties.json");
+const FORBIDDEN_PRIVATE_FILES = [
+  "src/data/trained-properties.json",
+  "src/config/properties.json",
+];
+
+async function findExistingForbiddenFiles(): Promise<string[]> {
+  const present: string[] = [];
+  for (const rel of FORBIDDEN_PRIVATE_FILES) {
+    try {
+      await fs.access(path.resolve(process.cwd(), rel));
+      present.push(rel);
+    } catch {
+      // Expected: private client files must stay outside version control.
+    }
+  }
+  return present;
+}
 
 async function main(): Promise<void> {
   const args = process.argv.slice(2);
@@ -203,7 +223,7 @@ async function main(): Promise<void> {
   const result = dedupeTrainedProperties(parsed);
 
   console.log(
-    `trained-properties: ${result.beforeCount} before -> ${result.afterCount} after ` +
+    `${path.basename(targetPath)}: ${result.beforeCount} before -> ${result.afterCount} after ` +
       `(removed ${result.removedPlaceholders.length} placeholder/empty, ` +
       `merged ${result.exactDuplicatesRemoved} exact duplicate(s))`
   );
@@ -221,16 +241,24 @@ async function main(): Promise<void> {
     console.log(`review: "${group.entries[0]?.name ?? group.normalizedName}" (${group.entries.length}) -> ${variants}`);
   }
 
+  const forbidden = checkOnly ? await findExistingForbiddenFiles() : [];
+  if (forbidden.length > 0) {
+    console.error(
+      `❌ private property dataset privacy check failed: forbidden file(s) exist in repo: ${forbidden.join(", ")}`
+    );
+    process.exit(1);
+  }
+
   const isDirty = result.removedPlaceholders.length > 0 || result.exactDuplicatesRemoved > 0;
 
   if (checkOnly) {
     if (isDirty) {
       console.error(
-        `❌ trained-properties check failed: ${result.removedPlaceholders.length} placeholder/empty and ${result.exactDuplicatesRemoved} exact duplicate(s) found.`
+        `❌ ${path.basename(targetPath)} check failed: ${result.removedPlaceholders.length} placeholder/empty and ${result.exactDuplicatesRemoved} exact duplicate(s) found.`
       );
       process.exit(1);
     }
-    console.log("✅ trained-properties check passed (no placeholders, no exact duplicates).");
+    console.log(`✅ ${path.basename(targetPath)} check passed (no placeholders, no exact duplicates, no private client JSONs).`);
     return;
   }
 

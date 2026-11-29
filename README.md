@@ -46,7 +46,7 @@ The core rule is simple: **measure, label, or leave blank.** Rankings, search vo
 
 ### Audit and diagnose
 
-- Crawl a property, parse the rendered page, and produce an 11-dimension audit: technical health, crawlability, on-page SEO, headings, images, Search Console, keywords, schema, GEO readiness, algorithm impact, and a prioritized action plan.
+- Crawl a property, parse the rendered page, and produce an 11-dimension audit report: technical health, crawlability, on-page SEO, headings, images, Search Console (unavailable unless connected), keywords (manual upload or connected provider), schema, GEO readiness, algorithm impact, and a prioritized action plan.
 - Parse real JSON-LD, canonical tags, heading hierarchy, metadata, and body content from the live page.
 - Track provenance per report section: **measured**, **estimated**, or **unavailable**.
 
@@ -258,3 +258,4 @@ Do not report vulnerabilities in public issues. See [`docs/SECURITY.md`](docs/SE
 ## License
 
 [MIT](LICENSE) © Nurunnobe Jisan.
+# Redeploy trigger Sun Nov 29 07:43:12 +06 2026

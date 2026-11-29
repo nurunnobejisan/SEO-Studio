@@ -1,0 +1,76 @@
+name: Deploy Check
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      expected_sha:
+        description: Expected git commit SHA on /api/version (defaults to github.sha)
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  verify-production-commit:
+    name: Verify live /api/version commit
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Validate PRODUCTION_URL repository variable
+        id: config
+        env:
+          PRODUCTION_URL: ${{ vars.PRODUCTION_URL }}
+          EXPECTED_SHA: ${{ inputs.expected_sha || github.sha }}
+        run: |
+          if [ -z "$PRODUCTION_URL" ]; then
+            echo "::error::Repository variable PRODUCTION_URL is not set. Confirm Vercel Git linkage for main first, then set vars.PRODUCTION_URL (e.g. https://seo-studio-one.vercel.app)."
+            exit 1
+          fi
+          base_url="${PRODUCTION_URL%/}"
+          echo "base_url=${base_url}" >> "$GITHUB_OUTPUT"
+          echo "expected_sha=${EXPECTED_SHA}" >> "$GITHUB_OUTPUT"
+
+      - name: Poll /api/version until live commit matches HEAD
+        env:
+          VERSION_URL: ${{ steps.config.outputs.base_url }}/api/version
+          EXPECTED_SHA: ${{ steps.config.outputs.expected_sha }}
+        run: |
+          set -euo pipefail
+          deadline=$(( $(date +%s) + 600 ))
+          last_commit="none"
+          last_status="000"
+
+          while [ "$(date +%s)" -lt "$deadline" ]; do
+            response=$(curl -sS --max-time 15 -w "\n%{http_code}" "${VERSION_URL}" || printf '\n000')
+            last_status=$(echo "$response" | tail -n1)
+            body=$(echo "$response" | sed '$d')
+
+            if [ "$last_status" = "200" ]; then
+              live_commit=$(node -e '
+                const raw = process.argv[1] || "";
+                try {
+                  const data = JSON.parse(raw);
+                  process.stdout.write(typeof data.commit === "string" ? data.commit : "");
+                } catch {
+                  process.stdout.write("");
+                }
+              ' "$body")
+              last_commit="${live_commit:-empty}"
+              echo "Polled ${VERSION_URL} -> status=${last_status}, commit=${last_commit}, expected=${EXPECTED_SHA}"
+              if [ "$live_commit" = "$EXPECTED_SHA" ]; then
+                echo "Live production commit verified: ${live_commit}"
+                exit 0
+              fi
+            else
+              echo "Polled ${VERSION_URL} -> status=${last_status} (waiting for 200 & ${EXPECTED_SHA})"
+            fi
+
+            sleep 20
+          done
+
+          echo "::error::Timed out after 10 minutes waiting for ${VERSION_URL} to report commit ${EXPECTED_SHA} (last HTTP status=${last_status}, last commit=${last_commit})."
+          exit 1

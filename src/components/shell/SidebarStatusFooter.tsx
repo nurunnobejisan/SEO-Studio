@@ -3,7 +3,10 @@
 import * as React from "react";
 import Link from "next/link";
 import { SignalPulse } from "@/components/motion";
+import { formatShortCommitSha } from "./ai-status";
 import type { AiEngineStatus, AppVersionInfo } from "./WorkspaceContext";
+
+export { formatShortCommitSha };
 
 export interface AiStatusPresentation {
   tone: "brand" | "success" | "warning" | "error";
@@ -39,12 +42,6 @@ export function getAiStatusPresentation(aiStatus: AiEngineStatus): AiStatusPrese
         label: "AI: connecting",
       };
   }
-}
-
-export function formatShortCommitSha(commit: string | null | undefined): string {
-  const trimmed = (commit ?? "").trim();
-  if (!trimmed || trimmed === "local") return "local";
-  return trimmed.slice(0, 7);
 }
 
 export function SidebarStatusFooter({
@@ -91,7 +88,7 @@ export function SidebarStatusFooter({
           className="nums font-mono"
           title={
             versionInfo
-              ? `Commit: ${versionInfo.commit}\nBuilt: ${versionInfo.builtAt}`
+              ? `Commit: ${versionInfo.commit}${versionInfo.ref ? `\nRef: ${versionInfo.ref}` : ""}\nBuilt: ${versionInfo.builtAt}`
               : "Commit: local"
           }
         >

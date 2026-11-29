@@ -1,13 +1,21 @@
-# Feature Status Report — SEO Studio Enterprise Platform
-**Date:** 2026-11-23  
-**Document:** `AUDIT/FEATURE-STATUS.md`  
-**Status:** 100% Production Ready  
+# Feature Status Report — SEO Studio Platform
+**Updated:** 2026-11-29  
+**Document:** `docs/audit/FEATURE-STATUS.md`  
+**Status:** Superseded by runtime health-gated registry (`src/config/feature-status.ts`, `GET /api/feature-status`)  
+
+> **Note:** An earlier historical snapshot (`2026-11-23`) claimed `"100% Production Ready"`, `"13-Agent AI Swarm Roster"` (`src/core/agents/agent-registry.ts`), and `"Unified 26-Step Pipeline"` (`src/core/workflow/pipeline-orchestrator.ts`). Those files do not exist in the repository. Live capability statuses (`live`, `beta`, `coming_soon`, `labs`) are now computed dynamically from `src/config/feature-status.ts`.
 
 ---
 
-## 1. 22-Task Hospitality Automation Matrix
+## 1. Hospitality SEO Task Matrix
 
-All 22 tasks across On-Page, Technical, Off-Page, Local, and Reporting are fully implemented with Zod input/output schemas, deterministic validation rules, Claude 3.5 generation prompts, template renderers, and automated test coverage:
+Implemented task workflows live in `src/tasks/tasks.config.ts` and individual task directories under `src/tasks/*` with deterministic validation rules, optional AI generation routes when configured, and multi-format exporters.
+
+---
+
+## 2. Static Specialist Prompt Guides
+
+Upstream reference Markdown prompt guides live under `src/core/claude-seo/agents/` (20 static `.md` files). They are documentation/prompt references, not an autonomous multi-agent swarm daemon.
 
 | Task ID | Section | Name | Output Format | Status | Automated Test |
 |---|---|---|---|---|---|
@@ -36,25 +44,6 @@ All 22 tasks across On-Page, Technical, Off-Page, Local, and Reporting are fully
 
 ---
 
-## 2. 13-Agent AI Swarm Roster
+## 3. Workflow Execution
 
-All 13 AI Agents defined in `src/core/agents/agent-registry.ts` are ready and wired into the orchestration system:
-1. **Website Audit Agent**: Crawlability, robots.txt, and sitemap discovery.
-2. **Keyword Research Agent**: 78-keyword allocation, KD cleaner, volume floors.
-3. **Keyword Mapping Agent**: Page-to-keyword matrix, role assignment.
-4. **On-Page SEO Agent**: Physical pixel-budgeted SERP titles and descriptions.
-5. **Technical SEO Agent**: Canonical, status code, CWV, and redirect auditing.
-6. **Content Optimization Agent**: Hilton brand guardrails, ADA rules, diff mode.
-7. **Schema Validation Agent**: Schema.org multi-entity JSON-LD builders.
-8. **Local SEO Agent**: Google Maps NAP consistency and GBP categories.
-9. **Competitor Analysis Agent**: Compset rankings, revenue keyword gaps.
-10. **Backlink Analysis Agent**: Referring domain equity and link gap analysis.
-11. **GEO Research Agent**: Multi-platform AI search engine citation monitoring.
-12. **Reporting Agent**: Monthly PPTX decks, final deliverables, multi-CMS export.
-13. **Quality Assurance Agent**: Automated adversarial validation and guardrails.
-
----
-
-## 3. Unified 26-Step Pipeline
-
-Implemented in `src/core/workflow/pipeline-orchestrator.ts`, covering the complete journey from client onboarding to multi-CMS export with explicit human-in-the-loop approval checkpoints.
+Operator workflows execute via `/api/tasks/*`, `src/tasks/tasks.config.ts`, and background/run APIs — capabilities that depend on optional third-party providers (AI keys, GSC, Supabase, VisibilitySuite) degrade explicitly rather than simulating availability.

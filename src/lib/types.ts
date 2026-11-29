@@ -4,6 +4,7 @@ export type RationaleStyle = "arrive" | "catbird" | "reitz";
 
 export interface Client {
   id: string;
+  tenantId?: string;
   name: string;
   contactEmail?: string;
   contactName?: string;
@@ -29,6 +30,7 @@ export interface CompetitorProperty {
 
 export interface Property {
   id?: string;
+  tenantId?: string;
   clientId?: string;
   groupName?: string;
   name: string;

@@ -1,9 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { HILTON_BRANDS, isHalfAndHalfEligible } from "@/config/hilton-rules";
-import portfolioProperties from "@/data/trained-properties.json";
-import { cleanTrainedProperties } from "@/data/property-hygiene";
 import { DEFAULT_RULES } from "@/config/rules";
 import { BUCKETS } from "@/lib/engine/bucket";
 import type { Property, SitemapPage, TemplateId } from "@/lib/types";
@@ -13,31 +11,23 @@ import { PanelCard as Card } from "@/components/data/index";
 const splitList = (s: string) => s.split(/[,\n]/).map((x) => x.trim()).filter(Boolean);
 
 interface PortfolioEntry {
+  id?: string;
   name: string;
   url: string;
-  propertyType?: string;
   category?: string;
-  managementGroup?: string;
   brand?: string;
   city?: string;
   state?: string;
-  seoAssignee?: string;
-  slidesUrl?: string;
-  backlinkSlidesUrl?: string;
 }
-
-// Template rows / empty-url stubs are filtered defensively (see property-hygiene).
-const PORTFOLIO = cleanTrainedProperties(portfolioProperties as PortfolioEntry[]);
 
 /**
  * Index of the portfolio entry matching the current property. Name alone is
- * ambiguous: the taxonomy keeps same-name properties (vanity vs brand.com), so
- * match name + url first and fall back to name only.
+ * ambiguous: same-name properties can differ by URL, so match name + url first.
  */
-function findPortfolioIndex(name: string | undefined, url: string | undefined): number {
+function findPortfolioIndex(list: PortfolioEntry[], name: string | undefined, url: string | undefined): number {
   if (!name) return -1;
-  const exact = PORTFOLIO.findIndex((p) => p.name === name && p.url === (url ?? ""));
-  return exact !== -1 ? exact : PORTFOLIO.findIndex((p) => p.name === name);
+  const exact = list.findIndex((p) => p.name === name && p.url === (url ?? ""));
+  return exact !== -1 ? exact : list.findIndex((p) => p.name === name);
 }
 
 export function PropertySetup({
@@ -56,10 +46,37 @@ export function PropertySetup({
   crawling?: boolean;
 }) {
   const [portfolioFilter, setPortfolioFilter] = useState("");
+  const [portfolio, setPortfolio] = useState<PortfolioEntry[]>([]);
+  const [portfolioSource, setPortfolioSource] = useState<"demo" | "tenant" | "loading">("loading");
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/api/properties/search?limit=50", {
+      cache: "no-store",
+      signal: controller.signal,
+    })
+      .then(async (res) => {
+        if (!res.ok) return null;
+        return (await res.json()) as { source?: "demo" | "tenant"; matches?: PortfolioEntry[] };
+      })
+      .then((data) => {
+        if (data?.matches) {
+          setPortfolio(data.matches);
+          setPortfolioSource(data.source === "tenant" ? "tenant" : "demo");
+        } else {
+          setPortfolioSource("demo");
+        }
+      })
+      .catch(() => {
+        setPortfolioSource("demo");
+      });
+    return () => controller.abort();
+  }, []);
+
   const filteredPortfolio = useMemo(() => {
     const q = portfolioFilter.trim().toLowerCase();
-    if (!q) return PORTFOLIO;
-    return PORTFOLIO.filter(
+    if (!q) return portfolio;
+    return portfolio.filter(
       (p) =>
         p.name.toLowerCase().includes(q) ||
         p.url.toLowerCase().includes(q) ||
@@ -67,22 +84,22 @@ export function PropertySetup({
         (p.brand ?? "").toLowerCase().includes(q) ||
         (p.city ?? "").toLowerCase().includes(q),
     );
-  }, [portfolioFilter]);
+  }, [portfolio, portfolioFilter]);
 
   const set = <K extends keyof Property>(k: K, v: Property[K]) => onChange({ ...property, [k]: v });
 
   function selectPortfolioProperty(indexValue: string) {
-    // Option values are PORTFOLIO indexes, not names — two entries can share a name.
-    const picked = indexValue === "" ? undefined : PORTFOLIO[Number(indexValue)];
+    const picked = indexValue === "" ? undefined : portfolio[Number(indexValue)];
     if (!picked) return;
     const metaNotes = [
-      picked.propertyType || picked.category ? `Type: ${picked.propertyType || picked.category}` : "",
+      picked.category ? `Type: ${picked.category}` : "",
       picked.brand ? `Brand: ${picked.brand}` : "",
     ]
       .filter(Boolean)
       .join(" | ");
     onChange({
       ...property,
+      id: picked.id ?? property.id,
       name: picked.name,
       url: picked.url,
       brand: picked.brand ?? property.brand ?? "",
@@ -92,56 +109,49 @@ export function PropertySetup({
     });
   }
 
+  const pickerLabel =
+    portfolioSource === "tenant"
+      ? "Tenant Property Quick-Pick"
+      : "Sample Property Quick-Pick (Demo)";
+
   return (
-    <Card title="1. Property Setup" subtitle={`Quick-pick from your ${PORTFOLIO.length} trained client properties or enter details manually.`}>
+    <Card title="1. Property Setup" subtitle="Select a property profile from the API or enter details manually.">
       <div className="mb-5 rounded-2xl border border-slate-200 bg-slate-50/80 p-4">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
           <label className="text-caption font-bold uppercase tracking-wider text-slate-600">
-            Portfolio Quick-Pick ({filteredPortfolio.length} of {PORTFOLIO.length} properties)
+            {pickerLabel} ({filteredPortfolio.length} of {portfolio.length})
           </label>
           <input
             type="search"
             value={portfolioFilter}
             onChange={(e) => setPortfolioFilter(e.target.value)}
-            placeholder="Filter by name, city, brand, soft vanity…"
+            placeholder="Filter by name, city, brand…"
             className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-caption sm:w-64"
           />
         </div>
         <select
           className="input bg-white"
           value={(() => {
-            const i = findPortfolioIndex(property.name, property.url);
+            const i = findPortfolioIndex(portfolio, property.name, property.url);
             return i === -1 ? "" : String(i);
           })()}
           onChange={(e) => selectPortfolioProperty(e.target.value)}
         >
-          <option value="">Select a property from portfolio ({PORTFOLIO.length})…</option>
+          <option value="">
+            {portfolioSource === "loading"
+              ? "Loading properties…"
+              : portfolio.length > 0
+                ? `Select a property (${portfolio.length})…`
+                : "No saved properties yet — enter manually below"}
+          </option>
           {filteredPortfolio.map((p) => (
-            <option key={`${p.name}-${p.url}`} value={String(PORTFOLIO.indexOf(p))}>
+            <option key={`${p.name}-${p.url}`} value={String(portfolio.indexOf(p))}>
               {p.name}
-              {p.category || p.propertyType ? ` [${p.category || p.propertyType}]` : ""}
+              {p.category ? ` [${p.category}]` : ""}
               {p.city && p.state ? ` — ${p.city}, ${p.state}` : ""}
             </option>
           ))}
         </select>
-        {(() => {
-          const activeEntry = PORTFOLIO[findPortfolioIndex(property.name, property.url)];
-          if (!activeEntry?.slidesUrl && !activeEntry?.backlinkSlidesUrl) return null;
-          return (
-            <div className="mt-2 flex flex-wrap gap-4 text-caption text-slate-600">
-              {activeEntry.slidesUrl && (
-                <a href={activeEntry.slidesUrl} target="_blank" rel="noreferrer" className="font-semibold text-indigo-600 hover:underline">
-                  Duplicate Content Audit Slides ↗
-                </a>
-              )}
-              {activeEntry.backlinkSlidesUrl && (
-                <a href={activeEntry.backlinkSlidesUrl} target="_blank" rel="noreferrer" className="font-semibold text-indigo-600 hover:underline">
-                  Backlinking Strategy Slides ↗
-                </a>
-              )}
-            </div>
-          );
-        })()}
       </div>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-6">
         <div className="md:col-span-3">

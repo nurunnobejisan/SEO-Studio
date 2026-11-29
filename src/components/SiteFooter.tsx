@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { BrandMark, OWNER_CREDIT, PRODUCT_NAME } from "./BrandMark";
+import { formatShortCommitSha } from "./shell/ai-status";
 
 export function SiteFooter() {
   return (
@@ -45,7 +46,9 @@ export function SiteFooter() {
             </a>{" "}
             &amp; Contributors. MIT License.
           </p>
-          <span>v3.0.0</span>
+          <span title={`Commit: ${process.env.VERCEL_GIT_COMMIT_SHA ?? "local"}`}>
+            v3.1.0 · {formatShortCommitSha(process.env.VERCEL_GIT_COMMIT_SHA)}
+          </span>
         </div>
       </div>
     </footer>

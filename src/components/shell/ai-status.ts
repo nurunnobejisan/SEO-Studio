@@ -20,6 +20,12 @@ export interface AiTrainingStatusResponse {
 
 export const AI_STATUS_FETCH_TIMEOUT_MS = 8000;
 
+export function formatShortCommitSha(commit?: string | null): string {
+  const clean = (commit ?? "").trim();
+  if (!clean || clean === "local") return "local";
+  return clean.slice(0, 7);
+}
+
 export function resolveAiStatusFromPayload(tData: AiTrainingStatusResponse): AiEngineStatus {
   const provider = (tData.provider ?? "").trim() || "Not Configured";
   const activeRules =
