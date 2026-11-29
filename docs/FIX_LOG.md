@@ -63,6 +63,14 @@ this task):
 - Tests: `tests/platform-health.test.ts` (200 without a session, no secrets,
   ephemeral storage mapping, signed-out message, warning badge).
 
+## #17 — Command palette search is relevant
+
+- Added `src/lib/command-filter.ts` (whole-word prefix matching, not cmdk's
+  subsequence matching) and passed it through `CommandDialog` to the palette's
+  `<Command>`; "Curtis" no longer matches "System Architecture".
+- Tests: `tests/command-palette-filter.test.ts` checks the Curtis/audit cases,
+  the exact filter wiring, and that audit-labelled tasks still match.
+
 ## #16 — Clean client roster with a full merge log
 
 - Added `scripts/dedupe-roster.ts` (npm `roster:dedupe`): groups by normalized

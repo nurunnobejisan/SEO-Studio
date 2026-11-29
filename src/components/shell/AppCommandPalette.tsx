@@ -14,6 +14,7 @@ import {
   CommandShortcut,
 } from "@/components/ui/index";
 import { TASKS_CONFIG } from "@/tasks/tasks.config";
+import { commandFilter } from "@/lib/command-filter";
 import { useOperatorSignedIn } from "@/lib/client/use-operator-signed-in";
 import { useWorkspace, type ActiveProperty } from "./WorkspaceContext";
 
@@ -93,7 +94,11 @@ export function AppCommandPalette() {
   };
 
   return (
-    <CommandDialog open={commandPaletteOpen} onOpenChange={setCommandPaletteOpen}>
+    <CommandDialog
+      open={commandPaletteOpen}
+      onOpenChange={setCommandPaletteOpen}
+      filter={commandFilter}
+    >
       <CommandInput
         placeholder="Jump to route, run an action, or search properties..."
         value={query}

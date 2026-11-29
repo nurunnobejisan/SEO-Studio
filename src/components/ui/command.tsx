@@ -21,13 +21,20 @@ Command.displayName = CommandPrimitive.displayName;
 function CommandDialog({
   children,
   title = "Command palette",
+  filter,
   ...props
-}: React.ComponentPropsWithoutRef<typeof Dialog> & { title?: string }) {
+}: React.ComponentPropsWithoutRef<typeof Dialog> & {
+  title?: string;
+  filter?: React.ComponentPropsWithoutRef<typeof Command>["filter"];
+}) {
   return (
     <Dialog {...props}>
       <DialogContent className="max-w-2xl overflow-hidden p-0">
         <DialogTitle className="sr-only">{title}</DialogTitle>
-        <Command className="[&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-overline [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:text-text-muted">
+        <Command
+          filter={filter}
+          className="[&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-overline [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:text-text-muted"
+        >
           {children}
         </Command>
       </DialogContent>
