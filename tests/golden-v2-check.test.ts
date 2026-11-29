@@ -3,7 +3,11 @@ import os from "node:os";
 import path from "node:path";
 import crypto from "node:crypto";
 import { afterEach, describe, expect, it } from "vitest";
-import { evaluateGoldenV2 } from "../scripts/check-golden-v2";
+import {
+  evaluateGoldenV2,
+  GOLDEN_BN_CANDIDATE_TARGET,
+} from "../scripts/check-golden-v2";
+import { bnCandidateRows } from "../scripts/generate-bn-golden";
 
 const tempDirs: string[] = [];
 
@@ -142,5 +146,80 @@ describe("WP9 — golden v2 validator and leakage checks", () => {
     expect(res.ok).toBe(true);
     expect(res.counts.schema_generation).toBe(75);
     expect(res.counts.metadata_generation).toBe(75);
+  });
+
+  it("validates the committed BN split as unreviewed deterministic candidates", async () => {
+    const rows = bnCandidateRows();
+    expect(rows.length).toBeGreaterThanOrEqual(GOLDEN_BN_CANDIDATE_TARGET);
+    expect(new Set(rows.map((row) => row.input.domainHash)).size).toBe(rows.length);
+
+    const res = await evaluateGoldenV2({ mode: "bn_candidates", allowPartial: false });
+    expect(res.ok).toBe(true);
+    expect(res.counts.metadata_generation_bn).toBe(rows.length);
+    expect(res.errors).toEqual([]);
+  });
+
+  it("keeps the operator-only BN promotion gate failing until rows are signed off", async () => {
+    const unreviewed = await evaluateGoldenV2({ mode: "bn_promoted", allowPartial: true });
+    expect(unreviewed.ok).toBe(false);
+    expect(unreviewed.errors.some((e) => e.includes("humanReviewed: true and reviewedBy"))).toBe(true);
+
+    const dir = mkdtempSync(path.join(os.tmpdir(), "golden-bn-promote-"));
+    tempDirs.push(dir);
+    const casesPath = path.join(dir, "reviewed.jsonl");
+    writeFileSync(
+      casesPath,
+      JSON.stringify({
+        ...bnCandidateRows()[0]!,
+        humanReviewed: true,
+        reviewedBy: "operator-1",
+        reviewedAt: "2026-11-29T00:00:00Z",
+        reviewStatus: "approved",
+      }) + "\n",
+      "utf8",
+    );
+    const reviewed = await evaluateGoldenV2({
+      casesPath,
+      mode: "bn_promoted",
+      allowPartial: true,
+    });
+    expect(reviewed.errors).toEqual([]);
+  });
+
+  it("refuses to promote a BN candidate and rejects tampered deterministic output", async () => {
+    const dir = mkdtempSync(path.join(os.tmpdir(), "golden-bn-"));
+    tempDirs.push(dir);
+    const row = bnCandidateRows()[0]!;
+
+    const promotedPath = path.join(dir, "promoted.jsonl");
+    writeFileSync(
+      promotedPath,
+      JSON.stringify({ ...row, humanReviewed: true, reviewedBy: "operator" }) + "\n",
+      "utf8",
+    );
+    const promoted = await evaluateGoldenV2({
+      casesPath: promotedPath,
+      mode: "bn_candidates",
+      allowPartial: true,
+    });
+    expect(promoted.errors.some((e) => e.includes("must stay humanReviewed: false"))).toBe(true);
+
+    const tamperedPath = path.join(dir, "tampered.jsonl");
+    writeFileSync(
+      tamperedPath,
+      JSON.stringify({
+        ...row,
+        output: { title: "invented title", description: "invented description" },
+      }) + "\n",
+      "utf8",
+    );
+    const tampered = await evaluateGoldenV2({
+      casesPath: tamperedPath,
+      mode: "bn_candidates",
+      allowPartial: true,
+    });
+    expect(
+      tampered.errors.some((e) => e.includes("not the deterministic synthesis"))
+    ).toBe(true);
   });
 });
