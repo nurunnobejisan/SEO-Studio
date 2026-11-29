@@ -1,17 +1,22 @@
 /**
- * SEO & GEO Studio - Custom Fine-Tuned Model Inference Client
+ * SEO & GEO Studio - Operator-owned model inference client.
  *
- * Provides a unified inference client routing Auto-Fix and GEO Summary requests
- * to user-configured fine-tuned models (e.g., Google Vertex AI / tuned Gemini models,
- * custom REST endpoints, or open-weight LoRA servers) with seamless, zero-latency
- * automatic fallback to SEO Studio's deterministic rules engine.
+ * There is exactly one remote contract: an OpenAI-compatible
+ * `/v1/chat/completions` endpoint the operator owns. The bearer token travels
+ * in an Authorization header — never in the URL. Legacy provider values are
+ * accepted only so previously stored settings still load; they never choose a
+ * hosted API or change the request shape. Every failure falls back to the
+ * deterministic rules engine.
  */
 
 export interface CustomModelConfig {
   enabled: boolean;
+  /** Legacy field kept for stored settings compatibility; no longer selects a provider. */
   provider: "tuned_gemini" | "custom_rest" | "open_weight";
-  endpointId: string; // e.g. "tunedModels/hotel-seo-v1" or "https://api.myhotelapp.com/v1/generate"
-  apiKey: string; // Google AI Studio / Gemini API Key or Bearer Token
+  /** Full URL of the operator-owned OpenAI-compatible chat endpoint. */
+  endpointId: string;
+  /** Optional bearer token for that endpoint (never placed in the URL). */
+  apiKey: string;
   temperature: number;
   maxTokens: number;
   fallbackToDefault: boolean;
@@ -22,7 +27,7 @@ export interface CustomModelConfig {
 
 export const DEFAULT_CUSTOM_MODEL_CONFIG: CustomModelConfig = {
   enabled: false,
-  provider: "tuned_gemini",
+  provider: "custom_rest",
   endpointId: "",
   apiKey: "",
   temperature: 0.2,
@@ -31,8 +36,46 @@ export const DEFAULT_CUSTOM_MODEL_CONFIG: CustomModelConfig = {
 };
 
 import { encryptSecret, decryptSecret } from "../utils/secureStorage";
+import { assertSafeModelEndpoint } from "./egress-policy";
 
 export const STORAGE_KEY_CUSTOM_MODEL = "seo_studio_custom_model_config";
+
+const OWN_MODEL_ID = "seo-studio-unified";
+
+function chatRequest(config: CustomModelConfig, prompt: string): {
+  url: URL;
+  init: RequestInit;
+} {
+  const url = assertSafeModelEndpoint(config.endpointId);
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  if (config.apiKey.trim()) {
+    headers["Authorization"] = `Bearer ${config.apiKey.trim()}`;
+  }
+  return {
+    url,
+    init: {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        model: OWN_MODEL_ID,
+        temperature: config.temperature,
+        max_tokens: config.maxTokens,
+        messages: [{ role: "user", content: prompt }],
+      }),
+      signal: AbortSignal.timeout(20_000),
+    },
+  };
+}
+
+/** Only the OpenAI-compatible `choices[].message.content` shape is accepted. */
+function assistantText(data: unknown): string {
+  if (!data || typeof data !== "object") return "";
+  const choices = (data as { choices?: unknown }).choices;
+  if (!Array.isArray(choices)) return "";
+  const first = choices[0] as { message?: { content?: unknown } } | undefined;
+  const content = first?.message?.content;
+  return typeof content === "string" ? content.trim() : "";
+}
 
 // In-memory fallback for headless or test environments
 let inMemoryConfig: CustomModelConfig = { ...DEFAULT_CUSTOM_MODEL_CONFIG };
@@ -141,73 +184,16 @@ export async function testCustomModelConnection(
   }
 
   try {
-    let url = endpoint;
-    const headers: Record<string, string> = {
-      "Content-Type": "application/json",
-    };
-
-    let requestBody: Record<string, unknown>;
-
-    if (config.provider === "tuned_gemini") {
-      // If endpoint is a model name (e.g. tunedModels/hospitality-v1 or models/gemini-1.5-flash)
-      if (!endpoint.startsWith("http://") && !endpoint.startsWith("https://")) {
-        url = `https://generativelanguage.googleapis.com/v1beta/${endpoint}:generateContent`;
-      }
-      if (config.apiKey) {
-        headers["x-goog-api-key"] = config.apiKey.trim();
-      }
-
-      requestBody = {
-        contents: [
-          {
-            role: "user",
-            parts: [
-              {
-                text: "Ping test: Verify hospitality SEO model operational readiness.",
-              },
-            ],
-          },
-        ],
-        generationConfig: {
-          temperature: config.temperature ?? 0.1,
-          maxOutputTokens: 64,
-        },
-      };
-    } else {
-      // Custom REST / LoRA endpoint
-      if (config.apiKey) {
-        headers["Authorization"] = `Bearer ${config.apiKey.trim()}`;
-      }
-      requestBody = {
-        prompt: "Ping test: Verify hospitality SEO model operational readiness.",
-        model: endpoint,
-        max_tokens: 64,
-        temperature: config.temperature ?? 0.1,
-      };
-    }
-
-    const response = await fetchFn(url, {
-      method: "POST",
-      headers,
-      body: JSON.stringify(requestBody),
-    });
-
+    const { url, init } = chatRequest(
+      config,
+      "Ping test: verify the operator-owned SEO model is ready."
+    );
+    const response = await fetchFn(url.toString(), init);
     const latencyMs = Date.now() - start;
 
     if (response.ok) {
       const data = await response.json().catch(() => ({}));
-      let sampleOutput = "Operational";
-      if (data && typeof data === "object") {
-        if ("candidates" in data && Array.isArray(data.candidates)) {
-          sampleOutput =
-            data.candidates[0]?.content?.parts?.[0]?.text?.trim() || "Operational";
-        } else if ("text" in data && typeof data.text === "string") {
-          sampleOutput = data.text.trim();
-        } else if ("choices" in data && Array.isArray(data.choices)) {
-          sampleOutput =
-            data.choices[0]?.message?.content?.trim() || "Operational";
-        }
-      }
+      const sampleOutput = assistantText(data) || "Operational";
 
       const updatedConfig: CustomModelConfig = {
         ...config,
@@ -220,29 +206,29 @@ export async function testCustomModelConnection(
       return {
         success: true,
         latencyMs,
-        message: `Successfully connected to ${config.provider} model in ${latencyMs}ms.`,
+        message: `Successfully connected to the operator-owned model in ${latencyMs}ms.`,
         endpoint,
         provider: config.provider,
         sampleOutput: sampleOutput.slice(0, 150),
       };
-    } else {
-      const errText = await response.text().catch(() => "");
-      return {
-        success: false,
-        latencyMs,
-        message: `Endpoint returned HTTP ${response.status}: ${errText.slice(0, 150)}`,
-        endpoint,
-        provider: config.provider,
-        error: errText,
-      };
     }
+
+    const errText = await response.text().catch(() => "");
+    return {
+      success: false,
+      latencyMs,
+      message: `Endpoint returned HTTP ${response.status}: ${errText.slice(0, 150)}`,
+      endpoint,
+      provider: config.provider,
+      error: errText,
+    };
   } catch (err) {
     const latencyMs = Date.now() - start;
     const msg = err instanceof Error ? err.message : String(err);
     return {
       success: false,
       latencyMs,
-      message: `Network failure connecting to model: ${msg}`,
+      message: `Model connection rejected: ${msg}`,
       endpoint,
       provider: config.provider,
       error: msg,
@@ -341,7 +327,7 @@ function getDefaultAutoFix(
     return noSuggestion(
       "Meta Description Optimization",
       "Meta description",
-      "No verified descriptive copy source — no meta description suggestion was produced, the page meta description was left unchanged. Connect an AI provider to draft one."
+      "No verified descriptive copy source — no meta description suggestion was produced, the page meta description was left unchanged. Configure an operator-owned model endpoint to draft one."
     );
   }
 
@@ -439,7 +425,7 @@ function getDefaultAutoFix(
     issueTitle: "GEO AI Knowledge & FAQ Needs Verified Answers",
     issueCategory: "GEO AI Readiness",
     description:
-      "No verified FAQ answers exist for this page — no FAQ schema was injected. Add your own Q&A (or connect an AI provider) before publishing FAQPage markup.",
+      "No verified FAQ answers exist for this page — no FAQ schema was injected. Add your own Q&A before publishing FAQPage markup.",
     codeSnippet:
       "<!-- No FAQ schema generated — verified answers are required before publishing FAQPage markup. -->",
     language: "html",
@@ -447,7 +433,7 @@ function getDefaultAutoFix(
 }
 
 /**
- * Routes Auto-Fix requests to the fine-tuned model with automatic fallback to default engine.
+ * Routes Auto-Fix requests to the operator-owned model with automatic fallback to the rules engine.
  */
 export async function generateSeoAutoFix(
   params: {
@@ -475,56 +461,16 @@ export async function generateSeoAutoFix(
   const start = Date.now();
 
   try {
-    let url = config.endpointId.trim();
-    const headers: Record<string, string> = { "Content-Type": "application/json" };
-
-    if (config.provider === "tuned_gemini") {
-      if (!url.startsWith("http://") && !url.startsWith("https://")) {
-        url = `https://generativelanguage.googleapis.com/v1beta/${url}:generateContent`;
-      }
-      if (config.apiKey) {
-        headers["x-goog-api-key"] = config.apiKey.trim();
-      }
-    } else if (config.apiKey) {
-      headers["Authorization"] = `Bearer ${config.apiKey.trim()}`;
-    }
-
     const promptText = `Execute high-precision hospitality SEO auto-fix for issue '${params.issueId}':\nHotel: ${hotelName}\nBrand: ${brand}\nCanonical: ${canonicalUrl}\nTitle: ${params.pageTitle || ""}\nMeta: ${params.pageMeta || ""}\nOutput strict JSON matching TargetSeoGeoOutput schema.`;
-
-    const requestBody =
-      config.provider === "tuned_gemini"
-        ? {
-            contents: [{ role: "user", parts: [{ text: promptText }] }],
-            generationConfig: { temperature: config.temperature, maxOutputTokens: config.maxTokens },
-          }
-        : {
-            prompt: promptText,
-            temperature: config.temperature,
-            max_tokens: config.maxTokens,
-          };
-
-    const res = await fetchFn(url, {
-      method: "POST",
-      headers,
-      body: JSON.stringify(requestBody),
-    });
+    const { url, init } = chatRequest(config, promptText);
+    const res = await fetchFn(url.toString(), init);
 
     if (res.ok) {
       const data = await res.json().catch(() => ({}));
       const latencyMs = Date.now() - start;
+      const rawContent = assistantText(data);
 
-      let rawContent = "";
-      if (data && typeof data === "object") {
-        if ("candidates" in data && Array.isArray(data.candidates)) {
-          rawContent = data.candidates[0]?.content?.parts?.[0]?.text || "";
-        } else if ("choices" in data && Array.isArray(data.choices)) {
-          rawContent = data.choices[0]?.message?.content || "";
-        } else if ("text" in data && typeof data.text === "string") {
-          rawContent = data.text;
-        }
-      }
-
-      // Extract JSON payload from model response
+      // Extract JSON payload from the OpenAI-compatible response
       const jsonMatch = rawContent.match(/\{[\s\S]*\}/);
       if (jsonMatch) {
         const parsed = JSON.parse(jsonMatch[0]);
@@ -549,9 +495,9 @@ export async function generateSeoAutoFix(
         return {
           source: "custom_tuned_model",
           issueId: params.issueId,
-          issueTitle: `Tuned Model Fix Applied (${config.endpointId})`,
+          issueTitle: `Own Model Fix Applied (${config.endpointId})`,
           issueCategory: "AI Auto-Fix",
-          description: `Generated by fine-tuned model ${config.endpointId} in ${latencyMs}ms.`,
+          description: `Generated by the operator-owned model at ${config.endpointId} in ${latencyMs}ms.`,
           codeSnippet: snippet,
           language: lang,
           optimalTitle: optTitle,
@@ -592,7 +538,7 @@ function getDefaultGeoSummary(
 }
 
 /**
- * Routes GEO Knowledge Summary generation to fine-tuned model with automatic fallback.
+ * Routes GEO Knowledge Summary generation to the operator-owned model with automatic fallback.
  */
 export async function generateGeoSummary(
   params: {
@@ -621,56 +567,16 @@ export async function generateGeoSummary(
   const start = Date.now();
 
   try {
-    let url = config.endpointId.trim();
-    const headers: Record<string, string> = { "Content-Type": "application/json" };
-
-    if (config.provider === "tuned_gemini") {
-      if (!url.startsWith("http://") && !url.startsWith("https://")) {
-        url = `https://generativelanguage.googleapis.com/v1beta/${url}:generateContent`;
-      }
-      if (config.apiKey) {
-        headers["x-goog-api-key"] = config.apiKey.trim();
-      }
-    } else if (config.apiKey) {
-      headers["Authorization"] = `Bearer ${config.apiKey.trim()}`;
-    }
-
     const amenityList = (params.amenities || []).map((a) => a.trim()).filter(Boolean);
     const amenityClause = amenityList.length > 0 ? ` Amenities: ${amenityList.join(", ")}.` : "";
     const promptText = `Generate a dense, factual GEO (Generative Engine Optimization) knowledge block and FAQ schema for ${hotelName} under ${brand} brand standards.${amenityClause} Output clean JSON with 'geoEntityBlock' and 'faqSchema'.`;
-
-    const requestBody =
-      config.provider === "tuned_gemini"
-        ? {
-            contents: [{ role: "user", parts: [{ text: promptText }] }],
-            generationConfig: { temperature: config.temperature, maxOutputTokens: config.maxTokens },
-          }
-        : {
-            prompt: promptText,
-            temperature: config.temperature,
-            max_tokens: config.maxTokens,
-          };
-
-    const res = await fetchFn(url, {
-      method: "POST",
-      headers,
-      body: JSON.stringify(requestBody),
-    });
+    const { url, init } = chatRequest(config, promptText);
+    const res = await fetchFn(url.toString(), init);
 
     if (res.ok) {
       const data = await res.json().catch(() => ({}));
       const latencyMs = Date.now() - start;
-
-      let rawContent = "";
-      if (data && typeof data === "object") {
-        if ("candidates" in data && Array.isArray(data.candidates)) {
-          rawContent = data.candidates[0]?.content?.parts?.[0]?.text || "";
-        } else if ("choices" in data && Array.isArray(data.choices)) {
-          rawContent = data.choices[0]?.message?.content || "";
-        } else if ("text" in data && typeof data.text === "string") {
-          rawContent = data.text;
-        }
-      }
+      const rawContent = assistantText(data);
 
       const jsonMatch = rawContent.match(/\{[\s\S]*\}/);
       if (jsonMatch) {

@@ -1,18 +1,17 @@
 /**
- * Multi-Model Inference Router (Phase 2)
+ * Task router — self-hosted only (Phase 3).
  *
- * Routes each task to a cost-appropriate tier:
- *   Tier 1 — fast/cheap models for structural JSON validation, metadata and alt
- *            text generation, and schema assembly.
- *   Tier 2 — frontier models for RAG synthesis, intent mapping and entity-gap
- *            reasoning.
+ * There are exactly two execution paths, in this order:
+ *   1. `custom-model`: the operator-owned OpenAI-compatible endpoint;
+ *   2. `deterministic`: the offline rules/hashing pipeline (no model call).
  *
- * Provider credentials mirror src/core/claude.ts so the router stays in sync
- * with the existing AI provider configuration.
+ * Hosted providers (Anthropic, Gemini, Groq, OpenRouter, Pollinations,
+ * OpenAI, Perplexity) are deliberately absent. `loadProviders` never reads
+ * their env vars, so no task can be routed to them.
  */
 
 import type { ProviderDescriptor, RouteDecision, TaskKind } from "./types.ts";
-import { modelFor } from "../src/core/ai/models.ts";
+import { modelFor, type ProviderId } from "../src/core/ai/models.ts";
 import { isCustomModelConfigured } from "../src/core/ai/custom-model.ts";
 
 export const TIER1_TASKS: readonly TaskKind[] = [
@@ -32,8 +31,8 @@ export const TIER2_TASKS: readonly TaskKind[] = [
 ];
 
 /**
- * Only these Tier 1 tasks may route to the v1 fine-tuned QLoRA adapter.
- * Expansion requires beating Tier 2 on the frozen golden set (D-025).
+ * Tier 1 tasks that may use own-model JSON mode. Expansion requires beating
+ * deterministic output on the frozen golden set (D-025).
  */
 export const V1_ADAPTER_TASKS: readonly TaskKind[] = [
   "schema_generation",
@@ -50,103 +49,71 @@ export function classifyTask(task: TaskKind): "tier1" | "tier2" {
 }
 
 /**
- * Build the provider registry from environment credentials. A provider is
- * "configured" only when its key is present, so routing degrades gracefully to
- * the deterministic synthesizer when nothing is available.
+ * The self-hosted provider registry. The deterministic path is always
+ * configured (it needs no credentials); the own model is configured only when
+ * `CUSTOM_MODEL_ENDPOINT` is set, passes the SSRF guard and `AI_MODE` allows it.
  */
 export function loadProviders(env: NodeJS.ProcessEnv = process.env): ProviderDescriptor[] {
-  const anthropicKey = env.ANTHROPIC_API_KEY;
-  const geminiKey = env.GEMINI_API_KEY || env.GOOGLE_AI_API_KEY;
-
-  return [
+  const ownConfigured = isCustomModelConfigured(env);
+  const providers: ProviderDescriptor[] = [
     {
-      id: "claude",
-      label: "Anthropic Claude (frontier)",
-      tier: "tier2",
-      model: modelFor("anthropic", env),
-      configured: Boolean(anthropicKey),
-    },
-    {
-      id: "gemini",
-      label: "Google Gemini Flash (fast, free)",
+      id: "custom-model",
+      label: "Own model (self-hosted)",
       tier: "tier1",
-      model: modelFor("gemini", env),
-      configured: Boolean(geminiKey),
+      model: modelFor("custom-model", env),
+      configured: ownConfigured,
     },
     {
-      id: "groq",
-      label: "Groq Llama (fast, free)",
+      id: "deterministic",
+      label: "Deterministic (offline)",
       tier: "tier1",
-      model: modelFor("groq", env),
-      configured: Boolean(env.GROQ_API_KEY),
-    },
-    {
-      id: "openrouter",
-      label: "OpenRouter (free models)",
-      tier: "tier2",
-      model: modelFor("openrouter", env),
-      configured: Boolean(env.OPENROUTER_API_KEY),
-    },
-    {
-      id: "seo-studio-tuned",
-      label: "SEO Studio fine-tuned model",
-      tier: "tier1",
-      model: env.CUSTOM_MODEL_ID || "seo-studio-unified",
-      // Guard-aware: an endpoint that fails the SSRF check reports as
-      // unconfigured so routing falls back instead of calling it (fail closed).
-      configured: isCustomModelConfigured(env),
+      model: "deterministic",
+      configured: true,
     },
   ];
+  return providers;
 }
 
 const TIER_RATIONALE: Record<"tier1" | "tier2", string> = {
-  tier1:
-    "Structural/structured task — handled by a fast, low-cost model to keep latency and token spend minimal.",
-  tier2:
-    "Semantic reasoning task — escalated to a frontier model for RAG synthesis and intent/entity analysis.",
+  tier1: "Structural/structured task — handled by the self-hosted own model where possible.",
+  tier2: "Reasoning task — handled by the self-hosted own model where possible.",
 };
 
+function isSelfHostedId(id: string): id is ProviderId {
+  return id === "custom-model" || id === "deterministic";
+}
+
 /**
- * Choose a provider for a task. Prefers a configured provider on the target
- * tier, otherwise any configured provider (tier mismatch noted in rationale).
+ * Choose a provider for a task. The own model is preferred for every task;
+ * the offline deterministic provider is the only fallback. Callers may pass
+ * an explicit provider list (used by diagnostics/tests), but any unknown or
+ * hosted provider id in that list is ignored.
  */
 export function routeTask(
   task: TaskKind,
-  providers: ProviderDescriptor[] = loadProviders()
+  providers: ProviderDescriptor[] = loadProviders(),
 ): RouteDecision {
   const tier = classifyTask(task);
-  // Phase 4: the fine-tuned model is preferred only for the allow-listed Tier 1
-  // tasks (`schema_generation`, `metadata_generation`). Other Tier 1 tasks and
-  // every Tier 2 task stay on their normal provider even if the adapter is
-  // configured; otherwise fall back to the first configured provider on the
-  // tier, then to any configured one.
-  const adapterEligible = isV1AdapterTask(task);
+  const selfHosted = providers.filter((p) => p.configured && isSelfHostedId(p.id));
   const primary =
-    (adapterEligible
-      ? providers.find((p) => p.configured && p.tier === tier && p.id === "seo-studio-tuned")
-      : undefined) ??
-    providers.find((p) => p.configured && p.tier === tier) ??
+    selfHosted.find((p) => p.id === "custom-model") ??
+    selfHosted.find((p) => p.id === "deterministic") ??
     null;
-  const sameTier = providers.filter((p) => p.configured && p.tier === tier && p.id !== primary?.id);
-  const otherTier = providers.filter((p) => p.configured && p.tier !== tier);
-  const fallback = [...sameTier, ...otherTier];
+  const fallback = selfHosted.filter((p) => p.id !== primary?.id);
 
   let rationale = TIER_RATIONALE[tier];
-  if (primary?.id === "seo-studio-tuned") {
-    rationale = `${rationale} The fine-tuned SEO Studio model is configured and handles this tier.`;
-  }
-  if (!primary) {
-    rationale = fallback.length
-      ? `${rationale} No ${tier} provider configured — using a configured fallback.`
-      : `${rationale} No provider configured — deterministic synthesizer will be used.`;
+  if (primary?.id === "custom-model") {
+    rationale = `${rationale} The own model is configured and handles this task.`;
+  } else {
+    rationale = `${rationale} No own model is available — the deterministic pipeline will be used.`;
   }
 
-  return { task, tier, provider: primary ?? fallback[0] ?? null, rationale, fallback };
+  return { task, tier, provider: primary, rationale, fallback };
 }
 
 /** Route every task kind in one pass (used for diagnostics and tests). */
 export function routeAllTasks(
-  providers: ProviderDescriptor[] = loadProviders()
+  providers: ProviderDescriptor[] = loadProviders(),
 ): Record<TaskKind, RouteDecision> {
   const tasks: TaskKind[] = [...TIER1_TASKS, ...TIER2_TASKS];
   const result = {} as Record<TaskKind, RouteDecision>;

@@ -1,5 +1,6 @@
 import "server-only";
 import { google, type docs_v1, type drive_v3 } from "googleapis";
+import { isLegacyGoogleIntegrationEnabled } from "@/lib/security/legacy-integrations";
 import { TEMPLATES } from "@/config/templates";
 import { BUCKETS } from "@/lib/engine/bucket";
 import { parseDiffSegments } from "@/lib/hilton-validator";
@@ -11,10 +12,19 @@ interface ServiceAccountCreds {
 }
 
 export function isGoogleConfigured(): boolean {
-  return Boolean(process.env.GOOGLE_SERVICE_ACCOUNT_B64 || process.env.GOOGLE_SERVICE_ACCOUNT_JSON);
+  // Credentials alone never enable the legacy Google API path in self-hosted mode.
+  return (
+    isLegacyGoogleIntegrationEnabled() &&
+    Boolean(process.env.GOOGLE_SERVICE_ACCOUNT_B64 || process.env.GOOGLE_SERVICE_ACCOUNT_JSON)
+  );
 }
 
 function loadCredentials(): ServiceAccountCreds {
+  if (!isLegacyGoogleIntegrationEnabled()) {
+    throw new Error(
+      "Google Workspace integrations are disabled. Set ALLOW_GOOGLE_WORKSPACE_INTEGRATIONS=true to opt in.",
+    );
+  }
   const b64 = process.env.GOOGLE_SERVICE_ACCOUNT_B64;
   const raw = b64 ? Buffer.from(b64, "base64").toString("utf-8") : process.env.GOOGLE_SERVICE_ACCOUNT_JSON;
   if (!raw) throw new Error("Google Workspace credentials not configured (GOOGLE_SERVICE_ACCOUNT_B64)");

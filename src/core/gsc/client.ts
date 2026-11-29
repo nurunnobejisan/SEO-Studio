@@ -1,4 +1,5 @@
 import { google } from "googleapis";
+import { isLegacyGoogleIntegrationEnabled } from "../../lib/security/legacy-integrations.ts";
 import { isSimulatedDataAllowed } from "../data-policy.ts";
 import type {
   GscSite,
@@ -12,12 +13,20 @@ import type {
 } from "./types.ts";
 
 export function isGoogleConfigured(): boolean {
-  return Boolean(
-    process.env.GOOGLE_SERVICE_ACCOUNT_B64 || process.env.GOOGLE_SERVICE_ACCOUNT_JSON
+  // Self-hosted default: legacy Search Console calls stay off even when
+  // credentials are present. The operator must opt in explicitly.
+  return (
+    isLegacyGoogleIntegrationEnabled() &&
+    Boolean(process.env.GOOGLE_SERVICE_ACCOUNT_B64 || process.env.GOOGLE_SERVICE_ACCOUNT_JSON)
   );
 }
 
 export function getWorkspaceAuth() {
+  if (!isLegacyGoogleIntegrationEnabled()) {
+    throw new Error(
+      "Search Console integration is disabled. Set ALLOW_GOOGLE_WORKSPACE_INTEGRATIONS=true to opt in.",
+    );
+  }
   const jsonStr =
     process.env.GOOGLE_SERVICE_ACCOUNT_JSON ||
     (process.env.GOOGLE_SERVICE_ACCOUNT_B64
@@ -39,7 +48,10 @@ export function getWorkspaceAuth() {
 
 export function getSearchConsoleClient() {
   if (!isGoogleConfigured()) {
-    throw new Error("Google credentials are not configured. Set GOOGLE_SERVICE_ACCOUNT_B64 or GOOGLE_SERVICE_ACCOUNT_JSON.");
+    throw new Error(
+      "Search Console is unavailable. Set ALLOW_GOOGLE_WORKSPACE_INTEGRATIONS=true plus " +
+        "GOOGLE_SERVICE_ACCOUNT_B64 or GOOGLE_SERVICE_ACCOUNT_JSON to opt in.",
+    );
   }
   return google.searchconsole({ version: "v1", auth: getWorkspaceAuth() });
 }
