@@ -994,3 +994,44 @@ deployed.
 
 **Reverse.** A new deployment surface must call the shared `patch-origin`
 helpers; do not re-implement a local `source === "model"` check.
+
+---
+
+## 2026-11-29 — v3 WP7
+
+### D-061 — Every live CMS write goes through `cms/deploy.ts`
+
+**Decision.** The platform gateway and the self-healing pipeline both call
+`deployPatch()` for live mutations. The pipeline no longer calls
+`connector.applyMutations()` directly; it passes only the already-approved
+subset and lets `deployPatch()` apply, verify, and roll back.
+
+**Reason.** Two independent write paths made it possible for one to skip the
+approval, snapshot, or audit guarantees enforced by the other.
+
+**Reverse.** A new write surface must call `deployPatch()`; do not add a second
+connector mutation path.
+
+### D-062 — The rollback entry must exist before the first write
+
+**Decision.** On a non-dry-run deploy with selected mutations, `deployPatch()`
+reads the snapshot, records it in a `RollbackStore`, and only then calls
+`applyMutations()`. The resulting `DeploymentResult.snapshotId` is the single
+source used by gateway history, rollback events, and audit metadata.
+
+**Reason.** Recording a snapshot after a successful deploy would leave a window
+where a failed or partial write had no rollback record.
+
+**Reverse.** A store that cannot record before apply must fail the deploy closed;
+it may never skip the entry for convenience.
+
+### D-063 — Queued and dry-run patches have no rollback entry
+
+**Decision.** `dry_run` and `queued` results carry `snapshotId: null` and do not
+touch the rollback store or connector. Only a write-eligible patch gets an
+entry.
+
+**Reason.** A rollback record implies a reversible live change existed. Creating
+one for a preview or a withheld patch would pollute the audit trail.
+
+**Reverse.** Any new status that can write must first satisfy D-062.

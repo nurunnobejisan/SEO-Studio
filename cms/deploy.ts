@@ -13,6 +13,7 @@
 
 import { canDeployMutation, isModelOriginPatch } from "../ai/patch-origin.ts";
 import type { FixPatch, PatchMutation } from "../ai/types.ts";
+import { createRollbackStore, type RollbackStore } from "../healing/rollback-store.ts";
 import type {
   CmsConnector,
   ConnectorMutation,
@@ -36,6 +37,8 @@ export interface DeployOptions {
   sleep?: (ms: number) => Promise<void>;
   /** ISO timestamp for the result record. */
   now?: string;
+  /** Rollback store that receives a pre-write snapshot on every live deploy. */
+  rollbackStore?: RollbackStore;
 }
 
 /** Convert a Phase 2 patch mutation into a platform-agnostic connector mutation. */
@@ -101,7 +104,8 @@ export async function deployPatch(
     platform: options.connector.platform,
     diff,
     timestamp: now,
-  } as const;
+    snapshotId: null as string | null,
+  };
 
   if (options.dryRun) {
     return { ...base, status: "dry_run", applied: 0, queued, rolledBack: false, errors: [] };
@@ -122,6 +126,7 @@ export async function deployPatch(
   }
 
   const connectorMutations = selected.map(toConnectorMutation);
+  const rollbackStore = options.rollbackStore ?? createRollbackStore();
   let snapshot: Record<string, unknown> = {};
   try {
     snapshot = await options.connector.readSnapshot();
@@ -135,6 +140,17 @@ export async function deployPatch(
       errors: [`snapshot failed: ${messageOf(error)}`],
     };
   }
+
+  // No CMS write happens until the rollback entry exists.
+  const rollbackRecord = rollbackStore.record({
+    patchId: patch.patchId,
+    targetUrl: patch.targetUrl,
+    platform: options.connector.platform,
+    snapshot,
+    reason: `pre-deploy snapshot for ${patch.patchId}`,
+    now,
+  });
+  base.snapshotId = rollbackRecord.id;
 
   let applied: number;
   try {

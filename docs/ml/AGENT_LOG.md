@@ -92,6 +92,16 @@ that human-approved patch through. Client-supplied approval flags are stripped
 from deployment payloads. Decisions D-058–D-060 recorded. No model-generated
 fix was deployed, and no approval was self-granted. PR: #131.
 
+### WP7 — Rollback-enforced CMS deploy (`ml/v3-wp7-rollback-enforced-deploy`)
+
+`cms/deploy.ts` is now the only live-write path used by both the platform
+gateway and the self-healing pipeline. It records a pre-write snapshot in
+`healing/rollback-store.ts` before the first connector mutation and returns the
+snapshot id on `DeploymentResult`; gateway history and audit records reuse that
+entry instead of creating a second one. Dry runs and queued patches create no
+rollback entry and perform no write. Tests use CMS fakes only. Decisions
+D-061–D-063 recorded.
+
 ---
 
 # SEO-Studio AI SEO Model (v1) — Agent Log

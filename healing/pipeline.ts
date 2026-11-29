@@ -13,7 +13,7 @@
 
 import { generateFixPatch } from "../ai/orchestrator.ts";
 import type { FixPatch, PatchMutation } from "../ai/types.ts";
-import { previewPatchDiff, toConnectorMutation } from "../cms/deploy.ts";
+import { deployPatch, previewPatchDiff } from "../cms/deploy.ts";
 import type { DeploymentResult, CmsConnector } from "../cms/types.ts";
 import {
   DEFAULT_AUTOPILOT_POLICY,
@@ -107,14 +107,33 @@ export async function runHealingPipeline(options: HealingRunOptions): Promise<He
     }, now());
   }
 
-  /* Step 4 — atomic deploy + snapshot backup -------------------------------- */
-  let snapshot: Record<string, unknown> = {};
-  try {
-    snapshot = await connector.readSnapshot();
-  } catch (error) {
+  /* Step 4 — guarded CMS deploy; cms/deploy writes the rollback entry first -- */
+  events.emit({
+    type: "deployment_started",
+    message: `Deploying ${selected.length} mutation(s) to ${connector.platform}`,
+    patchId: patch.patchId,
+    targetUrl,
+    data: { selected: selected.length },
+  });
+
+  const deploymentResult = await deployPatch(
+    { ...patch, mutations: selected },
+    {
+      connector,
+      approveAll: true,
+      rollbackStore,
+      verify: false,
+      settleMs: options.settleMs,
+      sleep: options.sleep,
+      now: now(),
+    }
+  );
+  const snapshotId = deploymentResult.snapshotId ?? null;
+
+  if (deploymentResult.status === "failed") {
     events.emit({
       type: "alert",
-      message: `Snapshot failed: ${messageOf(error)}`,
+      message: deploymentResult.errors[0] ?? "Snapshot failed",
       patchId: patch.patchId,
       targetUrl,
       level: "error",
@@ -124,7 +143,7 @@ export async function runHealingPipeline(options: HealingRunOptions): Promise<He
       targetUrl,
       patchId: patch.patchId,
       approval,
-      deployment: buildDeployment(patch, connector.platform, "failed", 0, false, [messageOf(error)], now()),
+      deployment: deploymentResult,
       verification: null,
       snapshotId: null,
       events: events.all().slice(eventStart),
@@ -132,35 +151,16 @@ export async function runHealingPipeline(options: HealingRunOptions): Promise<He
     }, now());
   }
 
-  const record = rollbackStore.record({
-    patchId: patch.patchId,
-    targetUrl,
-    platform: connector.platform,
-    snapshot,
-    reason: "pre-deploy snapshot",
-    now: startedAt,
-  });
-  events.emit({
-    type: "deployment_started",
-    message: `Deploying ${selected.length} mutation(s) to ${connector.platform}`,
-    patchId: patch.patchId,
-    targetUrl,
-    data: { snapshotId: record.id, version: record.version },
-  });
-
-  const connectorMutations = selected.map(toConnectorMutation);
-  let applied: number;
-  try {
-    const result = await connector.applyMutations(connectorMutations);
-    if (!result.ok) {
-      await safeRestore(connector, snapshot);
-      return rollbackResult(events, eventStart, rollbackStore, patch, connector.platform, result.errors, approval, record.id, now, startedAt, targetUrl);
-    }
-    applied = result.applied;
-  } catch (error) {
-    await safeRestore(connector, snapshot);
-    return rollbackResult(events, eventStart, rollbackStore, patch, connector.platform, [messageOf(error)], approval, record.id, now, startedAt, targetUrl);
+  if (deploymentResult.status !== "deployed") {
+    return rollbackResult(
+      events, eventStart, rollbackStore, patch, connector.platform,
+      deploymentResult.errors, approval, snapshotId ?? "", now, startedAt, targetUrl
+    );
   }
+
+  const applied = deploymentResult.applied;
+  const rollbackRecord = snapshotId ? rollbackStore.get(snapshotId) : null;
+  const snapshot = rollbackRecord?.snapshot ?? {};
 
   /* Step 5 — post-fix verification loop ------------------------------------ */
   if (options.settleMs && options.settleMs > 0) {
@@ -187,7 +187,7 @@ export async function runHealingPipeline(options: HealingRunOptions): Promise<He
 
   if (!verified) {
     await safeRestore(connector, snapshot);
-    const result = rollbackResult(events, eventStart, rollbackStore, patch, connector.platform, verification.errors, approval, record.id, now, startedAt, targetUrl, verification);
+    const result = rollbackResult(events, eventStart, rollbackStore, patch, connector.platform, verification.errors, approval, snapshotId ?? "", now, startedAt, targetUrl, verification);
     return result;
   }
 
@@ -212,7 +212,7 @@ export async function runHealingPipeline(options: HealingRunOptions): Promise<He
     approval,
     deployment: buildDeployment(patch, connector.platform, "deployed", applied, false, [], now()),
     verification,
-    snapshotId: record.id,
+    snapshotId,
     events: events.all().slice(eventStart),
     startedAt,
   }, now());
