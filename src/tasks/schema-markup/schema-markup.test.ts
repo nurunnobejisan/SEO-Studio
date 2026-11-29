@@ -3,7 +3,8 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { createCrawlRun, upsertCrawlPages, type CrawlPageRecord } from "@/core/crawler";
 import { runSchemaMarkupTask } from "./index";
-import { validateSchemaMarkupItems } from "./validator";
+import { validateSchemaMarkupItems, validateStructuredData } from "./validator";
+import type { SchemaMarkupItemDraft, SchemaPageCandidate } from "./schema";
 
 const FIXTURE_PATH = path.resolve(__dirname, "../../../tests/fixtures/schema-markup.json");
 const fixture = JSON.parse(fs.readFileSync(FIXTURE_PATH, "utf-8")) as {
@@ -129,5 +130,81 @@ describe("tasks/schema-markup", () => {
     expect(result.output.items).toHaveLength(1);
     expect(result.output.summary.missingSchemaPages).toBe(1);
     expect(result.output.combinedJsonLdScript).toContain("application/ld+json");
+  });
+});
+
+describe("tasks/schema-markup structured data validation", () => {
+  const pageUrl = "https://harborview.example.com/";
+  const candidate: SchemaPageCandidate = {
+    pageUrl,
+    title: "The Harborview Hotel",
+    metaDescription: "",
+    h1: "The Harborview Hotel",
+    existingTypes: [],
+    existingJsonLdRaw: [],
+    openGraph: {},
+  };
+  const completeHotel: Record<string, unknown> = {
+    "@context": "https://schema.org",
+    "@type": "Hotel",
+    name: "The Harborview Hotel",
+    address: { "@type": "PostalAddress", addressLocality: "Charleston", addressRegion: "SC" },
+  };
+
+  it("accepts a complete Hotel block and labels eligibility as estimated, not guaranteed", () => {
+    const result = validateStructuredData(completeHotel);
+    expect(result.errors).toEqual([]);
+    expect(result.warnings).toEqual([]);
+    expect(result.types).toEqual(["Hotel"]);
+    expect(result.richResultEligibility).toEqual([
+      {
+        type: "Hotel",
+        eligibility: "supported",
+        reason: expect.stringContaining("not guaranteed"),
+        provenance: "estimated",
+      },
+    ]);
+  });
+
+  it("surfaces missing required properties as warnings and partial eligibility", () => {
+    const result = validateStructuredData({ "@type": "Product", name: "Room package" });
+    expect(result.errors).toEqual([]);
+    expect(result.warnings).toContain('$.Product: missing required property "offers"');
+    expect(result.richResultEligibility[0]).toMatchObject({
+      type: "Product",
+      eligibility: "partial",
+      provenance: "estimated",
+      reason: expect.stringContaining("offers"),
+    });
+  });
+
+  it("rejects unknown Schema.org types as unavailable and feeds them into task feedback", () => {
+    const unknown = validateStructuredData({ "@context": "https://schema.org", "@type": "FakeHotel", name: "X" });
+    expect(unknown.errors).toContain('unknown schema type "FakeHotel"');
+    expect(unknown.richResultEligibility[0]).toMatchObject({ eligibility: "unavailable", provenance: "unavailable" });
+
+    const outcome = validateSchemaMarkupItems({
+      draft: [
+        {
+          pageUrl,
+          schemaType: "FakeHotel",
+          existingTypes: [],
+          status: "missing",
+          jsonLd: { "@context": "https://schema.org", "@type": "FakeHotel", name: "X" },
+          notes: "Draft",
+        },
+      ],
+      candidates: [candidate],
+    });
+    expect(outcome.valid).toBe(false);
+    expect((outcome.feedback ?? []).some((line) => line.includes('unknown schema type "FakeHotel"'))).toBe(true);
+  });
+
+  it("preserves the existing valid-result shape and does not flag a complete fixture item", () => {
+    const draft = fixture.items[0] as SchemaMarkupItemDraft;
+    const outcome = validateSchemaMarkupItems({ draft: [draft], candidates: [candidate] });
+    expect(outcome.valid).toBe(true);
+    expect(outcome.normalized).toEqual([draft]);
+    expect(outcome.flags).toEqual([]);
   });
 });
