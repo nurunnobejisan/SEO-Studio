@@ -19,7 +19,18 @@ import type { PageAuditData } from "../types/extension";
 /** Facts the content script already extracts for every audited page. */
 export type PageTypeAuditInput = Pick<
   PageAuditData,
-  "url" | "hostname" | "title" | "metaDesc" | "metaRobots" | "language" | "canonical" | "words" | "schemas" | "hasViewport"
+  | "url"
+  | "hostname"
+  | "title"
+  | "metaDesc"
+  | "metaRobots"
+  | "language"
+  | "hreflangAlternates"
+  | "contentLanguage"
+  | "canonical"
+  | "words"
+  | "schemas"
+  | "hasViewport"
 >;
 
 /** DOM signals the audit payload does not store but the DOM has at hand. */
@@ -49,6 +60,8 @@ export function classifyPageTypeForAudit(
       canonical: audit.canonical || null,
       metaRobots: audit.metaRobots ?? null,
       language: audit.language ?? null,
+      hreflangAlternates: audit.hreflangAlternates ?? [],
+      contentLanguage: audit.contentLanguage ?? null,
       hasViewport: audit.hasViewport,
       wordCount: audit.words,
       textContent: dom.textContent,

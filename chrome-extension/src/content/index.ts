@@ -498,6 +498,15 @@ function extractComprehensivePageData(): PageAuditData {
   const canonical = document.querySelector('link[rel="canonical"]')?.getAttribute("href") || "";
   const metaRobots = document.querySelector('meta[name="robots"]')?.getAttribute("content") || "index, follow";
   const language = document.documentElement.lang || "en";
+  // Read-only WS2 international signals; no host-page mutation.
+  const hreflangAlternates = Array.from(
+    document.querySelectorAll('link[rel~="alternate"][hreflang][href]')
+  ).map((link) => ({
+    lang: link.getAttribute("hreflang") || "",
+    href: link.getAttribute("href") || "",
+  })).filter((alternate) => alternate.lang && alternate.href);
+  const contentLanguage =
+    document.querySelector('meta[http-equiv="content-language"]')?.getAttribute("content")?.trim() || null;
 
   // Accurate Google SERP Pixel Width Estimation (580px Title / 920px Meta Desc)
   const titlePixelWidth = calculatePixelWidth(title);
@@ -715,6 +724,8 @@ function extractComprehensivePageData(): PageAuditData {
       metaDesc,
       metaRobots,
       language,
+      hreflangAlternates,
+      contentLanguage,
       canonical,
       words,
       schemas,
@@ -741,6 +752,8 @@ function extractComprehensivePageData(): PageAuditData {
     metaDescPixelWidth,
     metaRobots,
     language,
+    hreflangAlternates,
+    contentLanguage,
     canonical,
     siteCategory: categoryResult.category,
     siteCategoryLabel: categoryResult.label,

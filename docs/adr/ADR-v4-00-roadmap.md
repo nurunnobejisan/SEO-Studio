@@ -260,9 +260,10 @@ Two tenants run in parallel through
 
 - `src/engine/pixelCalculator.ts` — measured Latin width table, 580 px title / 920 px meta limits.
 - `rules/types.ts:102-124` — `PageSnapshot` has `language: string | null` but **no hreflang list**.
-- `chrome-extension/src/content/training-capture.ts` and `rules/html-snapshot.ts` — extraction
-  surfaces where `hreflang` alternates would be read (`docs/ARCHITECTURE.md:107` claims hreflang
-  alternates are captured; the normalized `PageSnapshot` does not carry them).
+- `shared/ts/training-capture.ts` (corrected path — the ADR draft said
+  `chrome-extension/src/content/training-capture.ts`) and `rules/html-snapshot.ts` — extraction
+  surfaces where `hreflang` alternates are read. PR 2a now carries them into the normalized
+  `PageSnapshot` as optional `hreflangAlternates` / `contentLanguage` fields.
 - `src/components/ContentStudio.tsx`, `src/components/pages/KeywordMatrixClient.tsx`,
   `templates/` and `src/packs/` — where localized title/meta/schema generation plugs in.
 - `ai/router.ts`, `ai/types.ts` (`TaskKind`), `ml/eval/golden_v2/` — where a new

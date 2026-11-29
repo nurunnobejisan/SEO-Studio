@@ -78,6 +78,10 @@ export interface PageAuditData {
   metaDescPixelWidth?: number;
   metaRobots?: string;
   language?: string;
+  /** Read-only declared alternates from `link[rel=alternate][hreflang]` (WS2). */
+  hreflangAlternates?: Array<{ lang: string; href: string }>;
+  /** HTTP/meta `Content-Language`, when available (WS2). */
+  contentLanguage?: string | null;
   canonical: string;
   siteCategory?: UniversalSiteCategory;
   siteCategoryLabel?: string;

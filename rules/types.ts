@@ -107,6 +107,10 @@ export interface PageSnapshot {
   canonical: string | null;
   metaRobots: string | null;
   language: string | null;
+  /** Declared `<link rel="alternate" hreflang>` pairs (WS2). Optional so older callers stay valid. */
+  hreflangAlternates?: Array<{ lang: string; href: string }>;
+  /** HTTP/meta `Content-Language`, when available (WS2). */
+  contentLanguage?: string | null;
   headings: HeadingEntry[];
   images: ImageAsset[];
   links: LinkEntry[];
