@@ -703,3 +703,5 @@ defaults list. No score, promotion, review approval or merge was performed;
 all PRs remain open and all golden-v2 rows remain unreviewed. Also removed
 the test-generated `data/ai/gate-metrics.jsonl` from git and added a test-only
 in-memory metrics sink (D-048) so CI can no longer dirty a tracked file.
+Also modernised the touched classifier annotations/imports so `ruff check` is
+clean on every Python file changed by this stacked chain (no behaviour change).

@@ -27,9 +27,10 @@ import json
 import math
 import re
 import sys
+from collections.abc import Mapping, Sequence
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
+from typing import Any, Optional
 
 from ml.registry import LicenceError, load_registry
 
@@ -69,7 +70,7 @@ def _bucket_words(word_count: int) -> str:
     return str(min(int(math.log2(word_count)) + 1, 16))
 
 
-def _hashed_token(token: str, buckets: int = _TEXT_BUCKETS) -> Tuple[str, float]:
+def _hashed_token(token: str, buckets: int = _TEXT_BUCKETS) -> tuple[str, float]:
     """Deterministic token bucket shared byte-for-byte with the TS port (D-044)."""
     digest = hashlib.sha256(token.encode("utf-8")).digest()[:8]
     value = int.from_bytes(digest, "big")
@@ -77,13 +78,13 @@ def _hashed_token(token: str, buckets: int = _TEXT_BUCKETS) -> Tuple[str, float]
     return f"tok:{value % buckets}", sign
 
 
-def extract_features(example_input: Mapping[str, Any]) -> Dict[str, float]:
+def extract_features(example_input: Mapping[str, Any]) -> dict[str, float]:
     """Deterministic sparse features from a measured page input.
 
     Only measured fields are read. Unknown fields are ignored rather than
     guessed at — a missing measurement is an absent feature, not a zero.
     """
-    features: Dict[str, float] = {}
+    features: dict[str, float] = {}
     measured = example_input.get("measured")
     measured = measured if isinstance(measured, Mapping) else {}
 
@@ -112,7 +113,7 @@ def extract_features(example_input: Mapping[str, Any]) -> Dict[str, float]:
 
     text = example_input.get("text")
     if isinstance(text, str):
-        counts: Dict[str, float] = {}
+        counts: dict[str, float] = {}
         for token in _TOKEN_SPLIT.findall(text.lower())[:_MAX_TEXT_TOKENS]:
             if len(token) < 3:
                 continue
@@ -136,13 +137,13 @@ def _sigmoid(score: float) -> float:
 
 
 def train(
-    rows: Sequence[Tuple[Dict[str, float], str]],
+    rows: Sequence[tuple[dict[str, float], str]],
     *,
     epochs: int = 80,
     learning_rate: float = 0.5,
     l2: float = 0.01,
     seed: int = 1795487332,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """One-vs-rest logistic regression, full-batch, deterministic.
 
     ``seed`` is accepted for signature stability and future SGD; the current
@@ -167,10 +168,10 @@ def train(
         [1.0 if label == target else 0.0 for target in labels] for _, label in rows
     ]
 
-    weights: Dict[str, Dict[str, float]] = {
-        target: {name: 0.0 for name in feature_names} for target in labels
+    weights: dict[str, dict[str, float]] = {
+        target: dict.fromkeys(feature_names, 0.0) for target in labels
     }
-    bias: Dict[str, float] = {target: 0.0 for target in labels}
+    bias: dict[str, float] = dict.fromkeys(labels, 0.0)
 
     for _ in range(epochs):
         for position, target in enumerate(labels):
@@ -180,7 +181,7 @@ def train(
             for row_position, row in enumerate(matrix):
                 score = bias[target] + sum(
                     column[name] * value
-                    for name, value in zip(feature_names, row)
+                    for name, value in zip(feature_names, row)  # noqa: B905 - Python 3.9 compatible; lengths checked above
                     if value
                 )
                 error = _sigmoid(score) - targets[row_position][position]
@@ -218,10 +219,10 @@ def train(
 # ------------------------------------------------------------- prediction --
 
 
-def predict_proba(model: Mapping[str, Any], example_input: Mapping[str, Any]) -> Dict[str, float]:
+def predict_proba(model: Mapping[str, Any], example_input: Mapping[str, Any]) -> dict[str, float]:
     """Sigmoid score per label — uncalibrated, for ranking only."""
     features = extract_features(example_input)
-    scores: Dict[str, float] = {}
+    scores: dict[str, float] = {}
     for label in model["labels"]:
         weights = model["weights"][label]
         score = float(model["bias"][label]) + sum(
@@ -248,15 +249,15 @@ def predict(model: Mapping[str, Any], example_input: Mapping[str, Any]) -> str:
 
 def confusion_matrix(
     y_true: Sequence[str], y_pred: Sequence[str], labels: Optional[Sequence[str]] = None
-) -> Dict[str, Dict[str, int]]:
+) -> dict[str, dict[str, int]]:
     if len(y_true) != len(y_pred):
         raise ValueError("y_true and y_pred must have the same length")
     if labels is None:
         labels = sorted(set(y_true) | set(y_pred))
-    matrix: Dict[str, Dict[str, int]] = {
-        truth: {label: 0 for label in labels} for truth in labels
+    matrix: dict[str, dict[str, int]] = {
+        truth: dict.fromkeys(labels, 0) for truth in labels
     }
-    for truth, predicted in zip(y_true, y_pred):
+    for truth, predicted in zip(y_true, y_pred):  # noqa: B905 - lengths checked above
         matrix[truth][predicted] = matrix[truth].get(predicted, 0) + 1
     return matrix
 
@@ -272,11 +273,23 @@ def macro_f1(y_true: Sequence[str], y_pred: Sequence[str]) -> float:
     if not y_true:
         return 0.0
     labels = sorted(set(y_true) | set(y_pred))
-    scores: List[float] = []
+    scores: list[float] = []
     for label in labels:
-        tp = sum(1 for t, p in zip(y_true, y_pred) if t == label and p == label)
-        fp = sum(1 for t, p in zip(y_true, y_pred) if t != label and p == label)
-        fn = sum(1 for t, p in zip(y_true, y_pred) if t == label and p != label)
+        tp = sum(
+            1
+            for t, p in zip(y_true, y_pred)  # noqa: B905 - lengths checked above
+            if t == label and p == label
+        )
+        fp = sum(
+            1
+            for t, p in zip(y_true, y_pred)  # noqa: B905 - lengths checked above
+            if t != label and p == label
+        )
+        fn = sum(
+            1
+            for t, p in zip(y_true, y_pred)  # noqa: B905 - lengths checked above
+            if t == label and p != label
+        )
         precision = tp / (tp + fp) if tp + fp else 0.0
         recall = tp / (tp + fn) if tp + fn else 0.0
         scores.append(
@@ -293,7 +306,7 @@ def save_model(model: Mapping[str, Any], path: Path) -> None:
     path.write_text(json.dumps(model, indent=2, sort_keys=True), encoding="utf-8")
 
 
-def load_model(path: Path) -> Dict[str, Any]:
+def load_model(path: Path) -> dict[str, Any]:
     model = json.loads(path.read_text(encoding="utf-8"))
     if model.get("version") != MODEL_VERSION:
         raise ValueError(f"unsupported model version: {model.get('version')}")
@@ -306,8 +319,8 @@ def load_model(path: Path) -> Dict[str, Any]:
 # -------------------------------------------------------------------- CLI --
 
 
-def _load_rows(path: Path) -> List[Dict[str, Any]]:
-    rows: List[Dict[str, Any]] = []
+def _load_rows(path: Path) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
     for line_number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
         line = line.strip()
         if not line:
@@ -319,10 +332,10 @@ def _load_rows(path: Path) -> List[Dict[str, Any]]:
     return rows
 
 
-def _gated_training_pairs(rows: Sequence[Mapping[str, Any]]) -> List[Tuple[Dict[str, float], str]]:
+def _gated_training_pairs(rows: Sequence[Mapping[str, Any]]) -> list[tuple[dict[str, float], str]]:
     """Licence-gate every row (rules 3 and 6) and pair features with labels."""
     registry = load_registry()
-    pairs: List[Tuple[Dict[str, float], str]] = []
+    pairs: list[tuple[dict[str, float], str]] = []
     for position, row in enumerate(rows):
         source = str(row.get("source", ""))
         if row.get("synthetic") is True:
@@ -367,8 +380,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         return 0
 
     model = load_model(args.model)
-    y_true: List[str] = []
-    y_pred: List[str] = []
+    y_true: list[str] = []
+    y_pred: list[str] = []
     for position, row in enumerate(rows):
         truth = (row.get("output") or {}).get("pageType")
         if not isinstance(truth, str):
