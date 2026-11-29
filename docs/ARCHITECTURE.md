@@ -202,6 +202,21 @@ Standard character counting fails to reflect actual Google SERP truncation becau
 
 The engine evaluates titles against the `580px` desktop limit and descriptions against the `920px` snippet limit, calculating exact physical widths and remaining pixel buffers in real time.
 
+For Bengali copy (WS2 PR 2b) the engine uses `src/engine/bengali-widths.ts` and the generated
+`bengali-widths.generated.ts` instead of guessed glyph widths:
+
+- `scripts/generate-bengali-widths.ts` measures every base, dependent-vowel, conjunct and sample-phrase
+  **grapheme cluster** with `@napi-rs/canvas` `measureText` at 20px (title) and 14px (description).
+  Isolated Bengali vowel signs and virama conjuncts measure incorrectly, so cluster measurement is
+  required; the sum of measured clusters equals the measured whole string.
+- The font is pinned `Noto Sans Bengali` (OFL-1.1) in `assets/fonts/` with a committed SHA-256;
+  see `assets/fonts/README.md`. The generator writes identical modules for the app and extension
+  bundles. `npm run widths:generate` regenerates; `npm run widths:check` detects drift.
+- Strings containing Bengali also use measured widths for spaces/digits/punctuation. An unseen
+  cluster is resolved from measured prefixes plus measured mark deltas — never a default width.
+- `validators/serpOptimizer.ts` now delegates to the same calculator, so audits, the SEO linter and
+  the UI share one width source. Latin values are unchanged.
+
 ### 5.2 Brand Guardrails Engine (`brandGuardrails.ts`)
 Enforces franchise standards across 5 major hospitality classifications:
 - **Marriott Bonvoy**: Max 60-character titles, prohibited terms (`free breakfast`, `marriott rewards`, `bonvoy rewards`, `best hotel`, `cheapest rate`), and the mandatory suffix `Marriott Bonvoy`.

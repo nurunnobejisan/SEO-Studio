@@ -18,6 +18,15 @@ All three upstream projects are licensed under the permissive **MIT License**, p
 | [`every-app/open-seo`](https://github.com/every-app/open-seo) | Ben Senescu | MIT | TypeScript MCP tools (GSC, GA4, Site Audit, Backlinks, SERP tracking, AI Visibility, DataForSEO), workflow engines |
 | [`AminForou/mcp-gsc`](https://github.com/AminForou/mcp-gsc) | Amin Foroutan | MIT | 21 Google Search Console API tools, period-over-period search analytics, URL inspection API, sitemap tools, workflow skills |
 
+### Measurement font (WS2)
+
+`assets/fonts/NotoSansBengali-Variable.ttf` comes from the Google Fonts
+[`ofl/notosansbengali`](https://github.com/google/fonts/tree/main/ofl/notosansbengali)
+directory and is licensed under the **SIL Open Font License 1.1** (full text in
+`assets/fonts/OFL.txt`). It is used offline by `scripts/generate-bengali-widths.ts`
+to measure Bengali glyph widths; it is not bundled into client pages and is not
+training data. Full provenance and SHA-256 digests are in `assets/fonts/README.md`.
+
 ---
 
 ## 2. Detailed Module & File Integration Mapping

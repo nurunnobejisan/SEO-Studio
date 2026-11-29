@@ -3,7 +3,16 @@
  * 
  * Provides exact pixel-width estimation for Google SERP typography (Arial / Roboto)
  * matching Desktop Title (580px ceiling) and Meta Description (920px ceiling).
+ *
+ * Bengali widths come from the generated, canvas-measured table (WS2 PR 2b).
  */
+
+import {
+  bengaliGraphemeWidth,
+  containsBengali,
+  graphemeSegments,
+  measuredGraphemeWidth,
+} from "./bengali-widths";
 
 const CHAR_WIDTH_MAP: Record<string, number> = {
   // Uppercase wide characters
@@ -29,11 +38,27 @@ const DEFAULT_CHAR_WIDTH = 9;
 export const TITLE_PIXEL_LIMIT = 580;
 export const META_DESC_PIXEL_LIMIT = 920;
 
-export function calculatePixelWidth(str: string | null | undefined): number {
+/** Measured SERP width; `sizePx` selects the 20px title or 14px description table. */
+export function calculatePixelWidth(
+  str: string | null | undefined,
+  sizePx: 20 | 14 = 20
+): number {
   if (!str) return 0;
+  const bengaliContext = containsBengali(str);
   let total = 0;
-  for (const char of str) {
-    total += CHAR_WIDTH_MAP[char] ?? DEFAULT_CHAR_WIDTH;
+  for (const grapheme of graphemeSegments(str)) {
+    if (bengaliContext) {
+      const measured = measuredGraphemeWidth(grapheme, sizePx);
+      if (measured !== undefined) {
+        total += measured;
+        continue;
+      }
+      if (containsBengali(grapheme)) {
+        total += bengaliGraphemeWidth(grapheme, sizePx);
+        continue;
+      }
+    }
+    for (const char of grapheme) total += CHAR_WIDTH_MAP[char] ?? DEFAULT_CHAR_WIDTH;
   }
   return total;
 }
@@ -59,7 +84,7 @@ export function getMetaDescPixelStatus(desc: string | null | undefined): {
   status: PixelBudgetStatus;
   isOver: boolean;
 } {
-  const pixelWidth = calculatePixelWidth(desc);
+  const pixelWidth = calculatePixelWidth(desc, 14);
   const isOver = pixelWidth > META_DESC_PIXEL_LIMIT;
   return {
     pixelWidth,
