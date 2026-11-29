@@ -270,8 +270,8 @@ def test_cli_build_then_fit_end_to_end(tmp_path: Path) -> None:
 
 
 def test_fit_report_records_the_085_gate_without_inventing_a_score() -> None:
-    from ml.train.build_classifier import fit_classifier
     from ml.retrieve.classifier import CLASSIFIER_GATE_MACRO_F1
+    from ml.train.build_classifier import fit_classifier
 
     _model, unmeasured = fit_classifier([], [])
     assert unmeasured["gateMacroF1"] == 0.85

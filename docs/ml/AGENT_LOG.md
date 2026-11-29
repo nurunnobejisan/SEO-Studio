@@ -599,7 +599,8 @@ built too (see its section above). What remains open:
 - **WP7 (topology-dependent hardening):** proxy-aware client keys, TLS
   termination, and network placement are decisions about a deployment that
   does not exist yet; D-042 records the exact condition under which each can
-  be revisited instead of hard-coding guesses.
+  be revisited instead of hard-coding guesses. The deployment-independent
+  production bounds are now in D-046.
 
 ## v2 follow-up pass complete — all ten packages built
 
@@ -617,10 +618,16 @@ full branch chain.
 - D-037 extension proxies all tuned inference through the app backend.
 - D-038 Common Crawl metadata slice recorded as proposal only.
 - Weekly cron scheduled Mondays 06:00 UTC; reports-only PRs.
+- D-043 Tier 2 golden coverage (25 reviewed cases/task) and required gate
+  declarations; D-044 cross-runtime `sha256-8` features + 0.85 classifier
+  gate; D-045 durable telemetry and measured breaker trips; D-046 fail-closed
+  serving bounds and local-only merge script; D-047 extension source scan.
 
 ## What the human should do next
 
-1. Merge the stacked PRs in order (#79 → #82 → #84 → #85 → #86 → WP10).
+1. Merge every stacked PR in order: #79 → #82 → #84 → #85 → #86 → #87 →
+   #88 → #89 → #90 → #91, then #118 → #119 → #124 → #127 → #129. None is
+   merged by the agent; do not force-push or rewrite history.
 2. Review/act on the golden v2 candidates in the review queue
    (`/settings/ai-training/review`) — approvals are human-only.
 3. Pull raw sources into the private dataset repo and run the GPU job per
@@ -686,3 +693,15 @@ Added `tests/extension-source-scan.test.ts` to enforce the D-037 promise in CI:
 no direct model endpoint or credential literals in the extension engine, no
 direct fetch from the legacy custom-model client, and exactly one proxy fetch
 to `/api/extension/infer` with the operator token (D-047). Merge after PR #127.
+
+## Second follow-up pass — docs refresh (`ml/v2-wp10-docs-refresh`)
+
+Refreshed `docs/ml/PROGRESS.md` with phases 23–27 and a truthful score-log row
+for the second stacked pass (PRs #118, #119, #124, #127, #129). Updated the
+human-next-steps list to include the full chain and added D-043…D-047 to the
+defaults list. No score, promotion, review approval or merge was performed;
+all PRs remain open and all golden-v2 rows remain unreviewed. Also removed
+the test-generated `data/ai/gate-metrics.jsonl` from git and added a test-only
+in-memory metrics sink (D-048) so CI can no longer dirty a tracked file.
+Also modernised the touched classifier annotations/imports so `ruff check` is
+clean on every Python file changed by this stacked chain (no behaviour change).

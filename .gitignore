@@ -137,3 +137,6 @@ data/daily-session/
 
 # Generated audit output
 output/
+
+# Adapter telemetry is runtime data, never source (D-045/D-047).
+data/ai/

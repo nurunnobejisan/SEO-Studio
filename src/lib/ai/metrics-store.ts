@@ -102,7 +102,20 @@ function createSupabaseSink(): AdapterMetricSink {
   };
 }
 
+/** In tests, keep telemetry in memory so CI never mutates tracked data files. */
+let testRows: AdapterMetricRow[] = [];
+const inMemorySink: AdapterMetricSink = {
+  async record(row) {
+    testRows.push(row);
+    if (testRows.length > 10_000) testRows = testRows.slice(-10_000);
+  },
+  async read(limit) {
+    return testRows.slice(-limit).reverse();
+  },
+};
+
 function createLocalSink(): AdapterMetricSink {
+  if (process.env.NODE_ENV === "test" || process.env.VITEST) return inMemorySink;
   const file = seoStudioDataFile(METRICS_FILE);
   return {
     async record(row) {

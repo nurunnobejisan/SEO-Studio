@@ -845,3 +845,20 @@ endpoint directly" into a CI-enforced invariant.
 **Reverse.** Adding a direct provider integration requires a new decision,
 a rewrite of the backend-route guarantee, and updated tests — not a test
 exception.
+
+### D-048 — Test runs never write adapter telemetry to a tracked path
+
+**Date.** 2026-11-29 (v2 WP10 docs pass).
+
+**Decision.** `src/lib/ai/metrics-store.ts` uses a bounded in-memory sink when
+`NODE_ENV=test` or `VITEST` is set, so `npm test` cannot create or modify
+`data/ai/gate-metrics.jsonl`. That runtime file is removed from git and
+covered by `.gitignore`. Supabase and local NDJSON persistence are unchanged
+in production.
+
+**Reason.** An earlier stacked PR accidentally committed a test-generated
+telemetry file. Keeping runtime data out of git is a hard rule and tests must
+not dirty the worktree.
+
+**Reverse.** Restoring a tracked telemetry file requires a new decision and
+proof that no client-derived content can enter it; the default stays ignored.
