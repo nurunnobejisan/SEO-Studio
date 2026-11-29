@@ -146,12 +146,7 @@ export function SchemaBuilderTool() {
       <PageHeader
         title="Schema (JSON-LD) Builder"
         description="Build Zod-validated Hotel, FAQPage, and BreadcrumbList JSON-LD with strict grounding."
-        breadcrumbs={[
-          { label: "Dashboard", href: "/" },
-          { label: "Free Tools" },
-          { label: "Schema (JSON-LD) Builder" },
-        ]}
-        meta={<Badge variant="brand">Deterministic · Zod Validated</Badge>}
+                meta={<Badge variant="brand">Deterministic · Zod Validated</Badge>}
         primaryAction={
           <div className="flex flex-wrap items-center gap-2">
             {hasProperty && templateType === "Hotel" && (

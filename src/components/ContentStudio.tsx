@@ -3,11 +3,9 @@
 import { useMemo, useState } from "react";
 import { apiErrorMessage, apiFetch } from "@/lib/api";
 import {
-  HILTON_BRANDS,
   isHalfAndHalfEligible,
   keywordForSection,
   SECTION_RULES,
-  type HiltonSectionId,
 } from "@/config/hilton-rules";
 import { parseDiffSegments, validateSection } from "@/lib/hilton-validator";
 import {
@@ -16,11 +14,14 @@ import {
   type StudioCaptureSection,
 } from "@/lib/training-capture";
 import type { MatrixRow, Property } from "@/lib/types";
+import { DEFAULT_PACK_ID, getPackMeta } from "@/packs/catalog";
 import { Button, Spinner } from "@/components/ui/index";
 import { PanelCard as Card } from "@/components/data/index";
 import { TrainingCaptureCard } from "./TrainingCaptureCard";
 
-const EDITABLE_SECTIONS: HiltonSectionId[] = [
+type SectionId = keyof typeof SECTION_RULES;
+
+const EDITABLE_SECTIONS: SectionId[] = [
   "home-headline",
   "home-description",
   "usp-callout",
@@ -86,7 +87,11 @@ export function ContentStudio({ property, onPropertyChange, matrix, runId }: Pro
   const [accepted, setAccepted] = useState<Record<string, boolean>>({});
 
   const usps = useMemo(() => [usp1, usp2].map((u) => u.trim()).filter(Boolean), [usp1, usp2]);
+  const activePack = useMemo(() => getPackMeta(DEFAULT_PACK_ID) ?? getPackMeta("hotel"), []);
+  const packName = activePack?.name ?? "Active pack";
+  const propertyLabel = property.name?.trim() || property.brand?.trim() || "Property";
   const halfAndHalf = isHalfAndHalfEligible(property.brand);
+  const copyStatusId = "content-studio-status";
 
   async function handleGenerate() {
     setBusy(true);
@@ -112,7 +117,7 @@ export function ContentStudio({ property, onPropertyChange, matrix, runId }: Pro
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(apiErrorMessage(data) || "Hilton copy generation failed");
+      if (!res.ok) throw new Error(apiErrorMessage(data) || "Content generation failed");
       const generated: Record<string, string> = data.sections ?? {};
       setProposedCopy(generated);
       setAiDraft({ ...generated });
@@ -204,35 +209,36 @@ export function ContentStudio({ property, onPropertyChange, matrix, runId }: Pro
 
   return (
     <div className="space-y-6">
+      <div id={copyStatusId} role="status" aria-live="polite" aria-atomic="true" className="sr-only">
+        {busy ? "Generating content." : error ? `Error: ${error}` : docResult?.docUrl ? "Content draft ready." : ""}
+      </div>
       {error && (
         <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-body text-red-700">{error}</div>
       )}
 
       <Card
-        title="4. Hilton SEO/GEO Content Studio"
-        subtitle="Inherits approved Stage 1 keywords, enforces Hilton character/USP QA, and outputs diff-marked copy to Google Docs."
+        title={`4. ${propertyLabel} Content Studio`}
+        subtitle={`Inherits approved Stage 1 keywords, applies ${packName} rules, and outputs diff-marked local copy drafts.`}
         actions={
-          <Button onClick={handleGenerate} disabled={busy}>
+          <Button onClick={handleGenerate} disabled={busy} className="min-h-11 px-4">
             {busy ? <Spinner /> : null}
-            Generate Hilton Copy &amp; Google Doc
+            Generate Draft Copy
           </Button>
         }
       >
         <div className="grid grid-cols-1 gap-4 md:grid-cols-6">
           <div className="md:col-span-2">
-            <label className="label">Hilton Brand</label>
-            <select
-              className="input"
-              value={property.brand}
+            <label className="label" htmlFor="content-studio-brand">Brand / vertical profile</label>
+            <input
+              id="content-studio-brand"
+              className="input min-h-11"
+              aria-describedby="content-studio-brand-help"
+              value={property.brand ?? ""}
+              placeholder="Enter the brand for this property"
               onChange={(e) => onPropertyChange({ ...property, brand: e.target.value })}
-            >
-              <option value="">Select brand…</option>
-              {HILTON_BRANDS.map((b) => (
-                <option key={b} value={b}>{b}</option>
-              ))}
-            </select>
-            <div className="mt-1.5 flex items-center gap-2 text-caption">
-              <span className="text-slate-500">Half &amp; Half Eligibility:</span>
+            />
+            <div id="content-studio-brand-help" className="mt-1.5 flex items-center gap-2 text-caption">
+              <span className="text-slate-500">Pack-specific format eligibility:</span>
               <span
                 className={`rounded-full px-2 py-0.5 font-semibold ${
                   halfAndHalf ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-600"
@@ -241,12 +247,14 @@ export function ContentStudio({ property, onPropertyChange, matrix, runId }: Pro
                 {halfAndHalf ? "Yes" : "No"}
               </span>
             </div>
+            <p className="mt-1 text-caption text-slate-500">Active pack: {packName}.</p>
           </div>
 
           <div className="md:col-span-2">
-            <label className="label">USP #1 (Required for Dining &amp; Rooms)</label>
+            <label className="label" htmlFor="content-studio-usp1">USP #1 (Required for Dining &amp; Rooms)</label>
             <input
-              className="input"
+              id="content-studio-usp1"
+              className="input min-h-11"
               value={usp1}
               onChange={(e) => setUsp1(e.target.value)}
               placeholder="e.g. Rooftop cocktail bar overlooking downtown"
@@ -254,9 +262,10 @@ export function ContentStudio({ property, onPropertyChange, matrix, runId }: Pro
           </div>
 
           <div className="md:col-span-2">
-            <label className="label">USP #2 (Required for Dining &amp; Rooms)</label>
+            <label className="label" htmlFor="content-studio-usp2">USP #2 (Required for Dining &amp; Rooms)</label>
             <input
-              className="input"
+              id="content-studio-usp2"
+              className="input min-h-11"
               value={usp2}
               onChange={(e) => setUsp2(e.target.value)}
               placeholder="e.g. Steps from University of Florida campus"
@@ -264,8 +273,9 @@ export function ContentStudio({ property, onPropertyChange, matrix, runId }: Pro
           </div>
 
           <div className="md:col-span-6">
-            <label className="label">Discovery Notes (Demand Generators &amp; Property Context)</label>
+            <label className="label" htmlFor="content-studio-notes">Discovery Notes (Demand Generators &amp; Property Context)</label>
             <textarea
+              id="content-studio-notes"
               className="input min-h-[72px]"
               value={demandGenerators}
               onChange={(e) => setDemandGenerators(e.target.value)}
@@ -289,24 +299,25 @@ export function ContentStudio({ property, onPropertyChange, matrix, runId }: Pro
         </div>
 
         {docResult && (
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-body">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-body" role="status" aria-live="polite">
             {docResult.docUrl ? (
               <>
                 <span className="text-emerald-900">
-                  Hilton Google Doc ready
-                  {docResult.strippedCount ? ` (stripped ${docResult.strippedCount} instruction blocks)` : ""}.
+                  Local diff-marked copy draft ready
+                  {docResult.strippedCount ? ` (removed ${docResult.strippedCount} instruction blocks)` : ""}.
+                  {docResult.docUrl ? " An external draft document is also available." : ""}
                 </span>
                 <a
                   href={docResult.docUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="rounded-md bg-emerald-600 px-3 py-1.5 font-medium text-white hover:bg-emerald-700"
+                  className="inline-flex min-h-11 items-center rounded-md bg-emerald-600 px-3 py-2 font-medium text-white hover:bg-emerald-700 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2"
                 >
-                  Open Hilton Google Doc →
+                  Open draft document
                 </a>
               </>
             ) : (
-              <span className="text-amber-800">{docResult.warning || "Copy generated."}</span>
+              <span className="text-amber-800">{docResult.warning || "Copy generated as local diff-marked draft."}</span>
             )}
           </div>
         )}
@@ -343,9 +354,11 @@ export function ContentStudio({ property, onPropertyChange, matrix, runId }: Pro
             actions={
               <div className="flex items-center gap-2">
                 {sectionId === "dining-outlet" && (
-                  <label className="flex items-center gap-1.5 text-caption text-slate-600">
+                  <label className="flex min-h-11 items-center gap-2 text-caption text-slate-600" htmlFor={`grandfathered-${sectionId}`}>
                     <input
+                      id={`grandfathered-${sectionId}`}
                       type="checkbox"
+                      className="h-4 w-4 accent-emerald-600"
                       checked={grandfatheredOutlet}
                       onChange={(e) => setGrandfatheredOutlet(e.target.checked)}
                     />
@@ -354,10 +367,12 @@ export function ContentStudio({ property, onPropertyChange, matrix, runId }: Pro
                 )}
                 {proposed && (
                   <label
-                    className="flex items-center gap-1.5 text-caption text-slate-600"
+                    className="flex min-h-11 items-center gap-2 text-caption text-slate-600"
+                    htmlFor={`capture-${sectionId}`}
                     title="Include this section in the training capture"
                   >
                     <input
+                      id={`capture-${sectionId}`}
                       type="checkbox"
                       className="h-4 w-4 accent-emerald-600"
                       checked={accepted[sectionId] ?? true}
@@ -367,6 +382,7 @@ export function ContentStudio({ property, onPropertyChange, matrix, runId }: Pro
                   </label>
                 )}
                 <span
+                  id={`${sectionId}-char-count`}
                   className={`rounded-full px-2.5 py-0.5 text-caption font-semibold tabular-nums ${
                     check.overLimit
                       ? "bg-red-100 text-red-700"
@@ -382,8 +398,9 @@ export function ContentStudio({ property, onPropertyChange, matrix, runId }: Pro
           >
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
               <div>
-                <label className="label">Current Live Copy</label>
+                <label className="label" htmlFor={`live-copy-${sectionId}`}>Current Live Copy</label>
                 <textarea
+                  id={`live-copy-${sectionId}`}
                   className="input min-h-[110px]"
                   value={current}
                   onChange={(e) => setLiveCopy({ ...liveCopy, [sectionId]: e.target.value })}
@@ -392,11 +409,13 @@ export function ContentStudio({ property, onPropertyChange, matrix, runId }: Pro
               </div>
 
               <div>
-                <div className="mb-1 flex items-center justify-between">
-                  <span className="label mb-0">Proposed Diff Copy (**additions**, ~~removals~~)</span>
+                <div className="mb-1 flex items-center justify-between gap-2">
+                  <label className="label mb-0" htmlFor={`proposed-copy-${sectionId}`}>Proposed Diff Copy (**additions**, ~~removals~~)</label>
                   <button
                     type="button"
-                    className="text-caption text-hilton hover:underline"
+                    className="inline-flex min-h-11 items-center rounded px-2 text-caption text-hilton hover:underline focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+                    aria-controls={`proposed-copy-${sectionId}`}
+                    aria-pressed={!!editingProposed[sectionId]}
                     onClick={() =>
                       setEditingProposed({ ...editingProposed, [sectionId]: !editingProposed[sectionId] })
                     }
@@ -407,12 +426,20 @@ export function ContentStudio({ property, onPropertyChange, matrix, runId }: Pro
 
                 {editingProposed[sectionId] ? (
                   <textarea
+                    id={`proposed-copy-${sectionId}`}
                     className="input min-h-[110px] font-mono text-caption"
+                    aria-describedby={`${sectionId}-char-count`}
                     value={proposed}
                     onChange={(e) => setProposedCopy({ ...proposedCopy, [sectionId]: e.target.value })}
                   />
                 ) : (
-                  <div className="min-h-[110px] rounded-md border border-slate-200 bg-slate-50 p-3">
+                  <div
+                    id={`proposed-copy-${sectionId}`}
+                    className="min-h-[110px] rounded-md border border-slate-200 bg-slate-50 p-3"
+                    aria-describedby={`${sectionId}-char-count`}
+                    role="status"
+                    aria-live="polite"
+                  >
                     <DiffPreview text={proposed} />
                   </div>
                 )}

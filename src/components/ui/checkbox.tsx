@@ -25,7 +25,7 @@ export const Checkbox = React.forwardRef<
       ref={ref}
       id={checkboxId}
       className={cn(
-        "tap-compact peer flex h-4 w-4 shrink-0 items-center justify-center rounded-sm border border-border-strong bg-surface transition-colors duration-fast ease-telemetry data-[state=checked]:border-brand data-[state=checked]:bg-brand data-[state=checked]:text-brand-fg disabled:cursor-not-allowed disabled:opacity-50",
+        "peer flex h-4 w-4 shrink-0 items-center justify-center rounded-sm border border-border-strong bg-surface transition-colors duration-fast ease-telemetry data-[state=checked]:border-brand data-[state=checked]:bg-brand data-[state=checked]:text-brand-fg disabled:cursor-not-allowed disabled:opacity-50",
         className
       )}
       {...props}

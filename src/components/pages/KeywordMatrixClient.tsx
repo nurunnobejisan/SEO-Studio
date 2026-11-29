@@ -26,12 +26,7 @@ export function KeywordMatrixClient() {
       <PageHeader
         title="Keyword Matrix Studio"
         description="Allocate the 78-keyword pool across target pages with inline edits and approval checks."
-        breadcrumbs={[
-          { label: "Dashboard", href: "/" },
-          { label: "Keywords", href: "/keywords" },
-          { label: "Keyword Matrix" },
-        ]}
-      />
+              />
 
       <ol
         aria-label="Workflow steps"

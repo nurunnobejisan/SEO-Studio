@@ -82,12 +82,7 @@ export function QuickAuditTool() {
       <PageHeader
         title="Basic On-Page Audit"
         description="Client-side HTML inspection with DOMParser: pixel budgets, headings, alt text, schema JSON, OG tags, and links."
-        breadcrumbs={[
-          { label: "Dashboard", href: "/" },
-          { label: "Free Tools" },
-          { label: "Basic On-Page Audit" },
-        ]}
-        meta={<Badge variant="brand">Deterministic · No Crawling</Badge>}
+                meta={<Badge variant="brand">Deterministic · No Crawling</Badge>}
         primaryAction={
           <div className="flex items-center gap-2">
             <Button

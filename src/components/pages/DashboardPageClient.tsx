@@ -16,6 +16,7 @@ import {
 import { CrawlPulseScene } from "@/components/motion/TelemetryScenes";
 import { TelemetryGrid } from "@/components/motion";
 import { useWorkspace } from "@/components/shell/WorkspaceContext";
+import { SignInRequired } from "@/components/shell/SignInRequired";
 import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Input, Skeleton } from "@/components/ui/index";
 import {
   buildDistributionSeries,
@@ -45,6 +46,7 @@ export function DashboardPageClient() {
     previousAuditReport,
     auditLoading,
     auditError,
+    auditAuthRequired,
     runFullWebsiteAudit,
   } = useWorkspace();
 
@@ -228,12 +230,16 @@ export function DashboardPageClient() {
       />
 
       {auditError && (
-        <InlineAlert
-          variant="error"
-          title="Audit could not complete"
-          description={auditError}
-          onRetry={() => void runFullWebsiteAudit()}
-        />
+        auditAuthRequired ? (
+          <SignInRequired nextPath="/" description={auditError} onRetry={() => void runFullWebsiteAudit()} />
+        ) : (
+          <InlineAlert
+            variant="error"
+            title="Audit could not complete"
+            description={auditError}
+            onRetry={() => void runFullWebsiteAudit()}
+          />
+        )
       )}
 
       {auditLoading && (
@@ -244,9 +250,9 @@ export function DashboardPageClient() {
         />
       )}
 
-      {/* Row 1: ScoreRing + 4 KPI Tiles */}
-      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-        <Card className="flex items-center p-4 md:p-5 sm:col-span-2 lg:col-span-1">
+      {/* Row 1: ScoreRing + 4 measured KPI tiles (1-up on phones, 2-up on tablets) */}
+      <section aria-label="Audit health at a glance" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
+        <Card className="flex min-w-0 flex-col items-start gap-3 p-4 md:p-5 sm:col-span-2 sm:flex-row sm:items-center xl:flex-row xl:items-center">
           {auditLoading ? (
             <Skeleton className="h-24 w-full" />
           ) : (
@@ -275,9 +281,9 @@ export function DashboardPageClient() {
           caption={auditReport ? "P3 informational checks" : "Not measured"}
         />
         <KpiTile
-          label="Pages crawled"
-          value={auditReport ? Math.max(1, auditReport.crawlability.discoveredSitemaps.length) : null}
-          caption={auditReport ? "Sitemaps & target root" : "Not measured"}
+          label="Sitemaps found"
+          value={auditReport ? auditReport.crawlability.discoveredSitemaps.length : null}
+          caption={auditReport ? "Discovered from robots.txt" : "Not measured"}
         />
       </section>
 

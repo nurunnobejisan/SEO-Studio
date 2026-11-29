@@ -221,7 +221,7 @@ export function DataTable<TData>({
                         <button
                           type="button"
                           onClick={header.column.getToggleSortingHandler()}
-                          className="tap-compact inline-flex items-center gap-1 hover:text-text"
+                          className="inline-flex items-center gap-1 hover:text-text"
                         >
                           {flexRender(header.column.columnDef.header, header.getContext())}
                           {sorted === "asc" ? (
