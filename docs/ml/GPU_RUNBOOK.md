@@ -28,9 +28,9 @@ app (shadow→canary→on) ◀─ promote (11 gates) ◀─ run_eval (temp 0) �
 Generate the v2 SFT dataset (scoped to `schema_generation` and `metadata_generation` with deterministic 90/10 domain-host isolation and golden host exclusion) and inspect its build report:
 
 ```bash
-# 1a. Verify repo governance & check golden v2 status
+# 1a. Verify repo governance & partial golden v2 status
 npm run train:validate
-npx tsx scripts/check-golden-v2.ts --strict --train-file data/build/sft-v2.jsonl
+npm run ml:golden-v2:check
 
 # 1b. Build data/build/sft-v2.jsonl + data/build/sft-v2.report.json (gitignored)
 python3 -m ml.train.build_sft \
@@ -45,6 +45,9 @@ python3 -m ml.train.build_sft \
 # 1c. Confirm zero host leakage and valid schema/governance gates
 cat data/build/sft-v2.report.json
 npm run train:validate
+
+# 1d. After the operator has promoted 75/75 reviewed cases (see golden_v2/README.md)
+npm run ml:golden-v2:strict
 ```
 
 Confirm `"hostOverlapCount": 0` and `"goldenHostOverlapCount": 0` in `data/build/sft-v2.report.json` before moving to Step 2.

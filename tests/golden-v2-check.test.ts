@@ -46,6 +46,9 @@ function makeCase(i: number, task: "schema_generation" | "metadata_generation", 
     checks: task === "schema_generation" ? ["jsonld_valid"] : ["title_budget"],
     note: `Human reviewed case ${i}`,
     humanReviewed: true,
+    reviewedBy: "operator-1",
+    reviewedAt: "2026-11-29T00:00:00Z",
+    reviewStatus: "approved",
     ...overrides,
   };
 }
@@ -146,6 +149,56 @@ describe("WP9 — golden v2 validator and leakage checks", () => {
     expect(res.ok).toBe(true);
     expect(res.counts.schema_generation).toBe(75);
     expect(res.counts.metadata_generation).toBe(75);
+  });
+
+  it("fails strict promotion when the train exclusion file is missing", async () => {
+    const dir = mkdtempSync(path.join(os.tmpdir(), "golden-v2-strict-"));
+    tempDirs.push(dir);
+    const casesPath = path.join(dir, "cases.jsonl");
+    writeFileSync(
+      casesPath,
+      [makeCase(1, "schema_generation"), makeCase(2, "metadata_generation")]
+        .map((row) => JSON.stringify(row))
+        .join("\n") + "\n",
+      "utf8",
+    );
+
+    const res = await evaluateGoldenV2({
+      casesPath,
+      trainFilePath: path.join(dir, "missing-sft-v2.jsonl"),
+      allowPartial: false,
+      targetPerTask: 1,
+      requireTrainFile: true,
+    });
+    expect(res.ok).toBe(false);
+    expect(res.errors.some((e) => e.includes("cannot read train exclusion file"))).toBe(true);
+  });
+
+  it("requires a complete operator signature before promotion", async () => {
+    const dir = mkdtempSync(path.join(os.tmpdir(), "golden-v2-signature-"));
+    tempDirs.push(dir);
+    const casesPath = path.join(dir, "cases.jsonl");
+    writeFileSync(
+      casesPath,
+      JSON.stringify(
+        makeCase(4, "schema_generation", {
+          reviewedBy: undefined,
+          reviewedAt: undefined,
+          reviewStatus: "pending_human_review",
+        }),
+      ) + "\n",
+      "utf8",
+    );
+
+    const res = await evaluateGoldenV2({
+      casesPath,
+      allowPartial: true,
+      targetPerTask: 1,
+    });
+    expect(res.ok).toBe(false);
+    expect(res.errors.some((e) => e.includes("humanReviewed: true and reviewedBy"))).toBe(true);
+    expect(res.errors.some((e) => e.includes("require reviewedAt"))).toBe(true);
+    expect(res.errors.some((e) => e.includes("require reviewStatus=approved"))).toBe(true);
   });
 
   it("validates the committed BN split as unreviewed deterministic candidates", async () => {

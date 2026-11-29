@@ -9,6 +9,8 @@
  *   - Zero host / domainHash overlap with the frozen golden v1 evaluation set
  *   - Coverage targets: >= 75 schema_generation and >= 75 metadata_generation
  *     (enforced strictly by default / `--strict`; use `--allow-partial` during collection)
+ *   - `--strict` additionally requires an explicit, readable train file so a
+ *     missing exclusion list can never silently pass promotion
  */
 
 import { promises as fs } from "node:fs";
@@ -40,6 +42,8 @@ export interface GoldenV2CheckOptions {
   goldenV1Path?: string;
   allowPartial?: boolean;
   targetPerTask?: number;
+  /** Strict promotion must fail closed when the train exclusion file is absent. */
+  requireTrainFile?: boolean;
   /**
    * `bn_candidates` validates the unreviewed BN review queue; `bn_promoted`
    * is the operator-only gate run after at least 30 rows are signed off.
@@ -70,24 +74,35 @@ export function extractHostKey(urlOrHost: string | undefined): string {
   }
 }
 
-async function loadTrainExclusionKeys(trainFilePath?: string): Promise<{
+async function loadTrainExclusionKeys(
+  trainFilePath: string | undefined,
+  required: boolean,
+): Promise<{
   hosts: Set<string>;
   domainHashes: Set<string>;
+  errors: string[];
 }> {
   const hosts = new Set<string>();
   const domainHashes = new Set<string>();
-  if (!trainFilePath) return { hosts, domainHashes };
+  const errors: string[] = [];
+  if (!trainFilePath) {
+    if (required) errors.push("train exclusion file was not provided (--train-file is required with --strict)");
+    return { hosts, domainHashes, errors };
+  }
 
   let raw = "";
   try {
     raw = await fs.readFile(trainFilePath, "utf8");
-  } catch {
-    return { hosts, domainHashes };
+  } catch (err) {
+    if (required) {
+      errors.push(`cannot read train exclusion file ${trainFilePath}: ${(err as Error).message}`);
+    }
+    return { hosts, domainHashes, errors };
   }
 
-  for (const line of raw.split("\n")) {
+  raw.split("\n").forEach((line, index) => {
     const trimmed = line.trim();
-    if (!trimmed) continue;
+    if (!trimmed) return;
     try {
       const obj = JSON.parse(trimmed) as {
         split?: string;
@@ -95,38 +110,45 @@ async function loadTrainExclusionKeys(trainFilePath?: string): Promise<{
         input?: { url?: string; domainHash?: string };
       };
       const split = obj.meta?.split ?? obj.split;
-      if (split && split !== "train") continue;
+      if (split && split !== "train") return;
       if (obj.meta?.hostHash) domainHashes.add(obj.meta.hostHash.toLowerCase());
       if (obj.meta?.domainHash) domainHashes.add(obj.meta.domainHash.toLowerCase());
       if (obj.input?.domainHash) domainHashes.add(obj.input.domainHash.toLowerCase());
       const host = extractHostKey(obj.input?.url);
       if (host) hosts.add(host);
     } catch {
-      // Ignore malformed train lines cleanly; handled by train:validate.
+      // Partial CI can rely on train:validate; strict promotion cannot.
+      if (required) errors.push(`malformed train exclusion line ${index + 1} in ${trainFilePath}`);
     }
-  }
-  return { hosts, domainHashes };
+  });
+  return { hosts, domainHashes, errors };
 }
 
 /** Every row in the frozen v1 eval set is an exclusion, regardless of `split`. */
-async function loadGoldenV1ExclusionKeys(goldenV1Path?: string): Promise<{
+async function loadGoldenV1ExclusionKeys(
+  goldenV1Path: string | undefined,
+  required: boolean,
+): Promise<{
   hosts: Set<string>;
   domainHashes: Set<string>;
+  errors: string[];
 }> {
   const hosts = new Set<string>();
   const domainHashes = new Set<string>();
+  const errors: string[] = [];
   const filePath = goldenV1Path ?? DEFAULT_GOLDEN_V1_PATH;
 
   let raw = "";
   try {
     raw = await fs.readFile(filePath, "utf8");
-  } catch {
-    return { hosts, domainHashes };
+  } catch (err) {
+    if (required) errors.push(`cannot read golden v1 exclusion file ${filePath}: ${(err as Error).message}`);
+    return { hosts, domainHashes, errors };
   }
 
-  for (const line of raw.split("\n")) {
+  raw.split("\n").forEach((line, index) => {
     const trimmed = line.trim();
-    if (!trimmed) continue;
+    if (!trimmed) return;
     try {
       const obj = JSON.parse(trimmed) as {
         input?: { url?: string; domainHash?: string };
@@ -135,10 +157,10 @@ async function loadGoldenV1ExclusionKeys(goldenV1Path?: string): Promise<{
       if (host) hosts.add(host);
       if (obj.input?.domainHash) domainHashes.add(obj.input.domainHash.toLowerCase());
     } catch {
-      // Malformed v1 rows are handled by scripts/check-golden-set.ts.
+      if (required) errors.push(`malformed golden v1 exclusion line ${index + 1} in ${filePath}`);
     }
-  }
-  return { hosts, domainHashes };
+  });
+  return { hosts, domainHashes, errors };
 }
 
 export async function evaluateGoldenV2(
@@ -174,12 +196,15 @@ export async function evaluateGoldenV2(
     sources?: Array<{ id: string; use: string; licence?: string }>;
   };
   const registry = new Map((registryDoc.sources ?? []).map((s) => [s.id, s] as const));
-  const { hosts: trainHosts, domainHashes: trainHashes } = await loadTrainExclusionKeys(
-    opts.trainFilePath ?? DEFAULT_TRAIN_PATH,
-  );
-  const { hosts: v1Hosts, domainHashes: v1Hashes } = await loadGoldenV1ExclusionKeys(
-    opts.goldenV1Path,
-  );
+  const { hosts: trainHosts, domainHashes: trainHashes, errors: trainErrors } =
+    await loadTrainExclusionKeys(
+      opts.trainFilePath ?? DEFAULT_TRAIN_PATH,
+      opts.requireTrainFile ?? false,
+    );
+  errors.push(...trainErrors);
+  const { hosts: v1Hosts, domainHashes: v1Hashes, errors: v1Errors } =
+    await loadGoldenV1ExclusionKeys(opts.goldenV1Path, opts.requireTrainFile ?? false);
+  errors.push(...v1Errors);
 
   const lines = raw.split("\n").filter((l) => l.trim().length > 0);
   const seenIds = new Set<string>();
@@ -219,15 +244,18 @@ export async function evaluateGoldenV2(
       if (c.reviewedBy) {
         errors.push(`${where}: unreviewed BN candidates must not declare reviewedBy`);
       }
-    } else if (mode === "bn_promoted") {
+    } else {
+      // Promotion requires a full operator signature, not just a boolean.
+      const label = mode === "bn_promoted" ? "promoted BN cases" : "golden v2";
       if (parsedJson.humanReviewed !== true || !c.reviewedBy) {
-        errors.push(`${where}: promoted BN cases require humanReviewed: true and reviewedBy`);
+        errors.push(`${where}: ${label} require humanReviewed: true and reviewedBy (D-026)`);
+      }
+      if (!c.reviewedAt) {
+        errors.push(`${where}: ${label} require reviewedAt`);
       }
       if (c.reviewStatus !== "approved") {
-        errors.push(`${where}: promoted BN cases require reviewStatus=approved`);
+        errors.push(`${where}: ${label} require reviewStatus=approved`);
       }
-    } else if (parsedJson.humanReviewed !== true) {
-      errors.push(`${where}: golden v2 requires humanReviewed: true before promotion (D-026)`);
     }
 
     const entry = registry.get(c.source);
@@ -334,12 +362,14 @@ async function runCli(): Promise<void> {
     if (argv[i] === "--golden-v1" && argv[i + 1]) goldenV1Path = path.resolve(argv[++i]!);
   }
 
+  const requireTrainFile = argv.includes("--strict") || mode === "bn_promoted";
   const res = await evaluateGoldenV2({
     casesPath,
     trainFilePath,
     goldenV1Path,
     allowPartial,
     mode,
+    requireTrainFile,
   });
   const tasks: readonly MlTask[] = bnMode ? GOLDEN_BN_CANDIDATE_TASKS : GOLDEN_V2_TASKS;
   const target = bnMode ? GOLDEN_BN_CANDIDATE_TARGET : GOLDEN_V2_TARGET_PER_TASK;

@@ -98,3 +98,14 @@ contact) are exercised here first; they become vault labels in Phase 4.
 
 Never edit the hash without editing the file, and never edit the file in the
 same commit as a model change you intend to measure.
+
+## Golden v2 status (WS3 PR 3a)
+
+`ml/eval/golden_v2/cases.jsonl` is still **empty** and the frozen 52-case hash
+above is unchanged. No row in the repository has been marked
+`humanReviewed: true`; candidate promotion is an explicit operator action via
+`npm run ml:golden-v2:promote` with operator id, timestamp and per-case notes.
+The strict gate (`npm run ml:golden-v2:strict`) requires a real train exclusion
+file and 75 reviewed `schema_generation` plus 75 reviewed
+`metadata_generation` cases before any model or serving change. Until then,
+WS3 is blocked on operator review by design.

@@ -142,3 +142,25 @@ Running work-package log for v1 adapter readiness.
 
 ### 5. Status
 - **Ready for stacked GitHub PR creation (`ml/wp1-operator-auth`..`ml/wp11-progress-docs`) and final full-suite verification.**
+
+## WS3 PR 3a — Golden v2 review queue (`v4/3a-golden-v2-review`)
+- **Changed**:
+  - Hardened `scripts/check-golden-v2.ts`: `--strict` now requires a readable
+    train exclusion file and a readable frozen v1 set, and promoted rows must
+    carry `humanReviewed: true`, `reviewedBy`, `reviewedAt` and
+    `reviewStatus: approved`.
+  - Hardened `ml/eval/propose_golden_v2.py`: missing train file or frozen v1
+    file is a hard error, candidates are capped at 75/task, and one case per
+    held-out host is enforced.
+  - Added `scripts/promote-golden-v2.ts`: operator-only promotion helper that
+    requires explicit operator id, approved ids, per-case notes and `--confirm`;
+    no AI call and no automatic review.
+  - Added `ml:golden-v2:strict` / `ml:golden-v2:promote` npm scripts, TS/Python
+    tests, and updated `ml/eval/golden_v2/README.md`, `docs/ml/PROGRESS.md`,
+    `docs/ml/DATA_CARD.md` and `CHANGELOG.md`.
+- **Defaults taken**:
+  - `ml/eval/golden_v2/cases.jsonl` remains empty. No row was marked reviewed;
+    the strict gate remains red until an operator supplies and signs off on
+    75 + 75 cases.
+- **Remaining**: blocked on operator review/pr 3b evidence before any model or
+  serving change.
