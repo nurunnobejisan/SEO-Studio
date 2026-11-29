@@ -82,4 +82,5 @@ looks for a line that starts with `> `. Changing it to `> We sell example things
 pass.
 
 When the file is missing (HTTP 404 or 410) the check reports status `absent` with a score of 0, and
-the GEO audit adds the issue `geo-llms-txt-missing` ("Publish /llms.txt").
+the GEO audit adds the issue `geo-llms-txt-missing` ("Publish /llms.txt"). For the wider workflow
+(robots checks, citability, drift and approval-gated gap plans) see the [GEO playbook](geo/PLAYBOOK.md).
