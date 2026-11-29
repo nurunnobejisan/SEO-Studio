@@ -220,8 +220,14 @@ const worker = createScanWorker({
   runner: createHealingRunner({ resolveConnector, resolveReport, policy: { enabled: true, maxRisk: "low" } }),
 });
 await worker.tick();   // drain due jobs now (cron route / queue worker)
-worker.start();        // or poll on an interval
+worker.start();        // or poll on an interval (long-running worker only)
 ```
+
+`start()` must never be called from a serverless API route. The v4 operator uses
+the signed `/api/operator/tick` path with a DB lease instead (ADR-v4-00 §2.1).
+Its state lives in `supabase/migrations/0006_operator_v4.sql` behind
+`src/lib/operator/`, **not** in the `globalThis`-memoized `runtime.ts` singleton
+or its NDJSON adapter — those remain the Phase 5 platform-console store.
 
 ## ML runtime environment (Phase 0)
 

@@ -146,6 +146,39 @@ npx vitest run tests/healing-pipeline.test.ts tests/cms-integration.test.ts test
 # 101 passed
 ```
 
+## Durable operator store (WS1 PR 1a)
+
+`supabase/migrations/0006_operator_v4.sql` adds the `operator_*` tables, RLS
+policies and the atomic `operator_acquire_lease` function. Every row has
+`tenant_id` and `property_id`, and a DB trigger rejects a property that does not
+belong to its tenant. `src/lib/operator/` provides:
+
+- `scopeFromPrincipal(principal, propertyId, targetUrl)` — tenant scope from a
+  verified `Principal.organizationId` (`tenant_id = public.clients.id`).
+- `createSupabaseOperatorStore(db)` — repository that passes **both** ids in
+  every query; RLS independently enforces the same scope from the JWT claim.
+- `createSupabaseOperatorStores(store, scope)` — Supabase-backed scheduler,
+  approval queue, rollback store and event bus behind the *existing* healing
+  interfaces. Reads use a request-scoped hydrated mirror; writes are queued and
+  must be awaited with `flush()` before the HTTP response. `operator_events` has
+  no update/delete path.
+
+The service-role client is **not** used by the repository; request paths use a
+JWT-scoped client from `createTenantScopedClient(accessToken)`. The in-memory
+implementations remain available in `tests/helpers/operator-store.ts` for tests.
+
+### How to turn it on
+
+1. Apply `supabase/migrations/0006_operator_v4.sql`.
+2. Set `SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `PLATFORM_SESSION_SECRET`
+   and `CMS_VAULT_KEY`. The operator JWT must carry a `tenant_id` claim.
+3. Give the signed-in principal a row in `operator_principals` for its tenant.
+4. Leave autopilot off; opt in per property only for low-risk mutations.
+
+**Open decision (ADR-v4-00 §2.2):** the tenant mapping above is the recommended
+default (verified `organizationId` → `clients.id`); operator sign-off is still
+required before production rollout.
+
 ## Remaining Phase 4 items
 
 - Host the scheduler worker (BullMQ / Cloud Scheduler) that drains due jobs and
