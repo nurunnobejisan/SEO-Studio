@@ -5,6 +5,12 @@ import { SeoVisibilityReportModal } from "@/components/SeoVisibilityReportModal"
 import { detectBrandHosted } from "@/lib/seo-visibility";
 
 vi.mock("@/lib/download-manager", () => ({ downloadBlobWithCountdown: vi.fn() }));
+vi.mock("@/components/shell/WorkspaceContext", () => ({
+  useWorkspace: () => ({
+    activeProperty: { name: "", city: "", state: "", brand: "", url: "" },
+    refreshRuns: async () => {},
+  }),
+}));
 
 function render(url: string, name: string) {
   return renderToStaticMarkup(

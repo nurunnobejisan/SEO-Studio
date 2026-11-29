@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { downloadBlobWithCountdown } from "@/lib/download-manager";
 import { detectBrandHosted } from "@/lib/seo-visibility";
+import { useWorkspace } from "@/components/shell/WorkspaceContext";
 import { GenerationProgressModal } from "./GenerationProgressModal";
 import { SlideDeckPreview } from "./SlideDeckPreview";
 import { PanelCard as Card } from "@/components/data/index";
@@ -64,6 +65,7 @@ async function slimWorkbookIfNeeded(file: File): Promise<File> {
 }
 
 export function SeoVisibilityReportModal({ defaultProperty, onClose, onCompleted }: Props) {
+  const { activeProperty } = useWorkspace();
   const [templateFile, setTemplateFile] = useState<File | null>(null);
   const [xlsxFile, setXlsxFile] = useState<File | null>(null);
   const [pdfFile, setPdfFile] = useState<File | null>(null);
@@ -638,7 +640,9 @@ export function SeoVisibilityReportModal({ defaultProperty, onClose, onCompleted
       {showPreview && (
         <div className="mt-6 rounded-3xl border border-slate-200 bg-slate-50/60 p-4 dark:border-slate-800 dark:bg-slate-900/60">
           <SlideDeckPreview
-            propertyName={summary?.property_name || defaultProperty?.name}
+            propertyName={summary?.property_name || activeProperty.name || defaultProperty?.name}
+            propertyCity={activeProperty.city}
+            propertyState={activeProperty.state}
             matchedServices={crawlInfo?.matched_services}
             onDownloadPptx={handleGenerate}
           />

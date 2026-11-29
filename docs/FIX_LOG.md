@@ -63,6 +63,14 @@ this task):
 - Tests: `tests/platform-health.test.ts` (200 without a session, no secrets,
   ephemeral storage mapping, signed-out message, warning badge).
 
+## #14 — Live Slide Preview shows the property location
+
+- `SeoVisibilityReportModal.tsx` reads `useWorkspace()` and passes
+  `propertyName`, `propertyCity` and `propertyState` to `<SlideDeckPreview>`.
+- Tests: `tests/seo-visibility-property-location.test.ts` renders the cover with
+  a Denver, CO workspace property and asserts "Denver, CO" appears instead of
+  "Property location not set"; it also checks the modal wiring.
+
 ## #13 — Auto-Detect mode explained
 
 - `SeoVisibilityReportModal.tsx` now renders the three-way vanity-site selector
