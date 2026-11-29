@@ -15,3 +15,4 @@ export * from "./micro-crawler.ts";
 export * from "./events.ts";
 export * from "./scheduler.ts";
 export * from "./pipeline.ts";
+export * from "./supabase-adapters.ts";
