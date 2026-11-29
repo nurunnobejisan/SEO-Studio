@@ -13,6 +13,7 @@ import {
   getAiStatusPresentation,
   SidebarStatusFooter,
 } from "@/components/shell/SidebarStatusFooter";
+import { SiteFooter } from "@/components/SiteFooter";
 
 const ENV_SNAPSHOT = { ...process.env };
 
@@ -64,18 +65,28 @@ describe("A1 & A5 — /api/ai-training activeRulesCount and /api/version", () =>
     expect(json.activeRulesCount).toBe(json.rules.filter((r) => r.active).length);
   });
 
-  it("GET /api/version returns commit and builtAt", async () => {
+  it("GET /api/version returns commit, ref, and builtAt with no-store cache header", async () => {
     process.env.VERCEL_GIT_COMMIT_SHA = "abcdef1234567890";
+    process.env.VERCEL_GIT_COMMIT_REF = "main";
     const res = await versionGet();
     expect(res.status).toBe(200);
-    const json = (await res.json()) as { commit: string; builtAt: string };
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    const json = (await res.json()) as { commit: string; ref: string; builtAt: string };
     expect(json.commit).toBe("abcdef1234567890");
+    expect(json.ref).toBe("main");
     expect(Number.isNaN(Date.parse(json.builtAt))).toBe(false);
 
     delete process.env.VERCEL_GIT_COMMIT_SHA;
+    delete process.env.VERCEL_GIT_COMMIT_REF;
+    delete process.env.GITHUB_REF_NAME;
     const localRes = await versionGet();
-    const localJson = (await localRes.json()) as { commit: string };
+    const localJson = (await localRes.json()) as { commit: string; ref: string };
     expect(localJson.commit).toBe("local");
+    expect(localJson.ref).toBe("local");
+
+    process.env.VERCEL_GIT_COMMIT_SHA = "9876543abcdef";
+    const footerHtml = renderToStaticMarkup(createElement(SiteFooter));
+    expect(footerHtml).toContain("9876543");
   });
 });
 
