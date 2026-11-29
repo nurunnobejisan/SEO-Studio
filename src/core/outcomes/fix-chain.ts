@@ -12,6 +12,7 @@
 
 import { perChangeEffect } from "../judgment/estimate.ts";
 import type { GeoCitabilityDelta } from "./geo-citability.ts";
+import { classifyOutcomeReadiness } from "./readiness.ts";
 import type { ChangeEvent, FixChain, FixSource, OutcomeRecord } from "./types.ts";
 
 /** Per-decision 3: 20 measured changes per change kind before calling an effect. */
@@ -148,15 +149,29 @@ export function buildFixOutcomeView(
     }
     group.deployed += 1;
     const outcome = byChange.get(change.id);
-    if (!outcome || outcome.provenance !== "measured") {
+    if (!outcome) {
+      group.excluded += 1;
+      continue;
+    }
+    const readiness = classifyOutcomeReadiness(outcome);
+    if (readiness === "unavailable") {
+      group.excluded += 1;
+      continue;
+    }
+    if (readiness === "after_window_filling") {
+      // A filling window is withheld even if a legacy row still says `measured`.
+      group.filling += 1;
+      continue;
+    }
+    if (readiness === "incomplete") {
       group.excluded += 1;
       continue;
     }
     group.measured += 1;
     const effect = perChangeEffect(change, outcome);
     if (!effect) {
-      if (!outcome.afterComplete) group.filling += 1;
-      else group.excluded += 1;
+      // Belt-and-braces: the readiness gate above should already exclude it.
+      group.excluded += 1;
       continue;
     }
     const list = effects.get(group.key) ?? [];
@@ -218,6 +233,7 @@ export function buildFixOutcomeView(
     rows,
     notes: [
       "Effects are control-adjusted estimates, never traffic-measured impact.",
+      "A still-filling or unavailable after-window is withheld, not reported as impact.",
       "A fix without a deploy id cannot produce an OutcomeRecord.",
       "Adapter and free-chain fixes are separate rows; samples below 20 are never called effects.",
       "GEO citability delta is an audit-heuristic estimate, not a measurement of AI citations.",

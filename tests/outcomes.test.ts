@@ -127,7 +127,10 @@ describe("measureChange", () => {
       deps(),
     );
     expect(incomplete.afterComplete).toBe(false);
+    expect(incomplete.provenance).toBe("unavailable");
     expect(incomplete.reason).toMatch(/still filling/i);
+    expect(incomplete.changed.delta).toBeNull();
+    expect(incomplete.control).toBeNull();
   });
 });
 

@@ -864,3 +864,48 @@ control-adjusted effect. It stays `estimated` and carries its own sample count.
 
 **Reverse.** A separate "audit evidence" panel could show deltas earlier, but
 it must be named and labelled independently; do not remove the effect gate.
+
+---
+
+## 2026-11-29 — v3 WP4
+
+### D-052 — A filling after-window is `unavailable`, not a measured impact
+
+**Decision.** `measureChange()` returns `provenance: "unavailable"` while the
+after-window has not completed. The raw before/after sides are retained for
+audit, but every delta and the control comparison are removed.
+
+**Reason.** A still-filling Search Console window contains partial data. Labelling
+it `measured` invites a reader to treat an early partial delta as impact, which
+the v3 spec forbids.
+
+**Reverse.** Only a new D-number can permit partial-window reporting, and it must
+define a separate `estimated` series that is never mixed with complete outcomes.
+
+### D-053 — One readiness classifier gates every operator surface
+
+**Decision.** `classifyOutcomeReadiness()` is the single gate between an
+`OutcomeRecord` and any effect calculation. States: `unavailable`,
+`after_window_filling`, `incomplete`, `reportable`. An unavailable reason that is
+specifically about a filling window is still classified as filling so legacy
+rows cannot slip into the sample; other unavailable reasons stay unavailable.
+
+**Reason.** Multiple ad-hoc checks allowed a row to pass one surface and fail
+another. A single classifier makes the honesty rule testable once.
+
+**Reverse.** A new surface must call this classifier; do not re-implement
+provenance checks locally.
+
+### D-054 — Effects are `estimated`; only raw metrics are `measured`
+
+**Decision.** `impactProvenance()` returns `unavailable` for every withheld row
+and `estimated` for a reportable, control-adjusted aggregate. The label
+`measured` is reserved for the raw Search Console sides inside an outcome; it is
+never applied to an impact or effect number.
+
+**Reason.** The judgment layer already documents effects as correlational,
+control-adjusted estimates. Keeping the labels in one helper prevents them from
+drifting in the UI.
+
+**Reverse.** A causal experiment with randomized assignment would need a new
+provenance label and a new D-number; do not upgrade these estimates to `measured`.

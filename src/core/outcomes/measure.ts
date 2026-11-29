@@ -75,10 +75,22 @@ export async function measureChange(change: ChangeEvent, deps: MeasureDeps): Pro
     ? totalsFromRows(afterRows.filter((r) => controlSet.has(normalizePage(r.keys[0] ?? ""))))
     : null;
 
+  // v3 WP4: raw rows may exist while the after-window is still filling, but that
+  // is not a reportable measurement. Keep the raw sides for audit/debug, drop
+  // every delta, and label the record `unavailable` until the window completes.
+  if (!plan.afterComplete) {
+    return {
+      ...base,
+      provenance: "unavailable",
+      reason: "After window still filling (Search Console data lag)",
+      changed: { before, after, delta: null },
+      control: null,
+    };
+  }
+
   return {
     ...base,
     provenance: "measured",
-    reason: plan.afterComplete ? undefined : "After window still filling (Search Console data lag)",
     changed: {
       before,
       after,
