@@ -1104,3 +1104,22 @@ be misreported as consented training data.
 
 **Reverse.** Any change that makes golden rows trainable requires a new licence
 and attribution decision.
+
+---
+
+## 2026-11-29 — v3 WP9 (`v3 end`)
+
+### D-069 — WP9 is the closeout package, not invented product scope
+
+**Decision.** No separate v3 WP9 product scope was recoverable, so `v3 end`
+is delivered as a documentation-only stacked package on WP8. It records the
+status table, merge order, gate results, data reality, waiting inputs, shipped
+defaults, human next actions, and out-of-scope problems.
+
+**Reason.** Inventing a new behavioral work package after WP8 would make the
+spec unknowable to reviewers and could imply capabilities or data that do not
+exist.
+
+**Reverse.** A human may add a new numbered work package with explicit scope;
+it must be a new branch/PR stacked after this closeout, not a retroactive
+redefinition of WP9.
