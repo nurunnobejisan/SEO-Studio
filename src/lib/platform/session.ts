@@ -55,13 +55,6 @@ function base64UrlDecode(value: string): Uint8Array {
   return bytes;
 }
 
-/** Copies bytes into a plain ArrayBuffer for Web Crypto (TS lib.dom typing). */
-function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
-  const copy = new ArrayBuffer(bytes.byteLength);
-  new Uint8Array(copy).set(bytes);
-  return copy;
-}
-
 async function hmacKey(secret: string): Promise<CryptoKey> {
   return crypto.subtle.importKey(
     "raw",
@@ -131,11 +124,15 @@ export async function verifySessionToken(token: string | null | undefined): Prom
 
   let valid = false;
   try {
+    // Pass Uint8Array views directly. The Edge runtime's Web Crypto rejects
+    // ArrayBuffers allocated in this realm ("not instance of ArrayBuffer"),
+    // which made signed sessions fail in middleware even though Node routes
+    // accepted the same cookie.
     valid = await crypto.subtle.verify(
       "HMAC",
       await hmacKey(secret),
-      toArrayBuffer(base64UrlDecode(signature)),
-      toArrayBuffer(new TextEncoder().encode(encoded)),
+      base64UrlDecode(signature),
+      new TextEncoder().encode(encoded),
     );
   } catch {
     return null;

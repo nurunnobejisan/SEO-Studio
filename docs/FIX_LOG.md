@@ -63,150 +63,6 @@ this task):
 - Tests: `tests/platform-health.test.ts` (200 without a session, no secrets,
   ephemeral storage mapping, signed-out message, warning badge).
 
-## #17 — Command palette search is relevant
-
-- Added `src/lib/command-filter.ts` (whole-word prefix matching, not cmdk's
-  subsequence matching) and passed it through `CommandDialog` to the palette's
-  `<Command>`; "Curtis" no longer matches "System Architecture".
-- Tests: `tests/command-palette-filter.test.ts` checks the Curtis/audit cases,
-  the exact filter wiring, and that audit-labelled tasks still match.
-
-## #16 — Clean client roster with a full merge log
-
-- Added `scripts/dedupe-roster.ts` (npm `roster:dedupe`): groups by normalized
-  URL host+path (ignoring trailing `/` and `/overview`), merges no-URL rows by
-  normalized name, then cross-merges name matches across URL variants. It keeps
-  the official full name, moves trailing parenthetical management tags into
-  `managementCompany`, fixes cities named in the row's name/URL path (the two
-  Boulder/Denver rows included) and removes only `Template` and `Nurunnobe Jisan`.
-- Every merge, tag move, city change, category normalization and removal is in
-  `docs/roster-merge-log.md` (32 merges, 2 removals, 31 city changes, 89 category
-  normalizations; 311 → 277 rows). No client data is discarded; conflicting
-  field values are recorded in the row notes and the log.
-- Added `src/lib/roster-schema.ts` with a zod `category` enum (21 source
-  spellings → 7 categories) and `tests/roster-clean.test.ts` validating all
-  rows, rejecting duplicate normalized keys and checking the Boulder fixes and
-  logged removals. The dedupe script is idempotent (second run: 0 changes).
-
-## #15 — Sitemap sample fills input and reports progress
-
-- `ARRIVE_SAMPLE_URL` is a named constant; the Sample button now calls both
-  `setSitemapInput(ARRIVE_SAMPLE_URL)` and `runAudit(ARRIVE_SAMPLE_URL)`.
-- `runAudit()` uses an `AbortController`, a Cancel button, a 55 s timeout with a
-  clear message (below the Vercel Hobby limit), and a live status panel cycling
-  "Fetching sitemap index…" → "Parsing child sitemaps…" → "Categorizing URLs…"
-  with elapsed seconds.
-- Tests: `tests/sitemap-sample-progress.test.ts` verifies the sample URL is used
-  for both input and request and that progress/cancel/timeout wiring exists.
-  (A jsdom click test was replaced with a source/contract test because the
-  installed jsdom/html-encoding-sniffer combination fails to load under Vitest.)
-
-## #14 — Live Slide Preview shows the property location
-
-- `SeoVisibilityReportModal.tsx` reads `useWorkspace()` and passes
-  `propertyName`, `propertyCity` and `propertyState` to `<SlideDeckPreview>`.
-- Tests: `tests/seo-visibility-property-location.test.ts` renders the cover with
-  a Denver, CO workspace property and asserts "Denver, CO" appears instead of
-  "Property location not set"; it also checks the modal wiring.
-
-## #13 — Auto-Detect mode explained
-
-- `SeoVisibilityReportModal.tsx` now renders the three-way vanity-site selector
-  as a `role="radiogroup"` with `role="radio"` + `aria-checked` buttons and a
-  helper line/tooltip: "Auto-Detect: keeps slide 5 when the property has its own
-  vanity site (not a brand-hosted page)".
-- Added `src/lib/seo-visibility.ts`, a client-side mirror of the Python
-  `is_brand_hosted_hotel()` domain/name rules, and shows "Detected: vanity site"
-  or "Detected: brand-hosted" beside the toggle. Python remains the source of
-  truth for the generated deck.
-- Tests: `tests/seo-visibility-auto-detect.test.ts` (radiogroup semantics,
-  helper text, both detection strings, domain/name detection cases).
-
-## #12 — No hard-coded Google Doc
-
-- Removed the real Doc id from `SetupStep.tsx` (placeholder is now
-  `https://docs.google.com/document/d/…/edit`), `Studio.tsx` (`templateDocUrl`
-  defaults to `""`), `TemplateSelector.tsx` (empty default), `src/lib/google.ts`
-  and both `.env.example` values (now blank with comments).
-- `createKeywordReportDoc()` resolves the template **before** calling Google, so
-  Format A with no configured template fails with
-  `Set GOOGLE_TEMPLATE_DOC_ID_A in Vercel (or paste a Google Doc URL in Property Setup).`
-  instead of silently using someone else's Doc. The setup doc now lists the env var.
-- Tests: `tests/no-hardcoded-google-doc.test.ts` scans `src/`, `chrome-extension/`
-  and `.env.example` for the literal id, checks the blank env values, and asserts
-  the clear runtime error. Typecheck, lint and the full Vitest suite pass.
-
-## #11 — Client roster is never public
-
-- `SetupStep.tsx` no longer imports `trained-properties.json`; its trained
-  quick-pick is a 200 ms debounced `/api/properties/search?q=&limit=20` request
-  that only runs for signed-in operators with >= 2 characters. Signed out it
-  shows "Add property by URL" and a `/platform` sign-in link.
-- `GET /api/properties/search` calls `requireOperator()` itself (defence in
-  depth; middleware already gates `/api/properties`) and refuses queries under
-  two characters. `requireOperator` accepts bearer token or signed session
-  cookie (groundwork from `e68d859`).
-- `PropertySwitcher` and `AppCommandPalette` use the new
-  `useOperatorSignedIn()` hook: signed out they show no names/recent properties,
-  only add-by-URL and the sign-in link.
-- `scripts/check-no-roster-in-bundle.mjs` scans `.next/static/**/*.js` for the
-  first 20 roster names as exact quoted literals and is chained after `next build`.
-- Tests: `tests/property-roster-security.test.ts` (401 unauthenticated, bearer
-  and signed-session results, 20-result cap, 2-character minimum, no JSON import
-  in client code, bundle guard success/failure fixture). Full build passes with
-  the guard.
-
-## #10 — Content Studio never opens blank
-
-- Added `hasMatrixFor()` / `matrixRowsFor()` to `src/lib/keyword-deliverable.ts`;
-  `/content` passes `initialStep={hasMatrixFor(property) ? 4 : 1}` and supplies
-  the trained matrix rows to `Studio`.
-- `Studio` initialises its matrix state from `initialMatrix`, guards step 4 with
-  a "Content Studio needs a keyword matrix first" callout (buttons to step 1 and
-  `/keywords/matrix`) when no matrix exists, and gives step 3 its own fallback
-  panel. Every `step === n` branch now renders something.
-- Tests: `tests/content-studio-no-blank.test.ts` (callout vs editor, step 3
-  fallback, /content step selection per property).
-
-## #9 — Keyword Research follows the selected property
-
-- New `src/lib/keyword-deliverable.ts` normalizes names (strips `(Sage)`-style
-  tags) and matches by exact name, then hostname (guarded `new URL`), returning
-  `null` — never `TRAINED_KEYWORD_DELIVERABLES[0]` — when neither matches.
-- `KeywordsPageClient` recomputes the match from `activeProperty.name/url` and
-  syncs `selectedId` in an effect when the property changes. With no match it
-  renders an explicit empty state ("No keyword research yet for …") with
-  "Build it in Keyword Matrix" and a "View a sample deliverable" select, instead
-  of silently showing another client's matrix.
-- Tests: `tests/keyword-property-match.test.ts` (Curtis → empty state, SpringHill
-  → own matrix, property switch, host-only match, malformed URL).
-
-## #8 — Crawled Pages lists every crawled URL
-
-- `renderSiteCrawlOutput()` is now async and reads `getCrawlPages(run.id)` from the
-  durable crawl store, capping at `run.maxPages`. Each page carries url, status,
-  title/length, H1 count, word count and issues; statuses >= 400 get
-  `Blocked by site (HTTP N)`.
-- `AuditPagesClient` builds rows from `crawlJson.data.pages` (source of truth)
-  and merges heading-audit rows by normalized URL only to fill H1/words/issues
-  where available, via new `src/lib/crawl-page-rows.ts`. The 200 OK / With issues
-  counts come from these rows.
-- Tests: `tests/crawled-pages-table.test.ts` (403 + 200 → 2 rows, 403 counted as
-  an issue, maxPages cap, heading enrichment without extra rows). Existing
-  chunked-crawl test still passes.
-
-## #7 — Heading audit shows its errors
-
-- `crawlWebsiteHeadings()` only emits "All audited pages exhibit clean…" when at
-  least one page was audited and no errors occurred. Zero audited pages now
-  report "No pages could be audited — see errors below." (partial failures get
-  a counted variant).
-- New shared `UnresolvedPagesAlert` lists every `summary.unresolvedErrors`
-  string (URL + status) on both `/audit/headings` and `/audit/images`; when zero
-  pages were audited the empty heading table is replaced by the alert.
-- Tests: `tests/heading-audit-errors.test.ts` (403 → no pass message, alert
-  renders each URL, 200 still reports clean, alert hidden with no errors).
-
 ## #5 + #6 — A blocked page is never scored
 
 - `runFullWebsiteAudit()` now detects `!offline && (!fetchOk || statusCode === 0
@@ -233,13 +89,160 @@ this task):
   fabricated issues/vitals/exports, 200 still scores) and
   `tests/full-audit-blocked-route.test.ts` (API response shape).
 
-## #19 — Copy actions report failure
+## #7 — Heading audit shows its errors
 
-- Added `src/lib/clipboard.ts` with `copyToClipboard()` returning a boolean, and
-  replaced every `navigator.clipboard.writeText` call under `src/components/`
-  (13 call sites) with awaited success/error reporting.
-- Tests: `tests/clipboard.test.ts` (rejection, missing API, success, and a
-  source scan that fails on any remaining unguarded write).
+- `crawlWebsiteHeadings()` only emits "All audited pages exhibit clean…" when at
+  least one page was audited and no errors occurred. Zero audited pages now
+  report "No pages could be audited — see errors below." (partial failures get
+  a counted variant).
+- New shared `UnresolvedPagesAlert` lists every `summary.unresolvedErrors`
+  string (URL + status) on both `/audit/headings` and `/audit/images`; when zero
+  pages were audited the empty heading table is replaced by the alert.
+- Tests: `tests/heading-audit-errors.test.ts` (403 → no pass message, alert
+  renders each URL, 200 still reports clean, alert hidden with no errors).
+
+## #8 — Crawled Pages lists every crawled URL
+
+- `renderSiteCrawlOutput()` is now async and reads `getCrawlPages(run.id)` from the
+  durable crawl store, capping at `run.maxPages`. Each page carries url, status,
+  title/length, H1 count, word count and issues; statuses >= 400 get
+  `Blocked by site (HTTP N)`.
+- `AuditPagesClient` builds rows from `crawlJson.data.pages` (source of truth)
+  and merges heading-audit rows by normalized URL only to fill H1/words/issues
+  where available, via new `src/lib/crawl-page-rows.ts`. The 200 OK / With issues
+  counts come from these rows.
+- Tests: `tests/crawled-pages-table.test.ts` (403 + 200 → 2 rows, 403 counted as
+  an issue, maxPages cap, heading enrichment without extra rows). Existing
+  chunked-crawl test still passes.
+
+## #9 — Keyword Research follows the selected property
+
+- New `src/lib/keyword-deliverable.ts` normalizes names (strips `(Sage)`-style
+  tags) and matches by exact name, then hostname (guarded `new URL`), returning
+  `null` — never `TRAINED_KEYWORD_DELIVERABLES[0]` — when neither matches.
+- `KeywordsPageClient` recomputes the match from `activeProperty.name/url` and
+  syncs `selectedId` in an effect when the property changes. With no match it
+  renders an explicit empty state ("No keyword research yet for …") with
+  "Build it in Keyword Matrix" and a "View a sample deliverable" select, instead
+  of silently showing another client's matrix.
+- Tests: `tests/keyword-property-match.test.ts` (Curtis → empty state, SpringHill
+  → own matrix, property switch, host-only match, malformed URL).
+
+## #10 — Content Studio never opens blank
+
+- Added `hasMatrixFor()` / `matrixRowsFor()` to `src/lib/keyword-deliverable.ts`;
+  `/content` passes `initialStep={hasMatrixFor(property) ? 4 : 1}` and supplies
+  the trained matrix rows to `Studio`.
+- `Studio` initialises its matrix state from `initialMatrix`, guards step 4 with
+  a "Content Studio needs a keyword matrix first" callout (buttons to step 1 and
+  `/keywords/matrix`) when no matrix exists, and gives step 3 its own fallback
+  panel. Every `step === n` branch now renders something.
+- Tests: `tests/content-studio-no-blank.test.ts` (callout vs editor, step 3
+  fallback, /content step selection per property).
+
+## #11 — Client roster is never public
+
+- `SetupStep.tsx` no longer imports `trained-properties.json`; its trained
+  quick-pick is a 200 ms debounced `/api/properties/search?q=&limit=20` request
+  that only runs for signed-in operators with >= 2 characters. Signed out it
+  shows "Add property by URL" and a `/platform` sign-in link.
+- `GET /api/properties/search` calls `requireOperator()` itself (defence in
+  depth; middleware already gates `/api/properties`) and refuses queries under
+  two characters. `requireOperator` accepts bearer token or signed session
+  cookie (groundwork from `e68d859`).
+- `PropertySwitcher` and `AppCommandPalette` use the new
+  `useOperatorSignedIn()` hook: signed out they show no names/recent properties,
+  only add-by-URL and the sign-in link.
+- `scripts/check-no-roster-in-bundle.mjs` scans `.next/static/**/*.js` for the
+  first 20 roster names as exact quoted literals and is chained after `next build`.
+- Tests: `tests/property-roster-security.test.ts` (401 unauthenticated, bearer
+  and signed-session results, 20-result cap, 2-character minimum, no JSON import
+  in client code, bundle guard success/failure fixture). Full build passes with
+  the guard.
+
+## #11 follow-up — signed sessions work in Edge middleware
+
+- Manual click-through exposed a runtime gap: `verifySessionToken()` passed
+  `ArrayBuffer` instances to Web Crypto. Node accepted them, but the Edge
+  runtime used by `src/middleware.ts` rejected them with "not instance of
+  ArrayBuffer, Buffer, TypedArray, or DataView", so a signed-in operator still
+  got 401 on `/api/properties/search` and the palette had no property results.
+- `src/lib/platform/session.ts` now passes `Uint8Array` views directly.
+  `tests/platform-session-edge.test.ts` stubs Web Crypto with the Edge contract
+  and would have failed before this change.
+
+## #12 — No hard-coded Google Doc
+
+- Removed the real Doc id from `SetupStep.tsx` (placeholder is now
+  `https://docs.google.com/document/d/…/edit`), `Studio.tsx` (`templateDocUrl`
+  defaults to `""`), `TemplateSelector.tsx` (empty default), `src/lib/google.ts`
+  and both `.env.example` values (now blank with comments).
+- `createKeywordReportDoc()` resolves the template **before** calling Google, so
+  Format A with no configured template fails with
+  `Set GOOGLE_TEMPLATE_DOC_ID_A in Vercel (or paste a Google Doc URL in Property Setup).`
+  instead of silently using someone else's Doc. The setup doc now lists the env var.
+- Tests: `tests/no-hardcoded-google-doc.test.ts` scans `src/`, `chrome-extension/`
+  and `.env.example` for the literal id, checks the blank env values, and asserts
+  the clear runtime error. Typecheck, lint and the full Vitest suite pass.
+
+## #13 — Auto-Detect mode explained
+
+- `SeoVisibilityReportModal.tsx` now renders the three-way vanity-site selector
+  as a `role="radiogroup"` with `role="radio"` + `aria-checked` buttons and a
+  helper line/tooltip: "Auto-Detect: keeps slide 5 when the property has its own
+  vanity site (not a brand-hosted page)".
+- Added `src/lib/seo-visibility.ts`, a client-side mirror of the Python
+  `is_brand_hosted_hotel()` domain/name rules, and shows "Detected: vanity site"
+  or "Detected: brand-hosted" beside the toggle. Python remains the source of
+  truth for the generated deck.
+- Tests: `tests/seo-visibility-auto-detect.test.ts` (radiogroup semantics,
+  helper text, both detection strings, domain/name detection cases).
+
+## #14 — Live Slide Preview shows the property location
+
+- `SeoVisibilityReportModal.tsx` reads `useWorkspace()` and passes
+  `propertyName`, `propertyCity` and `propertyState` to `<SlideDeckPreview>`.
+- Tests: `tests/seo-visibility-property-location.test.ts` renders the cover with
+  a Denver, CO workspace property and asserts "Denver, CO" appears instead of
+  "Property location not set"; it also checks the modal wiring.
+
+## #15 — Sitemap sample fills input and reports progress
+
+- `ARRIVE_SAMPLE_URL` is a named constant; the Sample button now calls both
+  `setSitemapInput(ARRIVE_SAMPLE_URL)` and `runAudit(ARRIVE_SAMPLE_URL)`.
+- `runAudit()` uses an `AbortController`, a Cancel button, a 55 s timeout with a
+  clear message (below the Vercel Hobby limit), and a live status panel cycling
+  "Fetching sitemap index…" → "Parsing child sitemaps…" → "Categorizing URLs…"
+  with elapsed seconds.
+- Tests: `tests/sitemap-sample-progress.test.ts` verifies the sample URL is used
+  for both input and request and that progress/cancel/timeout wiring exists.
+  (A jsdom click test was replaced with a source/contract test because the
+  installed jsdom/html-encoding-sniffer combination fails to load under Vitest.)
+
+## #16 — Clean client roster with a full merge log
+
+- Added `scripts/dedupe-roster.ts` (npm `roster:dedupe`): groups by normalized
+  URL host+path (ignoring trailing `/` and `/overview`), merges no-URL rows by
+  normalized name, then cross-merges name matches across URL variants. It keeps
+  the official full name, moves trailing parenthetical management tags into
+  `managementCompany`, fixes cities named in the row's name/URL path (the two
+  Boulder/Denver rows included) and removes only `Template` and `Nurunnobe Jisan`.
+- Every merge, tag move, city change, category normalization and removal is in
+  `docs/roster-merge-log.md` (32 merges, 2 removals, 31 city changes, 89 category
+  normalizations; 311 → 277 rows). No client data is discarded; conflicting
+  field values are recorded in the row notes and the log.
+- Added `src/lib/roster-schema.ts` with a zod `category` enum (21 source
+  spellings → 7 categories) and `tests/roster-clean.test.ts` validating all
+  rows, rejecting duplicate normalized keys and checking the Boulder fixes and
+  logged removals. The dedupe script is idempotent (second run: 0 changes).
+
+## #17 — Command palette search is relevant
+
+- Added `src/lib/command-filter.ts` (whole-word prefix matching, not cmdk's
+  subsequence matching) and passed it through `CommandDialog` to the palette's
+  `<Command>`; "Curtis" no longer matches "System Architecture".
+- Tests: `tests/command-palette-filter.test.ts` checks the Curtis/audit cases,
+  the exact filter wiring, and that audit-labelled tasks still match.
 
 ## #18 — /daily-session returns a real redirect
 
@@ -267,3 +270,11 @@ valid platform session cookie, and adding `/api/properties` to the protected GET
 prefixes — is the operator-auth groundwork required by **#11**. It also
 protects the #2 status endpoint. No history was rewritten to re-label it; this
 entry records the correct mapping for the final PR table.
+## #19 — Copy actions report failure
+
+- Added `src/lib/clipboard.ts` with `copyToClipboard()` returning a boolean, and
+  replaced every `navigator.clipboard.writeText` call under `src/components/`
+  (13 call sites) with awaited success/error reporting.
+- Tests: `tests/clipboard.test.ts` (rejection, missing API, success, and a
+  source scan that fails on any remaining unguarded write).
+
