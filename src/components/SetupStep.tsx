@@ -228,14 +228,14 @@ export function PropertySetup({
           </div>
         </div>
         <div className="md:col-span-6">
-          <label className="label">Google Doc Template URL or ID (optional — defaults to Catbird/Hilton Master)</label>
+          <label className="label">Google Doc Template URL or ID (optional; Format A needs GOOGLE_TEMPLATE_DOC_ID_A)</label>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-6">
             <div className="md:col-span-3">
               <input
                 className="input"
                 value={property.templateDocUrl ?? ""}
                 onChange={(e) => set("templateDocUrl", e.target.value)}
-                placeholder="https://docs.google.com/document/d/1TIGp2n1UAfz_UKGyJl4ZK-jdcITxsjO6EgqRvy1CVSw/edit"
+                placeholder="https://docs.google.com/document/d/…/edit"
               />
             </div>
             <div className="md:col-span-2">

@@ -342,14 +342,25 @@ export async function listAndDownloadDriveExports(folderUrlOrId: string): Promis
   };
 }
 
+function requiredTemplateDocId(name: "GOOGLE_TEMPLATE_DOC_ID_A"): string {
+  const value = process.env[name]?.trim();
+  if (!value) {
+    throw new Error(`Set ${name} in Vercel (or paste a Google Doc URL in Property Setup).`);
+  }
+  return value;
+}
+
 export async function createKeywordReportDoc(input: KeywordDocInput): Promise<KeywordDocResult> {
-  const { drive, docs } = getGoogleClients();
   const folderId = process.env.GOOGLE_DRIVE_ROOT_FOLDER_ID || undefined;
+  // Resolve the template before authenticating so the task UI shows an
+  // actionable configuration error, never a real client's hard-coded Doc id.
   const templateId =
     extractGoogleDocId(input.property.templateDocUrl) ??
     (input.template === "A"
-      ? process.env.GOOGLE_TEMPLATE_DOC_ID_A || "1TIGp2n1UAfz_UKGyJl4ZK-jdcITxsjO6EgqRvy1CVSw"
-      : process.env.GOOGLE_TEMPLATE_DOC_ID_B);
+      ? requiredTemplateDocId("GOOGLE_TEMPLATE_DOC_ID_A")
+      : process.env.GOOGLE_TEMPLATE_DOC_ID_B?.trim() || undefined);
+
+  const { drive, docs } = getGoogleClients();
 
   const docTitle = `${input.property.name} — Keyword Report (Format ${input.template})`;
   let docId: string;

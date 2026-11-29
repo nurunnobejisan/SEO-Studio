@@ -37,6 +37,7 @@ local previews), set `ALLOW_EPHEMERAL_STORAGE=true`.
 | `GOOGLE_SERVICE_ACCOUNT_B64` | Vercel Production + Preview | Base64 Search Console service-account JSON |
 | `PLATFORM_OPERATOR_TOKEN` | Vercel Production + Preview | Operator-console sign-in token |
 | `PLATFORM_SESSION_SECRET` | Vercel Production + Preview | HMAC key for signed `cw_session` cookies |
+| `GOOGLE_TEMPLATE_DOC_ID_A` | Vercel Production + Preview | Your own Format A keyword-report template Doc ID |
 
 Never put values in `.env.example`; it lists names only, with empty values.
 

@@ -63,6 +63,20 @@ this task):
 - Tests: `tests/platform-health.test.ts` (200 without a session, no secrets,
   ephemeral storage mapping, signed-out message, warning badge).
 
+## #12 — No hard-coded Google Doc
+
+- Removed the real Doc id from `SetupStep.tsx` (placeholder is now
+  `https://docs.google.com/document/d/…/edit`), `Studio.tsx` (`templateDocUrl`
+  defaults to `""`), `TemplateSelector.tsx` (empty default), `src/lib/google.ts`
+  and both `.env.example` values (now blank with comments).
+- `createKeywordReportDoc()` resolves the template **before** calling Google, so
+  Format A with no configured template fails with
+  `Set GOOGLE_TEMPLATE_DOC_ID_A in Vercel (or paste a Google Doc URL in Property Setup).`
+  instead of silently using someone else's Doc. The setup doc now lists the env var.
+- Tests: `tests/no-hardcoded-google-doc.test.ts` scans `src/`, `chrome-extension/`
+  and `.env.example` for the literal id, checks the blank env values, and asserts
+  the clear runtime error. Typecheck, lint and the full Vitest suite pass.
+
 ## #11 — Client roster is never public
 
 - `SetupStep.tsx` no longer imports `trained-properties.json`; its trained
