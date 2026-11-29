@@ -4,6 +4,7 @@ import {
   buildFAQPageSchema,
   buildLocalBusinessSchema,
 } from "../../../schemas/index.ts";
+import { detectMixedLanguageTitle, isValidBcp47, normalizeLanguageTag } from "../i18n-seo/detect.ts";
 
 export type SchemaTemplateType = "Hotel" | "FAQPage" | "BreadcrumbList";
 
@@ -86,6 +87,19 @@ export const hotelSchemaZod = z
     checkinTime: optionalIsoTime.default(""),
     checkoutTime: optionalIsoTime.default(""),
     sameAs: z.array(optionalAbsoluteUrl).default([]),
+    /**
+     * Opt-in localized Hotel cluster (WS2). Names/descriptions are supplied by
+     * the operator; nothing is translated, persisted or published here.
+     */
+    languageVariants: z
+      .array(
+        z.object({
+          lang: z.string().trim().min(1, "Language tag is required"),
+          name: z.string().trim().default(""),
+          description: z.string().trim().default(""),
+        })
+      )
+      .default([]),
   })
   .superRefine((val, ctx) => {
     const hasLat = val.geo.latitude.length > 0;
@@ -125,6 +139,23 @@ export const hotelSchemaZod = z
         });
       }
     }
+
+    val.languageVariants.forEach((variant, index) => {
+      if (!isValidBcp47(variant.lang)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["languageVariants", index, "lang"],
+          message: "Use a valid BCP-47 tag (e.g. en, bn, bn-Latn)",
+        });
+      }
+      if (detectMixedLanguageTitle(variant.name, variant.lang)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["languageVariants", index, "name"],
+          message: "Localized hotel name mixes languages; keep one language per name",
+        });
+      }
+    });
   });
 
 export const faqPageSchemaZod = z.object({
@@ -204,6 +235,7 @@ export function createHotelFormDefaults(activeProperty?: {
     checkinTime: "",
     checkoutTime: "",
     sameAs: [],
+    languageVariants: [],
   };
 }
 
@@ -275,9 +307,32 @@ export function buildHotelJsonLd(input: HotelFormInput): SchemaBuildResult {
     amenities: amenities.length > 0 ? amenities : undefined,
   });
 
+  // Operator-authored Hotel language cluster. Language-tagged JSON-LD strings
+  // keep localized `name`/`description` while `inLanguage` declares the same
+  // tags. Absent variants leave the original output byte-for-byte unchanged.
+  const localized = data.languageVariants
+    .map((variant) => ({
+      lang: normalizeLanguageTag(variant.lang),
+      name: variant.name.trim(),
+      description: variant.description.trim(),
+    }))
+    .filter((variant) => isValidBcp47(variant.lang));
+
+  const languageTags = [...new Set(localized.map((variant) => variant.lang))];
+  const tagged = (key: "name" | "description"): Array<{ "@value": string; "@language": string }> =>
+    localized
+      .filter((variant) => variant[key])
+      .map((variant) => ({ "@value": variant[key], "@language": variant.lang }));
+
+  const localizedNames = tagged("name");
+  const localizedDescriptions = tagged("description");
+
   const jsonObject: Record<string, unknown> = {
     "@context": "https://schema.org",
     ...base,
+    ...(languageTags.length > 0 ? { inLanguage: languageTags } : {}),
+    ...(localizedNames.length > 0 ? { name: localizedNames } : {}),
+    ...(localizedDescriptions.length > 0 ? { description: localizedDescriptions } : {}),
     ...(data.checkinTime ? { checkinTime: data.checkinTime } : {}),
     ...(data.checkoutTime ? { checkoutTime: data.checkoutTime } : {}),
     ...(sameAs.length > 0 ? { sameAs } : {}),

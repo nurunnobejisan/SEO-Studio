@@ -6,6 +6,7 @@ import {
   TITLE_PIXEL_LIMIT,
   type PixelBudgetStatus,
 } from "@/engine/pixelCalculator";
+import { detectMixedLanguageTitle, isValidBcp47 } from "../i18n-seo/detect.ts";
 
 export type RobotsIndexDirective = "index" | "noindex";
 export type RobotsFollowDirective = "follow" | "nofollow";
@@ -14,6 +15,24 @@ export type TwitterCardType = "summary_large_image" | "summary";
 export interface HreflangRow {
   lang: string;
   url: string;
+}
+
+/** Operator-authored locale copy; never machine-translated or auto-published. */
+export interface MetaLanguageVariant {
+  lang: string;
+  title?: string;
+  description?: string;
+  url?: string;
+}
+
+export interface MetaVariantCheck {
+  lang: string;
+  titlePixel: number;
+  descPixel: number;
+  titleOverBudget: boolean;
+  descOverBudget: boolean;
+  mixedTitle: boolean;
+  validTag: boolean;
 }
 
 export interface MetaTagInput {
@@ -28,6 +47,8 @@ export interface MetaTagInput {
   ogType: string;
   twitterCard: TwitterCardType;
   hreflangRows: HreflangRow[];
+  /** Optional, opt-in localized variants (WS2). Absent = current behaviour. */
+  languageVariants?: MetaLanguageVariant[];
 }
 
 export interface MetaTagCheck {
@@ -66,6 +87,7 @@ export interface MetaTagAnalysis {
     displayUrl: string;
   };
   checks: MetaTagCheck[];
+  variantChecks: MetaVariantCheck[];
   headHtml: string;
 }
 
@@ -283,14 +305,32 @@ export function generateMetaHeadHtml(input: MetaTagInput): string {
     lines.push(`<meta name="twitter:image" content="${escapeHtmlAttr(ogImage)}" />`);
   }
 
-  for (const row of input.hreflangRows) {
+  const alternateRows = [
+    ...input.hreflangRows.map((row) => ({ lang: row.lang, url: row.url })),
+    ...(input.languageVariants ?? []).map((variant) => ({ lang: variant.lang, url: variant.url ?? "" })),
+  ];
+  const emittedAlternates = new Set<string>();
+  for (const row of alternateRows) {
     const lang = row.lang.trim();
     const url = sanitizeSafeUrl(row.url);
-    if (lang && url) {
-      lines.push(
-        `<link rel="alternate" hreflang="${escapeHtmlAttr(lang)}" href="${escapeHtmlAttr(url)}" />`
-      );
-    }
+    if (!lang || !url) continue;
+    const key = `${lang}\u0000${url}`;
+    if (emittedAlternates.has(key)) continue;
+    emittedAlternates.add(key);
+    lines.push(
+      `<link rel="alternate" hreflang="${escapeHtmlAttr(lang)}" href="${escapeHtmlAttr(url)}" />`
+    );
+  }
+
+  const declaredLanguages = (input.languageVariants ?? [])
+    .map((variant) => variant.lang.trim())
+    .filter((lang) => lang && isValidBcp47(lang));
+  if (declaredLanguages.length > 0) {
+    lines.push(
+      `<meta http-equiv="content-language" content="${escapeHtmlAttr(
+        [...new Set(declaredLanguages)].join(", ")
+      )}" />`
+    );
   }
 
   return lines.join("\n");
@@ -452,6 +492,44 @@ export function analyzeMetaTags(
     });
   }
 
+  // 9. Optional operator-authored locale variants — measured and read-only.
+  const variantChecks: MetaVariantCheck[] = (input.languageVariants ?? []).map((variant, index) => {
+    const lang = variant.lang.trim();
+    const variantTitle = variant.title?.trim() ?? "";
+    const variantDescription = variant.description?.trim() ?? "";
+    const titleStatus = getTitlePixelStatus(variantTitle);
+    const descStatus = getMetaDescPixelStatus(variantDescription);
+    const mixedTitle = Boolean(detectMixedLanguageTitle(variantTitle, lang));
+    const validTag = lang === "x-default" || isValidBcp47(lang);
+    checks.push({
+      id: `variant-${index}-title`,
+      label: `${lang || "Unknown"} locale title`,
+      status: !validTag || mixedTitle || titleStatus.isOver ? "fail" : "pass",
+      message: !validTag
+        ? `"${lang}" is not a valid BCP-47 tag (x-default is the wildcard).`
+        : mixedTitle
+          ? "Title mixes languages; ask the operator to keep one language per title."
+          : `Measured ${titleStatus.pixelWidth}px / ${TITLE_PIXEL_LIMIT}px for ${lang}.`,
+    });
+    checks.push({
+      id: `variant-${index}-description`,
+      label: `${lang || "Unknown"} locale description`,
+      status: descStatus.isOver ? "fail" : "pass",
+      message: descStatus.isOver
+        ? `${lang} description is ${descStatus.pixelWidth}px (exceeds ${META_DESC_PIXEL_LIMIT}px).`
+        : `Measured ${descStatus.pixelWidth}px / ${META_DESC_PIXEL_LIMIT}px for ${lang}.`,
+    });
+    return {
+      lang,
+      titlePixel: titleStatus.pixelWidth,
+      descPixel: descStatus.pixelWidth,
+      titleOverBudget: titleStatus.isOver,
+      descOverBudget: descStatus.isOver,
+      mixedTitle,
+      validTag,
+    };
+  });
+
   return {
     titleLength: title.length,
     titlePixel,
@@ -466,6 +544,7 @@ export function analyzeMetaTags(
       displayUrl: formatSerpDisplayUrl(canonicalTrimmed),
     },
     checks,
+    variantChecks,
     headHtml: generateMetaHeadHtml(input),
   };
 }

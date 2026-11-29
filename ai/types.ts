@@ -19,6 +19,8 @@ export type ModelTier = "tier1" | "tier2";
 export type TaskKind =
   | "structured_extraction"
   | "metadata_generation"
+  /** Opt-in Bengali/Banglish metadata task (WS2). Never adapter-routed. */
+  | "metadata_generation_bn"
   | "alt_text_generation"
   | "schema_generation"
   | "semantic_reasoning"

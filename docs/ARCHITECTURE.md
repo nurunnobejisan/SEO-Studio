@@ -217,6 +217,13 @@ For Bengali copy (WS2 PR 2b) the engine uses `src/engine/bengali-widths.ts` and 
 - `validators/serpOptimizer.ts` now delegates to the same calculator, so audits, the SEO linter and
   the UI share one width source. Latin values are unchanged.
 
+WS2 PR 2c1 adds opt-in, operator-authored localization to the Meta Tag Generator and Schema Builder.
+`src/core/i18n-seo/localized.ts` composes deterministic copy, hreflang rows and script checks; no
+network or persistence is involved. Hotel JSON-LD emits language-tagged `name`/`description` values
+and matching `inLanguage`, and the optional `metadata_generation_bn` task is Tier 1 but excluded from
+the v1 adapter allow-list. `gateOutput()` applies the same measured budgets and invented-metrics
+patterns. See `INTERNATIONAL_SEO.md` for "How to turn it on".
+
 ### 5.2 Brand Guardrails Engine (`brandGuardrails.ts`)
 Enforces franchise standards across 5 major hospitality classifications:
 - **Marriott Bonvoy**: Max 60-character titles, prohibited terms (`free breakfast`, `marriott rewards`, `bonvoy rewards`, `best hotel`, `cheapest rate`), and the mandatory suffix `Marriott Bonvoy`.

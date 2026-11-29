@@ -18,6 +18,7 @@ import { isCustomModelConfigured } from "../src/core/ai/custom-model.ts";
 export const TIER1_TASKS: readonly TaskKind[] = [
   "structured_extraction",
   "metadata_generation",
+  "metadata_generation_bn",
   "alt_text_generation",
   "schema_generation",
   "page_classification",
