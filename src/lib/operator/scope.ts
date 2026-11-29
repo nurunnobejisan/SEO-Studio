@@ -12,6 +12,22 @@ import type { OperatorSupabaseClient } from "../../../healing/supabase-adapters.
 import type { Principal } from "../../../platform/index.ts";
 import { getSupabase, isSupabaseConfigured } from "../supabase.ts";
 
+let clientOverride: OperatorSupabaseClient | null = null;
+
+/** Test seam: inject a fake client for the lifetime of a test. */
+export function setOperatorClientForTests(client: OperatorSupabaseClient | null): void {
+  clientOverride = client;
+}
+
+/** Request-scoped service client. Never stored in a module-level singleton. */
+export function operatorClient(): OperatorSupabaseClient {
+  if (clientOverride) return clientOverride;
+  if (!isSupabaseConfigured()) {
+    throw new Error("operator state requires Supabase (SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY)");
+  }
+  return getSupabase() as unknown as OperatorSupabaseClient;
+}
+
 export async function tenantIdsForPrincipal(
   principal: Principal,
   client?: OperatorSupabaseClient,

@@ -82,7 +82,7 @@ export async function middleware(req: NextRequest): Promise<NextResponse> {
 
   if (!pathname.startsWith("/api/")) {
     const response = NextResponse.next();
-    if (pathname.startsWith("/platform")) {
+    if (pathname.startsWith("/platform") || pathname.startsWith("/operator")) {
       response.headers.set("X-Robots-Tag", "noindex, nofollow");
     }
     return applySecurityHeaders(response);

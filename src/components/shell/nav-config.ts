@@ -171,6 +171,7 @@ export const NAV_SECTIONS: NavSection[] = [
           { label: "AI Training Rules", href: "/settings/ai-training" },
           { label: "Property Profile", href: "/settings/property" },
           { label: "Operator Console", href: "/platform" },
+          { label: "Operator Loop (v4)", href: "/operator" },
           { label: "Chrome Extension", href: "/extension" },
           { label: "Diagnostic Sandbox", href: "/labs", devOnly: true },
         ],
@@ -185,7 +186,7 @@ export function resolveSectionFromPath(pathname: string): NavSectionId {
   if (pathname.startsWith("/geo")) return "geo";
   if (pathname.startsWith("/tasks")) return "tasks";
   if (pathname.startsWith("/reports")) return "reports";
-  if (pathname.startsWith("/settings") || pathname.startsWith("/platform") || pathname.startsWith("/labs")) {
+  if (pathname.startsWith("/settings") || pathname.startsWith("/platform") || pathname.startsWith("/operator") || pathname.startsWith("/labs")) {
     return "settings";
   }
   return "dashboard";
@@ -217,6 +218,7 @@ const ROUTE_BREADCRUMBS: Record<string, BreadcrumbTrailItem[]> = {
   "/settings/ai-training": [{ label: "Settings", href: "/settings/ai-training" }, { label: "AI Training" }],
   "/settings/property": [{ label: "Settings", href: "/settings/ai-training" }, { label: "Property Profile" }],
   "/platform": [{ label: "Settings", href: "/settings/ai-training" }, { label: "Operator Console" }],
+  "/operator": [{ label: "Settings", href: "/settings/ai-training" }, { label: "Operator Loop" }],
   "/labs": [{ label: "Settings", href: "/settings/ai-training" }, { label: "Sandbox" }],
   "/tools/meta-tags": [{ label: "Free Tools" }, { label: "Meta Tag Generator" }],
   "/tools/text-counter": [{ label: "Free Tools" }, { label: "Text / Keyword Counter" }],
