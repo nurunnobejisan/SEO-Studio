@@ -8,11 +8,13 @@ on:
       - 'ui/**'
       - 'feat/**'
       - 'fix/**'
+      - 'v4/**'
   pull_request:
     branches:
       - main
       - 'ml/**'
       - 'ui/**'
+      - 'v4/**'
 
 concurrency:
   group: ci-${{ github.ref }}
