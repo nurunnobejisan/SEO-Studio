@@ -823,3 +823,25 @@ serving.
 **Reverse.** Changing thresholds, allowing unauthenticated binds by default,
 or letting the merge tool write to tracked paths requires a new decision and
 human review. No CUSTOM_MODEL_* env var or adapter mode is changed here.
+
+### D-047 — A source scan guards the extension's backend-only inference path
+
+**Date.** 2026-11-29 (v2 WP8 follow-up).
+
+**Decision.** `tests/extension-source-scan.test.ts` scans every TypeScript file
+under `chrome-extension/src/engine` for direct model endpoints/credential
+literals (`generativelanguage.googleapis.com`, `api.openai.com`,
+`x-goog-api-key`, `AIza`, `/chat/completions`, `SERVE_API_KEY`,
+`CUSTOM_MODEL_ENDPOINT`), asserts the legacy custom-model client issues no
+direct `fetch`/`fetchFn` call, and asserts the only proxy fetch targets
+`${origin}/api/extension/infer` with the app operator token. Legacy
+`endpointId`/`apiKey` settings may still exist for display/storage, but never
+as a network target.
+
+**Reason.** Behavioural tests cover today's functions, not a new code path
+someone adds later. The static scan turns "the extension never dials a model
+endpoint directly" into a CI-enforced invariant.
+
+**Reverse.** Adding a direct provider integration requires a new decision,
+a rewrite of the backend-route guarantee, and updated tests — not a test
+exception.
