@@ -25,6 +25,24 @@ describe("Phase 1 — AppShell routing, breadcrumbs, and public footer", () => {
       "Reports",
       "MEMO",
     ]);
+    expect(resolveBreadcrumbs("/tools/meta-tags").map((b) => b.label)).toEqual([
+      "Free Tools",
+      "Meta Tag Generator",
+    ]);
+    expect(resolveSectionFromPath("/tools/schema")).toBe("dashboard");
+  });
+
+  it("includes Free Tools group in dashboard nav without devOnly restriction", () => {
+    const dashboard = NAV_SECTIONS.find((s) => s.id === "dashboard");
+    const freeTools = dashboard?.groups.find((g) => g.label === "Free Tools");
+    expect(freeTools).toBeDefined();
+    expect(freeTools?.items.map((i) => i.href)).toEqual([
+      "/tools/meta-tags",
+      "/tools/text-counter",
+      "/tools/quick-audit",
+      "/tools/schema",
+    ]);
+    expect(freeTools?.items.every((i) => !i.devOnly)).toBe(true);
   });
 
   it("includes every main rail section", () => {

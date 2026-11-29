@@ -103,6 +103,7 @@ const AI_ROUTES = [
   "/api/brain",
   "/api/visibility",
   "/api/tasks/",
+  "/api/tools/",
 ];
 
 const CRAWL_ROUTES = [

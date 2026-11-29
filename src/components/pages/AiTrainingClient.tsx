@@ -33,6 +33,9 @@ interface TrainingRule {
 
 export function AiTrainingClient() {
   const [rules, setRules] = React.useState<TrainingRule[]>([]);
+  const [rulesCount, setRulesCount] = React.useState(0);
+  const [activeRulesCount, setActiveRulesCount] = React.useState(0);
+  const [historyCount, setHistoryCount] = React.useState(0);
   const [history, setHistory] = React.useState<TrainingChangeEntry[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [isOperator, setIsOperator] = React.useState(false);
@@ -65,10 +68,20 @@ export function AiTrainingClient() {
       if (trainRes.ok) {
         const json = (await trainRes.json()) as {
           rules?: TrainingRule[];
+          rulesCount?: number;
+          activeRulesCount?: number;
+          historyCount?: number;
           history?: TrainingChangeEntry[];
         };
-        setRules(json.rules ?? []);
-        setHistory(json.history ?? []);
+        const nextRules = json.rules ?? [];
+        const nextHistory = json.history ?? [];
+        setRules(nextRules);
+        setHistory(nextHistory);
+        setRulesCount(json.rulesCount ?? nextRules.length);
+        setActiveRulesCount(
+          json.activeRulesCount ?? nextRules.filter((r) => r.active).length
+        );
+        setHistoryCount(json.historyCount ?? nextHistory.length);
       }
     } finally {
       setLoading(false);
@@ -131,6 +144,9 @@ export function AiTrainingClient() {
   }
 
   const activeRules = rules.filter((r) => r.active);
+  const displayedTotalRules = isOperator ? rules.length : rulesCount;
+  const displayedActiveRules = isOperator ? activeRules.length : activeRulesCount;
+  const displayedHistoryCount = isOperator ? history.length : historyCount;
   const filteredRules = React.useMemo(() => {
     const q = search.trim().toLowerCase();
     if (!q) return rules;
@@ -162,9 +178,9 @@ export function AiTrainingClient() {
       />
 
       <div className="grid gap-4 sm:grid-cols-3">
-        <KpiTile label="Total rules" value={rules.length} />
-        <KpiTile label="Active rules" value={activeRules.length} />
-        <KpiTile label="Change log entries" value={history.length} />
+        <KpiTile label="Total rules" value={displayedTotalRules} />
+        <KpiTile label="Active rules" value={displayedActiveRules} />
+        <KpiTile label="Change log entries" value={displayedHistoryCount} />
       </div>
 
       {!isOperator ? (

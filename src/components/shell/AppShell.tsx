@@ -62,6 +62,7 @@ import {
   type NavSectionId,
 } from "./nav-config";
 import { PropertySwitcher } from "./PropertySwitcher";
+import { getAiStatusPresentation, SidebarStatusFooter } from "./SidebarStatusFooter";
 import { WorkspaceProvider, useWorkspace } from "./WorkspaceContext";
 
 const AutoPilotModal = dynamic(
@@ -155,7 +156,9 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
     setCommandPaletteOpen,
     refreshRuns,
     aiStatus,
+    versionInfo,
   } = useWorkspace();
+  const aiPresentation = getAiStatusPresentation(aiStatus);
 
   const activeSectionId = resolveSectionFromPath(pathname);
   const [selectedSectionId, setSelectedSectionId] = React.useState<NavSectionId>(activeSectionId);
@@ -339,8 +342,11 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
             <div className="space-y-3">
               <div className="flex items-center justify-between px-1">
                 <span className="text-caption font-semibold text-sidebar-text">SEO &amp; GEO Studio</span>
-                <span className="inline-flex items-center gap-1.5 text-caption text-sidebar-text/70">
-                  <SignalPulse tone="brand" active={aiStatus.loaded} />
+                <span
+                  className="inline-flex items-center gap-1.5 text-caption text-sidebar-text/70"
+                  title={aiPresentation.label}
+                >
+                  <SignalPulse tone={aiPresentation.tone} active={aiPresentation.pulseActive} />
                   v3.0
                 </span>
               </div>
@@ -354,14 +360,11 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
             />
           </div>
 
-          <div className="border-t border-sidebar-active pt-3 text-caption text-sidebar-text/70">
-            <div className="flex items-center justify-between px-1">
-              <span>Training rules</span>
-              <Link href="/settings/ai-training" className="nums font-medium text-brand hover:underline">
-                {aiStatus.activeRules} active
-              </Link>
-            </div>
-          </div>
+          <SidebarStatusFooter
+            aiStatus={aiStatus}
+            versionInfo={versionInfo}
+            onRetry={() => void refreshRuns()}
+          />
         </aside>
       )}
 
@@ -544,6 +547,11 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
                 </div>
               ))}
             </div>
+            <SidebarStatusFooter
+              aiStatus={aiStatus}
+              versionInfo={versionInfo}
+              onRetry={() => void refreshRuns()}
+            />
           </div>
         </SheetContent>
       </Sheet>

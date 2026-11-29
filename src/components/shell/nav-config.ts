@@ -53,6 +53,15 @@ export const NAV_SECTIONS: NavSection[] = [
           { label: "Content Studio", href: "/content" },
         ],
       },
+      {
+        label: "Free Tools",
+        items: [
+          { label: "Meta Tag Generator", href: "/tools/meta-tags" },
+          { label: "Text / Keyword Counter", href: "/tools/text-counter" },
+          { label: "Basic On-Page Audit", href: "/tools/quick-audit" },
+          { label: "Schema (JSON-LD) Builder", href: "/tools/schema" },
+        ],
+      },
     ],
   },
   {
@@ -209,6 +218,10 @@ const ROUTE_BREADCRUMBS: Record<string, BreadcrumbTrailItem[]> = {
   "/settings/property": [{ label: "Settings", href: "/settings/ai-training" }, { label: "Property Profile" }],
   "/platform": [{ label: "Settings", href: "/settings/ai-training" }, { label: "Operator Console" }],
   "/labs": [{ label: "Settings", href: "/settings/ai-training" }, { label: "Sandbox" }],
+  "/tools/meta-tags": [{ label: "Free Tools" }, { label: "Meta Tag Generator" }],
+  "/tools/text-counter": [{ label: "Free Tools" }, { label: "Text / Keyword Counter" }],
+  "/tools/quick-audit": [{ label: "Free Tools" }, { label: "Basic On-Page Audit" }],
+  "/tools/schema": [{ label: "Free Tools" }, { label: "Schema (JSON-LD) Builder" }],
 };
 
 export function resolveBreadcrumbs(pathname: string): BreadcrumbTrailItem[] {

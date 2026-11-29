@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 export interface ScoreRingProps {
   score: number | null | undefined;
   label?: string;
+  subtitle?: string;
   size?: number;
   strokeWidth?: number;
   className?: string;
@@ -19,6 +20,7 @@ export interface ScoreRingProps {
 export function ScoreRing({
   score,
   label = "Health Score",
+  subtitle = "Calculated across 11 SEO & GEO dimensions",
   size = 112,
   strokeWidth = 9,
   className,
@@ -84,7 +86,7 @@ export function ScoreRing({
         <p className="text-overline uppercase text-text-muted">{label}</p>
         <p className="text-heading text-text">{statusLabel}</p>
         <p className="text-caption text-text-muted">
-          {valid ? "Calculated across 11 SEO & GEO dimensions" : "Run a full audit to measure"}
+          {valid ? subtitle : "Run a full audit to measure"}
         </p>
       </div>
     </div>

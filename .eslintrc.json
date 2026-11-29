@@ -15,6 +15,7 @@
         "src/components/ui/**/*.tsx",
         "src/components/data/**/*.tsx",
         "src/components/shell/**/*.tsx",
+        "src/components/tools/**/*.tsx",
         "src/components/motion/**/*.tsx",
         "src/components/pages/**/*.tsx",
         "src/components/BrandMark.tsx",

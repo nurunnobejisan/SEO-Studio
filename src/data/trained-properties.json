@@ -598,39 +598,6 @@
     "notes": "Downtown boutique AC Hotel in St. Petersburg, FL near Tropicana Field, Vinoy Park, Sunken Gardens, and Chihuly Collection."
   },
   {
-    "name": "Aloft New Orleans",
-    "brand": "Independent",
-    "city": "",
-    "state": "",
-    "url": "",
-    "propertyType": "",
-    "category": "",
-    "projectType": "30 Point",
-    "status": "To Do"
-  },
-  {
-    "name": "Anik Brothers Projects (2025 to now)",
-    "brand": "Independent",
-    "city": "",
-    "state": "",
-    "url": "",
-    "propertyType": "",
-    "category": "",
-    "projectType": "",
-    "status": ""
-  },
-  {
-    "name": "Arctic Club Hotel (Oxford)",
-    "brand": "Independent",
-    "city": "",
-    "state": "",
-    "url": "",
-    "propertyType": "",
-    "category": "",
-    "projectType": "40 Point",
-    "status": "Account Manager Review"
-  },
-  {
     "name": "Atlantic View Hotel",
     "brand": "Independent",
     "city": "",
@@ -682,17 +649,6 @@
     "category": "Full Flag Brand",
     "projectType": "One-Time",
     "status": "Active"
-  },
-  {
-    "name": "Caption by Hyatt Nashville (HRI)",
-    "brand": "Independent",
-    "city": "",
-    "state": "",
-    "url": "",
-    "propertyType": "",
-    "category": "",
-    "projectType": "30 Point",
-    "status": "Completed"
   },
   {
     "name": "Courtyard Denver Downtown (Sage)",
@@ -838,17 +794,6 @@
     "status": "Active"
   },
   {
-    "name": "Fairfield Inn & Suites Sikeston (First Call Hospitality)",
-    "brand": "Fairfield by Marriott",
-    "city": "",
-    "state": "",
-    "url": "",
-    "propertyType": "",
-    "category": "",
-    "projectType": "20 Point",
-    "status": "To Do"
-  },
-  {
     "name": "Four Points by Sheraton Orlando (Aimbridge)",
     "brand": "Full Flag Brand",
     "city": "",
@@ -992,17 +937,6 @@
     "status": "Active"
   },
   {
-    "name": "Hilton San Diego Bayfront (Sunstone)",
-    "brand": "Independent",
-    "city": "",
-    "state": "",
-    "url": "",
-    "propertyType": "",
-    "category": "",
-    "projectType": "30 Point",
-    "status": "Completed"
-  },
-  {
     "name": "Hilton Scottsdale Resort (HM Alpha)",
     "brand": "Branded",
     "city": "",
@@ -1023,17 +957,6 @@
     "category": "Full Flag Brand",
     "projectType": "One-Time",
     "status": "Active"
-  },
-  {
-    "name": "Holiday Inn & Suites Detroit Lakes (First Call Hospitality)",
-    "brand": "Independent",
-    "city": "",
-    "state": "",
-    "url": "",
-    "propertyType": "",
-    "category": "",
-    "projectType": "40 Point",
-    "status": "To Do"
   },
   {
     "name": "Homewood Suites French Quarter (HRI)",
@@ -1144,17 +1067,6 @@
     "notes": "Full flag beachfront resort with 224 rooms & suites, Coconut Charlie's Beach Bar & Grill, beachfront pool, and pet-friendly policy."
   },
   {
-    "name": "Hyatt Place, OSU (Columbus)",
-    "brand": "Hyatt Place",
-    "city": "",
-    "state": "",
-    "url": "",
-    "propertyType": "",
-    "category": "",
-    "projectType": "20 Point",
-    "status": "Completed"
-  },
-  {
     "name": "Hyatt Place/Hyatt House Downtown Tampa (HRI)",
     "brand": "Hyatt Place",
     "city": "Tampa",
@@ -1164,28 +1076,6 @@
     "category": "",
     "projectType": "30 Point",
     "status": "To Do"
-  },
-  {
-    "name": "Hyatt Place/Hyatt House Indianapolis (HRI)",
-    "brand": "Hyatt Place",
-    "city": "",
-    "state": "",
-    "url": "",
-    "propertyType": "",
-    "category": "",
-    "projectType": "30 Point",
-    "status": "Completed"
-  },
-  {
-    "name": "Hyatt Regency San Antonio Riverwalk (Sunstone)",
-    "brand": "Independent",
-    "city": "",
-    "state": "",
-    "url": "",
-    "propertyType": "",
-    "category": "",
-    "projectType": "30 Point",
-    "status": "On Hold"
   },
   {
     "name": "Hyatt Union Square & Project Farmhouse (HHM)",
@@ -1559,17 +1449,6 @@
     "notes": "Boutique beachfront property on Okaloosa Island featuring The Remedy restaurant, oceanfront balconies, and Hilton Honors integration."
   },
   {
-    "name": "Template",
-    "brand": "Independent",
-    "city": "",
-    "state": "",
-    "url": "",
-    "propertyType": "",
-    "category": "",
-    "projectType": "",
-    "status": ""
-  },
-  {
     "name": "Tempo Washington DC Downtown - DCALL (OTO)",
     "brand": "Full Flag Brand",
     "city": "Washington",
@@ -1590,17 +1469,6 @@
     "category": "Full Flag Brand",
     "projectType": "One-Time",
     "status": "Completed"
-  },
-  {
-    "name": "The Ben, Autograph Collection (Sage)",
-    "brand": "Independent",
-    "city": "",
-    "state": "",
-    "url": "",
-    "propertyType": "",
-    "category": "",
-    "projectType": "40 Point",
-    "status": "Account Manager Review"
   },
   {
     "name": "The Benson (Sage)",
@@ -1636,50 +1504,6 @@
     "status": "On Hold"
   },
   {
-    "name": "The Coachman (Rebel)",
-    "brand": "Independent",
-    "city": "",
-    "state": "",
-    "url": "",
-    "propertyType": "",
-    "category": "",
-    "projectType": "40 Point",
-    "status": "To Do"
-  },
-  {
-    "name": "The Grove Resort & Water Park Orlando",
-    "brand": "Independent",
-    "city": "",
-    "state": "",
-    "url": "",
-    "propertyType": "",
-    "category": "",
-    "projectType": "40 Point",
-    "status": "Completed"
-  },
-  {
-    "name": "The Industrialist Pittsburgh (HRI)",
-    "brand": "Independent",
-    "city": "",
-    "state": "",
-    "url": "",
-    "propertyType": "",
-    "category": "",
-    "projectType": "30 Point",
-    "status": "To Do"
-  },
-  {
-    "name": "The Louis Hotel (Wilson)",
-    "brand": "Independent",
-    "city": "",
-    "state": "",
-    "url": "",
-    "propertyType": "",
-    "category": "",
-    "projectType": "40 Point",
-    "status": "Completed"
-  },
-  {
     "name": "The Pennywell Hotel (HVMG)",
     "brand": "Soft Vanity",
     "city": "",
@@ -1689,17 +1513,6 @@
     "category": "Soft Vanity",
     "projectType": "Ongoing",
     "status": "Completed"
-  },
-  {
-    "name": "TownePlace Suites Sikeston (First Call Hospitality)",
-    "brand": "Independent",
-    "city": "",
-    "state": "",
-    "url": "",
-    "propertyType": "",
-    "category": "",
-    "projectType": "20 Point",
-    "status": "To Do"
   },
   {
     "name": "Tru by Hilton Raleigh-Durham Airport (Parks)",
