@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { apiErrorMessage } from "@/lib/api";
 import { Copy, Download, Upload } from "lucide-react";
 import { InlineAlert, PageHeader } from "@/components/data/index";
 import { useWorkspace } from "@/components/shell/WorkspaceContext";
@@ -186,7 +187,7 @@ export function GeoVisibilityClient() {
         }),
       });
       const data = (await res.json()) as { error?: string; score?: number; message?: string };
-      if (!res.ok) throw new Error(data.error || "Sync request failed.");
+      if (!res.ok) throw new Error(apiErrorMessage(data, "Sync request failed."));
       if (typeof data.score === "number") {
         try {
           window.localStorage.setItem("seo_studio_visibility_score_v1", String(data.score));

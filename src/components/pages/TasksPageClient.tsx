@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { apiErrorMessage } from "@/lib/api";
 import { useRouter, useSearchParams } from "next/navigation";
 import { History, Play, Sparkles } from "lucide-react";
 import { DataTable, FilterTabs, InlineAlert, PageHeader } from "@/components/data/index";
@@ -188,7 +189,7 @@ export function TasksPageClient() {
         }),
       });
       const json = (await res.json()) as { error?: string };
-      if (!res.ok) throw new Error(json.error || "Task execution failed.");
+      if (!res.ok) throw new Error(apiErrorMessage(json, "Task execution failed."));
       await refreshRuns();
       const finished = runModalTask;
       setRunModalTask(null);

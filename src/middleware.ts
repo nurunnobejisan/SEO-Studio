@@ -9,8 +9,9 @@
  *      `/api/daily-session`, `/api/daily-session/run`, `/api/drive-sync`,
  *      `/api/full-audit`, `/api/generate-hc`, `/api/generate-kr`,
  *      `/api/geo/check`, `/api/heading-audit`, `/api/image-audit`, `/api/ingest`,
- *      `/api/outcomes`, `/api/platform/*`, `/api/platform/session`,
- *      `/api/property-autofill`, `/api/runs`, `/api/select-kw`,
+ *      `/api/outcomes`, `/api/platform/*` (except `/api/platform/session`,
+ *      which performs its own token exchange), `/api/property-autofill`,
+ *      `/api/runs`, `/api/select-kw`,
  *      `/api/semrush-pull`, `/api/seo-visibility-report`, `/api/sitemap-audit`,
  *      `/api/tasks/[taskId]/run`, `/api/tasks/site-crawl/run`,
  *      `/api/templates/inspect`, `/api/training-triples`,
@@ -92,7 +93,10 @@ export async function middleware(req: NextRequest): Promise<NextResponse> {
     return jsonError(403, "cross_origin_blocked", "Cross-origin request blocked.");
   }
 
-  if (requiresOperatorAuth(pathname, req.method)) {
+  // The sign-in route must be reachable without the bearer token it issues;
+  // its own POST handler validates PLATFORM_OPERATOR_TOKEN. CSRF and rate
+  // limiting above still apply.
+  if (pathname !== "/api/platform/session" && requiresOperatorAuth(pathname, req.method)) {
     const auth = await requireOperator(req);
     if (!auth.ok) {
       return jsonError(auth.status, auth.code, auth.message);
