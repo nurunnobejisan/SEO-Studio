@@ -64,7 +64,11 @@ const loudnessStderr = spawnSync(
   ['-hide_banner', '-nostats', '-i', video, '-filter_complex', 'ebur128=peak=true:framelog=quiet', '-f', 'null', '-'],
   {encoding: 'utf8', maxBuffer: 100 * 1024 * 1024},
 ).stderr ?? '';
-const integrated = loudnessStderr.match(/Integrated loudness:\s*\n\s*I:\s*(-?[\d.]+) LUFS/);
+// ebur128 prints an initial -70 LUFS summary before the final one.
+const loudnessReports = [
+  ...loudnessStderr.matchAll(/Integrated loudness:\s*\n\s*I:\s*(-?[\d.]+) LUFS/g),
+];
+const integrated = loudnessReports[loudnessReports.length - 1];
 const truePeak = loudnessStderr.match(/Peak:\s*(-?[\d.]+) dBFS/);
 console.log('--- EBU R128 ---');
 console.log({

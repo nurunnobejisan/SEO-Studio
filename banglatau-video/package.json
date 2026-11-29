@@ -9,6 +9,7 @@
     "build:data": "tsx scripts/align-vo.ts",
     "typecheck": "tsc --noEmit",
     "verify": "tsx scripts/verify.ts",
+    "audit:layout": "node scripts/audit-layout.mjs",
     "sfx": "python3 scripts/generate-sfx.py",
     "sync:music": "node scripts/check-music.mjs",
     "srt": "tsx scripts/export-srt.ts",
