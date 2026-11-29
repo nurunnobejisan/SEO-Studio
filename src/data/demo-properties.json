@@ -1,0 +1,50 @@
+[
+  {
+    "name": "Harborview Crest Hotel",
+    "brand": "Crestline Collection",
+    "city": "Astoria",
+    "state": "OR",
+    "url": "https://harborview-crest.example.com",
+    "category": "Demo",
+    "propertyType": "Full Flag Brand",
+    "managementGroup": "Demo Hospitality Group",
+    "status": "Done",
+    "platforms": ["Google", "Schema"]
+  },
+  {
+    "name": "Pinecone Lodge & Spa",
+    "brand": "Independent Luxury",
+    "city": "Bend",
+    "state": "OR",
+    "url": "https://pinecone-lodge.example.com",
+    "category": "Demo",
+    "propertyType": "Large Independent",
+    "managementGroup": "Demo Hospitality Group",
+    "status": "Done",
+    "platforms": ["Google", "GEO"]
+  },
+  {
+    "name": "Meridian Suites Downtown",
+    "brand": "Meridian Hotels",
+    "city": "Tacoma",
+    "state": "WA",
+    "url": "https://meridian-suites.example.com",
+    "category": "Demo",
+    "propertyType": "Soft Brand.com",
+    "managementGroup": "Demo Hospitality Group",
+    "status": "In Progress",
+    "platforms": ["Google"]
+  },
+  {
+    "name": "Canyon Rim Resort",
+    "brand": "Desert Horizon Resorts",
+    "city": "Sedona",
+    "state": "AZ",
+    "url": "https://canyon-rim.example.com",
+    "category": "Demo",
+    "propertyType": "SMB Independent",
+    "managementGroup": "Demo Hospitality Group",
+    "status": "Done",
+    "platforms": ["Schema", "GEO"]
+  }
+]

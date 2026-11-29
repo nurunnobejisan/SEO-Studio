@@ -92,7 +92,7 @@ export function KeywordsPageClient() {
     const depthPts = Math.min(20, Math.round(currentDeliverable.matrix.length * 3.5));
     const rationalePts = currentDeliverable.matrix.every((r) => r.rationale && r.placement) ? 20 : 10;
     const poolPts = Math.min(20, (currentDeliverable.bucketsData?.length ?? 0) * 4);
-    return Math.min(100, Math.max(88, volPts + ratioPts + depthPts + rationalePts + poolPts));
+    return Math.min(100, volPts + ratioPts + depthPts + rationalePts + poolPts);
   }, [currentDeliverable, lowKdRatio]);
 
   const topAnchorRank = currentDeliverable.matrix[0]?.currentRank ?? null;
@@ -139,6 +139,7 @@ export function KeywordsPageClient() {
         title="Keyword Research"
         description={`${currentDeliverable.propertyName} · ${currentDeliverable.brand} · ${currentDeliverable.city}, ${currentDeliverable.state}`}
         breadcrumbs={[{ label: "Dashboard", href: "/" }, { label: "Keywords" }]}
+        meta={<Badge variant="notice">Demo fixture</Badge>}
         secondaryActions={[
           {
             label: "Copy TSV",

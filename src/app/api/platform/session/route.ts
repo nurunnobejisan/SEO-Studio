@@ -16,17 +16,19 @@ import {
   createSessionToken,
   clearSessionCookie,
   devAuthEnabled,
-  readCookie,
   sessionCookie,
-  SESSION_COOKIE,
-  verifySessionToken,
 } from "@/lib/platform/session";
+import { isAuthenticatedPrincipal, principalFromRequest } from "@/lib/platform/auth";
 import type { Role } from "../../../../../platform/index.ts";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const MIN_TOKEN_LENGTH = 32;
+
+function resolveOperatorOrganizationId(): string {
+  return (process.env.PLATFORM_OPERATOR_ORG ?? "default").trim() || "default";
+}
 
 function tokensMatch(provided: string, expected: string): boolean {
   const a = createHash("sha256").update(provided, "utf8").digest();
@@ -43,10 +45,13 @@ function publicPrincipal(principal: { id: string; role: Role; organizationId?: s
 }
 
 export async function GET(req: NextRequest) {
-  const principal = await verifySessionToken(readCookie(req.headers.get("cookie"), SESSION_COOKIE));
+  const resolved = await principalFromRequest({
+    header: (name) => req.headers.get(name),
+  });
+  const authenticated = isAuthenticatedPrincipal(resolved);
   return NextResponse.json({
-    authenticated: Boolean(principal),
-    principal: principal ? publicPrincipal(principal) : null,
+    authenticated,
+    principal: authenticated ? publicPrincipal(resolved) : null,
     devAuth: devAuthEnabled(),
     signInConfigured: Boolean(process.env.PLATFORM_OPERATOR_TOKEN),
   });
@@ -80,9 +85,11 @@ export async function POST(req: NextRequest) {
       ? requestedRole
       : "admin";
 
+  const organizationId = resolveOperatorOrganizationId();
+
   let sessionToken: string;
   try {
-    sessionToken = await createSessionToken({ id: "operator", role });
+    sessionToken = await createSessionToken({ id: "operator", role, organizationId });
   } catch (err) {
     return NextResponse.json(
       { error: (err as Error).message, code: "session_not_configured" },
@@ -92,7 +99,7 @@ export async function POST(req: NextRequest) {
 
   const response = NextResponse.json({
     authenticated: true,
-    principal: { id: "operator", role },
+    principal: { id: "operator", role, organizationId },
   });
   response.headers.set("Set-Cookie", sessionCookie(sessionToken));
   return response;

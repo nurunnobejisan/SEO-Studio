@@ -1,5 +1,5 @@
 /**
- * Check / clean src/data/trained-properties.json.
+ * Check / clean property dataset JSON (defaults to src/data/demo-properties.json).
  *
  *   npx tsx scripts/check-trained-properties.ts          # report, exit 1 on placeholders/stubs
  *   npx tsx scripts/check-trained-properties.ts --write  # remove placeholders + stubs in place
@@ -15,13 +15,13 @@ import {
   type TrainedPropertyRecord,
 } from "../src/data/property-hygiene";
 
-const FILE = path.resolve(__dirname, "../src/data/trained-properties.json");
+const FILE = path.resolve(__dirname, "../src/data/demo-properties.json");
 const write = process.argv.includes("--write");
 
 const list = JSON.parse(fs.readFileSync(FILE, "utf8")) as TrainedPropertyRecord[];
 const report = analyzeTrainedProperties(list);
 
-console.log(`trained-properties.json: ${list.length} records`);
+console.log(`demo-properties.json: ${list.length} records`);
 for (const i of report.placeholders) console.log(`  placeholder  #${i} "${list[i].name}"`);
 for (const s of report.stubs) console.log(`  stub         #${s.index} "${s.name}" (kept #${s.keptIndex})`);
 for (const r of report.review) {

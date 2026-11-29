@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import trainedProperties from "@/data/trained-properties.json";
+import demoProperties from "@/data/demo-properties.json";
 import {
   dedupeTrainedProperties,
   isPlaceholderProperty,
@@ -8,13 +8,16 @@ import {
   type TrainedPropertyRecord,
 } from "../scripts/dedupe-trained-properties";
 
-describe("trained-properties.json dataset hygiene (A4)", () => {
-  const rows = trainedProperties as TrainedPropertyRecord[];
+describe("demo-properties.json dataset hygiene (W0.3 / A4)", () => {
+  const rows = demoProperties as TrainedPropertyRecord[];
 
-  it("contains trained property records and zero Template or empty placeholder entries", () => {
-    expect(rows.length).toBeGreaterThan(200);
+  it("contains fictional demo property records and zero Template or empty placeholder entries", () => {
+    expect(rows.length).toBeGreaterThanOrEqual(4);
     const placeholders = rows.filter((entry) => isPlaceholderProperty(entry));
     expect(placeholders).toEqual([]);
+    for (const row of rows) {
+      expect(row.url).toMatch(/\.example\.com/i);
+    }
   });
 
   it("contains zero exact duplicates (same normalized name AND normalized url)", () => {
@@ -34,11 +37,10 @@ describe("trained-properties.json dataset hygiene (A4)", () => {
     expect(dupes).toEqual([]);
   });
 
-  it("preserves intentional same-name variants with different category or url", () => {
+  it("runs cleanly through dedupeTrainedProperties with zero removals or duplicates", () => {
     const result = dedupeTrainedProperties(rows);
     expect(result.removedPlaceholders).toHaveLength(0);
     expect(result.exactDuplicatesRemoved).toBe(0);
-    expect(result.reviewGroups.length).toBe(4);
   });
 });
 
@@ -48,25 +50,25 @@ describe("dedupeTrainedProperties unit behavior", () => {
       { name: "Template", url: "", city: "", category: "" },
       { name: "Empty Row", url: "", city: "", category: "" },
       {
-        name: "Grand Hotel",
-        url: "http://www.grandhotel.com/",
-        city: "Portland",
+        name: "Harbor Hotel",
+        url: "http://www.harborhotel.example.com/",
+        city: "Astoria",
         state: "OR",
         category: "Soft Vanity",
         platforms: ["chatgpt"],
       },
       {
-        name: "  grand   hotel ",
-        url: "https://grandhotel.com",
+        name: "  harbor   hotel ",
+        url: "https://harborhotel.example.com",
         city: "",
         state: "",
         category: "Soft Vanity",
         platforms: ["gemini", "chatgpt"],
       },
       {
-        name: "Grand Hotel",
-        url: "https://www.marriott.com/grand-hotel",
-        city: "Portland",
+        name: "Harbor Hotel",
+        url: "https://brand.example.com/harbor-hotel",
+        city: "Astoria",
         state: "OR",
         category: "Soft Brand.com",
         platforms: ["ai_overview"],
@@ -79,7 +81,7 @@ describe("dedupeTrainedProperties unit behavior", () => {
     expect(res.removedPlaceholders).toHaveLength(2);
     expect(res.exactDuplicatesRemoved).toBe(1);
     expect(res.reviewGroups).toHaveLength(1);
-    expect(res.cleaned[0]?.city).toBe("Portland");
+    expect(res.cleaned[0]?.city).toBe("Astoria");
     expect(res.cleaned[0]?.platforms).toEqual(["chatgpt", "gemini"]);
     expect(res.cleaned[1]?.category).toBe("Soft Brand.com");
   });

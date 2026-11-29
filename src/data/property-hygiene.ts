@@ -1,6 +1,5 @@
 /**
- * Data hygiene for src/data/trained-properties.json (the trained-client list
- * shown in "Pick Trained Client" and the property switcher).
+ * Data hygiene for property import datasets and demo-properties.json.
  *
  * Conservative by design — it only removes records that carry no information
  * of their own:
