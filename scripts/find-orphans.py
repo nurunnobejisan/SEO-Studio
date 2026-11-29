@@ -221,8 +221,10 @@ def main() -> int:
             resolved = resolve_specifier(spec, current)
             if resolved is None:
                 continue
-            if not is_product(resolved):
-                continue
+            # Traverse local modules even when they live outside PRODUCT_ROOTS:
+            # rules/, healing/, validators/ and schemas/ are product code that
+            # legitimately imports from src/. Only the orphan report itself is
+            # restricted to the scanned roots.
             if resolved not in visited:
                 stack.append(resolved)
 

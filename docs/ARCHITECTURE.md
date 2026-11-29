@@ -215,6 +215,20 @@ Enforces franchise standards across 5 major hospitality classifications:
 - **Copy-Ready JSON-LD Package**: Synthesizes verified `Schema.org/Hotel` and `Schema.org/FAQPage` structured data with zero placeholder leaks.
 - **Portfolio CSV Export**: RFC 4180-compliant tabular export across 26 metrics for portfolio-level visibility decks.
 
+### 5.4 International SEO contracts (`src/core/i18n-seo/`, WS2)
+Pure, deterministic helpers shared by the extension, audit backend and tests:
+- `detect.ts` observes Bengali script by Unicode range U+0980–U+09FF, uses at least two explicit
+  romanised tokens for Banglish (`bn-Latn`), and applies declaration precedence
+  `html lang` → `Content-Language` → `hreflang` → text. The reported `script` is always what was
+  observed, so a wrong declaration does not hide a mixed-language title.
+- `hreflang.ts` validates a **cluster** (self-reference, reciprocity, `x-default`, BCP-47,
+  canonical conflicts, duplicate languages). It never claims reciprocity from a single page.
+- `PageSnapshot` now optionally carries `hreflangAlternates` and `contentLanguage`; the HTML
+  fallback parser and the extension's read-only DOM pass both populate them. No client data is
+  stored and no host-page mutation occurs.
+
+See `docs/INTERNATIONAL_SEO.md` for the operating rules and rollout steps.
+
 ---
 
 ## 6. AI Training Data Vault & SFT Dataset Architecture

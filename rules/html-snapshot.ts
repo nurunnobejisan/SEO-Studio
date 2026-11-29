@@ -65,6 +65,36 @@ function metaContent(html: string, attribute: "name" | "property", key: string):
   return content !== null ? decodeEntities(content.trim()) : null;
 }
 
+function parseHreflangAlternates(html: string): Array<{ lang: string; href: string }> {
+  const alternates: Array<{ lang: string; href: string }> = [];
+  const seen = new Set<string>();
+  const pattern = /<link\b[^>]*>/gi;
+  let tag: RegExpExecArray | null;
+  while ((tag = pattern.exec(html)) !== null) {
+    const rel = getAttr(tag[0], "rel");
+    if (!rel || !rel.toLowerCase().split(/\s+/).includes("alternate")) continue;
+    const lang = getAttr(tag[0], "hreflang");
+    const href = getAttr(tag[0], "href");
+    if (!lang || !href) continue;
+    const alternate = { lang: decodeEntities(lang.trim()), href: decodeEntities(href.trim()) };
+    const key = `${alternate.lang}\u0000${alternate.href}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    alternates.push(alternate);
+  }
+  return alternates;
+}
+
+function parseContentLanguage(html: string): string | null {
+  const pattern = /<meta\b[^>]*http-equiv\s*=\s*["']content-language["'][^>]*>/gi;
+  let tag: RegExpExecArray | null;
+  while ((tag = pattern.exec(html)) !== null) {
+    const content = getAttr(tag[0], "content");
+    if (content) return decodeEntities(content.trim());
+  }
+  return null;
+}
+
 function parseHeadings(html: string): HeadingEntry[] {
   const headings: HeadingEntry[] = [];
   const pattern = /<h([1-6])\b[^>]*>([\s\S]*?)<\/h\1>/gi;
@@ -227,6 +257,8 @@ export function buildSnapshotFromHtml(
     ),
     metaRobots: metaContent(html, "name", "robots"),
     language: firstMatch(html, /<html[^>]+lang\s*=\s*["']([^"']+)["']/i),
+    hreflangAlternates: parseHreflangAlternates(html),
+    contentLanguage: parseContentLanguage(html),
     headings: parseHeadings(html),
     images: parseImages(html),
     links: parseLinks(html, hostname),
@@ -275,6 +307,8 @@ export function createSnapshot(partial: Partial<PageSnapshot> & { url: string })
     canonical: partial.canonical ?? null,
     metaRobots: partial.metaRobots ?? null,
     language: partial.language ?? null,
+    hreflangAlternates: partial.hreflangAlternates ?? [],
+    contentLanguage: partial.contentLanguage ?? null,
     headings: partial.headings ?? [],
     images: partial.images ?? [],
     links: partial.links ?? [],
