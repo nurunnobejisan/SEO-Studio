@@ -771,3 +771,27 @@ never be read as a passing gate.
 **Reverse.** If a trained model with the old hash must be kept, reintroduce a
 pure-TS BLAKE2b implementation and add a new hash id; never silently change
 the hash under an existing model.
+
+### D-045 — Adapter telemetry is durable and breaker trips are measured, not guessed
+
+**Date.** 2026-11-29 (v2 WP6 follow-up).
+
+**Decision.** `src/lib/ai/metrics-store.ts` persists only whitelisted adapter
+metadata (task, provider, mode, gate failure codes, latency, shadow agreement)
+to Supabase `adapter_gate_metrics` (migration `0007`, RLS with no public
+policies) or a bounded NDJSON file under `data/` when Supabase is unconfigured.
+The operator-only `/api/ai-training/metrics` route and
+`/settings/ai-training/metrics` panel expose aggregates only. The circuit
+breaker now also trips when a rolling 200-call failure rate exceeds 10% or p95
+latency exceeds 5 s (with minimum sample sizes to avoid noise); `getAdapterWindowStats`
+exposes those numbers. Successes stay in the window except after a probe-led
+recovery. Every trip still only drops adapter traffic; nothing changes
+`AI_ADAPTER_MODE`, widens a canary, or promotes a model.
+
+**Reason.** In-memory counters vanished on redeploy and the original breaker
+only counted five consecutive failures, so a sustained high failure rate or
+slow tail could stay unnoticed in production.
+
+**Reverse.** Raising thresholds, adding scopes or writing any prompt/output
+to telemetry requires a new decision and a human-owned review. Removing the
+migration or the RLS policy is a breaking change to operator data.

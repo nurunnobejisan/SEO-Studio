@@ -24,6 +24,7 @@ import {
 } from "@/core/ai/circuit-breaker";
 import { isV1AdapterTask, V1_ADAPTER_TASKS } from "../../ai/router";
 import { recordShadowDisagreement } from "@/lib/review/shadow-recorder";
+import { recordAdapterMetric } from "@/lib/ai/metrics-store";
 import type { TaskKind } from "../../ai/types";
 
 export {
@@ -50,6 +51,14 @@ function incrementGateCounter(key: string): void {
 
 function recordLatencyMetric(key: string, durationMs: number): void {
   const safeMs = Math.max(0, Math.round(durationMs));
+  const [task, mode, provider] = key.split("|");
+  recordAdapterMetric({
+    kind: "latency",
+    task: task ?? "unknown",
+    provider: provider ?? mode ?? "unknown",
+    mode: mode ?? getAdapterMode(),
+    latencyMs: safeMs,
+  });
   const prev = adapterLatencies.get(key) ?? { count: 0, totalMs: 0, lastMs: 0 };
   adapterLatencies.set(key, {
     count: prev.count + 1,
@@ -83,9 +92,11 @@ function recordGateCounters(
 ): void {
   if (failures.length === 0) {
     incrementGateCounter(`${task}|${provider}|pass`);
+    recordAdapterMetric({ kind: "gate", task, provider, mode: getAdapterMode(), failures: [] });
     return;
   }
   incrementGateCounter(`${task}|${provider}|fail`);
+  recordAdapterMetric({ kind: "gate", task, provider, mode: getAdapterMode(), failures });
   for (const code of failures) {
     incrementGateCounter(`${task}|${provider}|code:${code}`);
   }
@@ -331,7 +342,8 @@ async function tryAdapterForV1Task(opts: {
       prompt: opts.prompt,
       maxTokens: opts.maxTokens,
     });
-    recordLatencyMetric(`${opts.task}|${opts.modeLabel}|adapter`, Date.now() - startMs);
+    const adapterLatencyMs = Date.now() - startMs;
+    recordLatencyMetric(`${opts.task}|${opts.modeLabel}|adapter`, adapterLatencyMs);
     const gate = gateOutput(opts.task, adapterText, {
       prompt: opts.prompt,
       brand: opts.brand,
@@ -340,9 +352,9 @@ async function tryAdapterForV1Task(opts: {
     // v2 WP6 (D-041) — the breaker only ever drops adapter traffic; a gate
     // failure counts like any other failure, a gate pass resets it.
     if (gate.ok) {
-      recordAdapterSuccess(opts.task);
+      recordAdapterSuccess(opts.task, Date.now(), adapterLatencyMs);
     } else {
-      recordAdapterFailure(opts.task, "gate_fail");
+      recordAdapterFailure(opts.task, "gate_fail", Date.now(), adapterLatencyMs);
     }
     if (opts.modeLabel === "shadow") {
       incrementGateCounter(`${opts.task}|shadow|adapter:${gate.ok ? "pass" : "fail"}`);
@@ -353,10 +365,11 @@ async function tryAdapterForV1Task(opts: {
     opts.errors.push(`Fine-tuned (${model}) gate failed: ${gate.failures.join(", ")}`);
     return null;
   } catch (err) {
-    recordLatencyMetric(`${opts.task}|${opts.modeLabel}|adapter`, Date.now() - startMs);
+    const adapterLatencyMs = Date.now() - startMs;
+    recordLatencyMetric(`${opts.task}|${opts.modeLabel}|adapter`, adapterLatencyMs);
     recordGateCounters(opts.task, providerName, ["transport_error"]);
-    // v2 WP6 (D-041) — transport errors feed the breaker.
-    recordAdapterFailure(opts.task, "transport_error");
+    // v2 WP6 (D-041/D-045) — transport errors and latency feed the breaker.
+    recordAdapterFailure(opts.task, "transport_error", Date.now(), adapterLatencyMs);
     if (opts.modeLabel === "shadow") {
       incrementGateCounter(`${opts.task}|shadow|adapter:transport_error`);
     }
@@ -439,6 +452,13 @@ export async function generateClaudeText(opts: {
       const adapterGate = gateOutput(task, adapterText, {
         prompt: opts.prompt,
         brand: opts.brand,
+      });
+      recordAdapterMetric({
+        kind: "shadow",
+        task,
+        provider: `seo-studio-tuned:${getCustomModelSettings().model}`,
+        mode: "shadow",
+        agree: adapterText.trim() === stdResult.value.trim(),
       });
       void recordShadowDisagreement({
         task,

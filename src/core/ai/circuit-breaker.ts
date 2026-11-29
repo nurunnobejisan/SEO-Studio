@@ -12,6 +12,10 @@
  *   any success resets the consecutive-failure count;
  * - after `failureThreshold` consecutive failures the breaker trips for
  *   `cooldownMs`;
+ * - v2 WP6 follow-up (D-045): the breaker also trips when the failure rate
+ *   over the last `windowCalls` outcomes exceeds `failureRateThreshold`
+ *   (default 10% / 200 calls) or p95 latency exceeds `p95LatencyBudgetMs`
+ *   (default 5 s). It can only drop traffic — never widen scope or mode;
  * - after the cooldown the next check is a half-open probe: exactly one
  *   adapter request is allowed through; success closes the breaker, failure
  *   re-trips it with the cooldown doubled (capped at `maxCooldownMs`);
@@ -25,6 +29,9 @@ export interface BreakerOptions {
   cooldownMs: number;
   maxCooldownMs: number;
   probeTimeoutMs: number;
+  windowCalls: number;
+  failureRateThreshold: number;
+  p95LatencyBudgetMs: number;
 }
 
 export const DEFAULT_BREAKER_OPTIONS: Readonly<BreakerOptions> = {
@@ -32,7 +39,15 @@ export const DEFAULT_BREAKER_OPTIONS: Readonly<BreakerOptions> = {
   cooldownMs: 60_000,
   maxCooldownMs: 15 * 60_000,
   probeTimeoutMs: 30_000,
+  windowCalls: 200,
+  failureRateThreshold: 0.1,
+  p95LatencyBudgetMs: 5_000,
 };
+
+/** p95 over fewer samples than this is noise, not a latency budget breach. */
+export const MIN_LATENCY_SAMPLES_FOR_P95 = 20;
+/** Rate over a very small sample is noise; the consecutive rule covers it. */
+export const MIN_WINDOW_CALLS_FOR_RATE_TRIP = 20;
 
 export type AdapterFailureKind = "transport_error" | "gate_fail";
 
@@ -45,9 +60,12 @@ export interface BreakerState {
   consecutiveFailures: number;
   lastFailureKind: AdapterFailureKind | null;
   lastOutcomeAtMs: number | null;
+  failureRate: number;
+  p95LatencyMs: number | null;
 }
 
 interface TaskBreaker {
+  taskName: string;
   consecutiveFailures: number;
   tripped: boolean;
   probing: boolean;
@@ -56,6 +74,7 @@ interface TaskBreaker {
   probeOpenedAtMs: number | null;
   lastFailureKind: AdapterFailureKind | null;
   lastOutcomeAtMs: number | null;
+  outcomes: Array<{ atMs: number; ok: boolean; latencyMs?: number }>;
 }
 
 const breakers = new Map<string, TaskBreaker>();
@@ -65,6 +84,7 @@ function breakerFor(task: string): TaskBreaker {
   let breaker = breakers.get(task);
   if (!breaker) {
     breaker = {
+      taskName: task,
       consecutiveFailures: 0,
       tripped: false,
       probing: false,
@@ -73,6 +93,7 @@ function breakerFor(task: string): TaskBreaker {
       probeOpenedAtMs: null,
       lastFailureKind: null,
       lastOutcomeAtMs: null,
+      outcomes: [],
     };
     breakers.set(task, breaker);
   }
@@ -89,24 +110,86 @@ export function resetAdapterBreaker(): void {
   activeOptions = { ...DEFAULT_BREAKER_OPTIONS };
 }
 
-export function recordAdapterSuccess(task: string, nowMs: number = Date.now()): void {
+function percentile95(values: number[]): number | null {
+  if (values.length < MIN_LATENCY_SAMPLES_FOR_P95) return null;
+  const sorted = [...values].sort((a, b) => a - b);
+  return sorted[Math.max(0, Math.ceil(0.95 * sorted.length) - 1)] ?? null;
+}
+
+/** Rolling-window health used by both the trip rule and monitoring. */
+export function getAdapterWindowStats(task: string): {
+  calls: number;
+  failureRate: number;
+  p95LatencyMs: number | null;
+} {
   const breaker = breakerFor(task);
+  const calls = breaker.outcomes.length;
+  const failures = breaker.outcomes.filter((o) => !o.ok).length;
+  const latencies = breaker.outcomes
+    .map((o) => o.latencyMs)
+    .filter((v): v is number => typeof v === "number" && Number.isFinite(v));
+  return {
+    calls,
+    failureRate: calls ? failures / calls : 0,
+    p95LatencyMs: percentile95(latencies),
+  };
+}
+
+function shouldTripWindow(breaker: TaskBreaker): boolean {
+  const stats = getAdapterWindowStats(breaker.taskName);
+  return (
+    stats.calls >= MIN_WINDOW_CALLS_FOR_RATE_TRIP &&
+    (stats.failureRate > activeOptions.failureRateThreshold ||
+      (stats.p95LatencyMs !== null && stats.p95LatencyMs > activeOptions.p95LatencyBudgetMs))
+  );
+}
+
+export function recordAdapterSuccess(
+  task: string,
+  nowMs: number = Date.now(),
+  latencyMs?: number,
+): void {
+  const breaker = breakerFor(task);
+  const wasRecovering = breaker.tripped || breaker.probing;
   breaker.consecutiveFailures = 0;
   breaker.tripped = false;
   breaker.probing = false;
   breaker.probeOpenedAtMs = null;
   breaker.lastOutcomeAtMs = nowMs;
+  // A successful probe starts a fresh window: recovery is measured, not
+  // granted by a timer alone (D-045). Ordinary successes stay in the rolling
+  // window so a 10%/200-call failure rate can actually be observed.
+  if (wasRecovering) {
+    breaker.outcomes = [];
+  }
+  breaker.outcomes.push({
+    atMs: nowMs,
+    ok: true,
+    ...(typeof latencyMs === "number" && Number.isFinite(latencyMs) ? { latencyMs } : {}),
+  });
+  if (breaker.outcomes.length > activeOptions.windowCalls) {
+    breaker.outcomes = breaker.outcomes.slice(-activeOptions.windowCalls);
+  }
 }
 
 export function recordAdapterFailure(
   task: string,
   kind: AdapterFailureKind,
   nowMs: number = Date.now(),
+  latencyMs?: number,
 ): void {
   const breaker = breakerFor(task);
   breaker.lastOutcomeAtMs = nowMs;
   breaker.lastFailureKind = kind;
   breaker.consecutiveFailures += 1;
+  breaker.outcomes.push({
+    atMs: nowMs,
+    ok: false,
+    ...(typeof latencyMs === "number" && Number.isFinite(latencyMs) ? { latencyMs } : {}),
+  });
+  if (breaker.outcomes.length > activeOptions.windowCalls) {
+    breaker.outcomes = breaker.outcomes.slice(-activeOptions.windowCalls);
+  }
 
   if (breaker.probing) {
     // Half-open probe failed — re-trip with a doubled cooldown.
@@ -118,7 +201,10 @@ export function recordAdapterFailure(
     return;
   }
 
-  if (breaker.consecutiveFailures >= activeOptions.failureThreshold) {
+  if (
+    breaker.consecutiveFailures >= activeOptions.failureThreshold ||
+    shouldTripWindow(breaker)
+  ) {
     breaker.tripped = true;
     breaker.probing = false;
     breaker.probeOpenedAtMs = null;
@@ -174,6 +260,8 @@ export function getAdapterBreakerState(): Record<string, BreakerState> {
         consecutiveFailures: breaker.consecutiveFailures,
         lastFailureKind: breaker.lastFailureKind,
         lastOutcomeAtMs: breaker.lastOutcomeAtMs,
+        failureRate: getAdapterWindowStats(task).failureRate,
+        p95LatencyMs: getAdapterWindowStats(task).p95LatencyMs,
       },
     ]),
   );
