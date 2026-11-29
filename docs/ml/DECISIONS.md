@@ -906,3 +906,23 @@ hard limits. The guard makes the boundary CI-enforced without changing the job.
 
 **Reverse.** Extending the scheduled job's authority requires a new decision
 and an explicit test update; a one-off exception is not permitted.
+
+### D-051 — Operator provider status follows measured adapter scope
+
+**Date.** 2026-11-29 (v2 WP1 follow-up).
+
+**Decision.** `getActiveAiProviderLabel()` and `isClaudeConfigured()` in
+`src/core/claude.ts` now require both a custom-model endpoint and a non-empty
+fail-closed `getAdapterReadyTasks()` scope before reporting a tuned adapter as
+active. Canary/on mode alone is no longer enough. The operator
+`GET /api/ai-training` provider field therefore matches actual routing, which
+already refuses every task when no measured scope exists (D-036).
+
+**Reason.** A configured endpoint with `AI_ADAPTER_MODE=on` but no promoted
+model was displayed as "SEO Studio fine-tuned (...)" even though no request
+could reach it. That is a truthfulness bug in operator-facing status, not a
+routing change.
+
+**Reverse.** If an operator needs a "configured but dormant" label, add a
+distinct field (for example `adapterConfigured`) rather than making the active
+provider label optimistic; update the tests alongside it.
