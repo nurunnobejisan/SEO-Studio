@@ -63,6 +63,19 @@ this task):
 - Tests: `tests/platform-health.test.ts` (200 without a session, no secrets,
   ephemeral storage mapping, signed-out message, warning badge).
 
+## #13 — Auto-Detect mode explained
+
+- `SeoVisibilityReportModal.tsx` now renders the three-way vanity-site selector
+  as a `role="radiogroup"` with `role="radio"` + `aria-checked` buttons and a
+  helper line/tooltip: "Auto-Detect: keeps slide 5 when the property has its own
+  vanity site (not a brand-hosted page)".
+- Added `src/lib/seo-visibility.ts`, a client-side mirror of the Python
+  `is_brand_hosted_hotel()` domain/name rules, and shows "Detected: vanity site"
+  or "Detected: brand-hosted" beside the toggle. Python remains the source of
+  truth for the generated deck.
+- Tests: `tests/seo-visibility-auto-detect.test.ts` (radiogroup semantics,
+  helper text, both detection strings, domain/name detection cases).
+
 ## #12 — No hard-coded Google Doc
 
 - Removed the real Doc id from `SetupStep.tsx` (placeholder is now
