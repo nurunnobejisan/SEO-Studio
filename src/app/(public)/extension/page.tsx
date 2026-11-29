@@ -24,7 +24,7 @@ const INSTALL_STEPS = [
   {
     step: "3",
     title: "Load unpacked & inspect any page",
-    body: "Click Load unpacked, select the extracted folder, pin SEO & GEO Studio to your toolbar, and run live 100-point audits on any client URL.",
+    body: "Click Load unpacked, select the extracted folder, pin SEO & GEO Studio to your toolbar, and run weighted 0–100 DOM, pixel, and schema audits on any client URL.",
     icon: ShieldCheck,
   },
 ];

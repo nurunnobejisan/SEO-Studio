@@ -16,7 +16,7 @@ import {
 import { CrawlPulseScene } from "@/components/motion/TelemetryScenes";
 import { TelemetryGrid } from "@/components/motion";
 import { useWorkspace } from "@/components/shell/WorkspaceContext";
-import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Input, Skeleton } from "@/components/ui/index";
+import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, FeatureStatusBadge, Input, Skeleton } from "@/components/ui/index";
 import {
   buildDistributionSeries,
   buildMeasuredVitals,
@@ -41,6 +41,8 @@ export function DashboardPageClient() {
     setAutoPilotOpen,
     latestRuns,
     runsLoaded,
+    aiStatus,
+    featureStatuses,
     auditReport,
     previousAuditReport,
     auditLoading,
@@ -123,7 +125,7 @@ export function DashboardPageClient() {
               <div className="space-y-1">
                 <h2 className="text-heading text-text">Choose a property</h2>
                 <p className="max-w-[72ch] text-body text-text-muted">
-                  Search trained hospitality and multi-vertical properties from the switcher or detect metadata from any URL.
+                  Choose a sample demo property or your saved tenant properties from the switcher, or detect metadata from any URL.
                 </p>
               </div>
             </div>
@@ -198,17 +200,24 @@ export function DashboardPageClient() {
         title={activeProperty.name || activeProperty.url}
         description={lastCrawlText}
         meta={
-          activeProperty.url ? (
-            <a
-              href={activeProperty.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 font-mono text-caption text-link hover:underline"
-            >
-              <span>{activeProperty.url.replace(/^https?:\/\//, "").replace(/\/$/, "")}</span>
-              <ExternalLink className="h-3 w-3" aria-hidden="true" />
-            </a>
-          ) : undefined
+          <div className="flex flex-wrap items-center gap-2">
+            {activeProperty.url && (
+              <a
+                href={activeProperty.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 font-mono text-caption text-link hover:underline"
+              >
+                <span>{activeProperty.url.replace(/^https?:\/\//, "").replace(/\/$/, "")}</span>
+                <ExternalLink className="h-3 w-3" aria-hidden="true" />
+              </a>
+            )}
+            <FeatureStatusBadge
+              featureId="ai-engine"
+              statusMap={featureStatuses}
+              overrideStatus={aiStatus.state === "ready" ? "live" : "beta"}
+            />
+          </div>
         }
         secondaryActions={[
           { label: "Open Audit Overview", href: "/audit" },

@@ -3,7 +3,8 @@
 import Image from "next/image";
 import { motion, useReducedMotion } from "framer-motion";
 import { Cpu, Database, ExternalLink, FileCode2, ShieldCheck } from "lucide-react";
-import { Badge, Card, CardContent, CardHeader, CardTitle } from "@/components/ui/index";
+import { Badge, Card, CardContent, CardHeader, CardTitle, FeatureStatusBadge } from "@/components/ui/index";
+import type { EvaluatedFeatureStatus } from "@/config/feature-status-types";
 
 const SUBSYSTEMS = [
   {
@@ -49,20 +50,24 @@ const PIPELINE_STAGES = [
 
 export interface ArchitectureContentProps {
   showHeader?: boolean;
+  statusMap?: Record<string, EvaluatedFeatureStatus>;
 }
 
 /**
  * Shared System Architecture documentation & responsive SVG topology diagram
  * used cleanly by both /architecture and developer Labs.
  */
-export function ArchitectureContent({ showHeader = true }: ArchitectureContentProps) {
+export function ArchitectureContent({ showHeader = true, statusMap }: ArchitectureContentProps) {
   const prefersReduced = useReducedMotion();
 
   return (
     <div className="space-y-6">
       {showHeader && (
         <header className="space-y-2">
-          <Badge variant="notice">Manifest V3 · React 18 · Python 3.11+</Badge>
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant="notice">Manifest V3 · React 18 · Python 3.11+</Badge>
+            <FeatureStatusBadge featureId="fine-tuned-adapter" statusMap={statusMap} />
+          </div>
           <h2 className="text-title text-text">System Architecture &amp; Technical Specifications</h2>
           <p className="max-w-[72ch] text-body text-text-muted">
             Engineering specifications detailing client-side inspection boundaries, physical pixel calculation tables, AI training data collection, hybrid inference routing, and Python fine-tuning pipelines.
@@ -76,7 +81,7 @@ export function ArchitectureContent({ showHeader = true }: ArchitectureContentPr
           <div>
             <CardTitle className="text-heading">Telemetry pipeline topology</CardTitle>
             <p className="mt-0.5 text-caption text-text-muted">
-              Deterministic rules inspect DOM inputs before sanitized records route to fine-tuned inference.
+              Deterministic rules inspect DOM inputs locally before optional AI or promoted adapter inference routes run when configured.
             </p>
           </div>
           <a
@@ -189,7 +194,12 @@ export function ArchitectureContent({ showHeader = true }: ArchitectureContentPr
                   <span className="text-overline uppercase text-text-muted">{sub.step}</span>
                   <Icon className="h-4 w-4 text-text-muted" aria-hidden="true" />
                 </div>
-                <h3 className="text-heading text-text">{sub.title}</h3>
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-heading text-text">{sub.title}</h3>
+                  {sub.step === "Subsystem 4" && (
+                    <FeatureStatusBadge featureId="fine-tuned-adapter" statusMap={statusMap} />
+                  )}
+                </div>
                 <p className="max-w-[72ch] text-caption text-text-muted">{sub.description}</p>
               </div>
               <div className="mt-4 border-t border-border pt-3 font-mono text-caption text-text-subtle">

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { FileBarChart2, FileText, Mail, Presentation, Sparkles } from "lucide-react";
 import { DataTable, PageHeader } from "@/components/data/index";
 import { useWorkspace } from "@/components/shell/WorkspaceContext";
-import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/index";
+import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, FeatureStatusBadge } from "@/components/ui/index";
 import { TASKS_CONFIG } from "@/tasks/tasks.config";
 
 const DELIVERABLE_TYPES = [
@@ -48,7 +48,7 @@ const DELIVERABLE_TYPES = [
 ];
 
 export function ReportsGalleryClient() {
-  const { latestRuns, runsLoaded } = useWorkspace();
+  const { latestRuns, runsLoaded, featureStatuses } = useWorkspace();
 
   const historyRows = React.useMemo(() => {
     return Object.values(latestRuns)
@@ -84,7 +84,12 @@ export function ReportsGalleryClient() {
                   <div className="flex h-8 w-8 items-center justify-center rounded-sm border border-border bg-surface-2 text-text-muted">
                     <Icon className="h-4 w-4" aria-hidden="true" />
                   </div>
-                  <CardTitle>{item.title}</CardTitle>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <CardTitle>{item.title}</CardTitle>
+                    {item.type === "slides" && (
+                      <FeatureStatusBadge featureId="gsc-integration" statusMap={featureStatuses} />
+                    )}
+                  </div>
                 </div>
               </CardHeader>
               <CardContent className="flex flex-1 flex-col justify-between gap-4 pt-2">

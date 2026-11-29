@@ -47,7 +47,7 @@ export interface SeoTemplate {
   commonMistakes: CommonMistake[];
   kpiBenchmarks: KpiBenchmark[];
   contentMarkdown: string;
-  schemaType: "FAQPage" | "Article" | "Hotel" | "LocalBusiness" | "SoftwareApplication" | "HowTo";
+  schemaType: "FAQPage" | "Article" | "TechArticle" | "Hotel" | "LocalBusiness" | "SoftwareApplication";
   relatedTemplateSlugs: string[];
 }
 
@@ -94,7 +94,7 @@ export const TEMPLATES_DATA: SeoTemplate[] = [
     title: "Core Web Vitals & PageSpeed Technical Audit",
     metaTitle: "Core Web Vitals Technical SEO Audit — SEO Studio Suite", // 53
     metaDescription: "Master Core Web Vitals audit for hospitality sites: optimize LCP under 2.5s, achieve zero CLS, streamline TTFB, and fix render-blocking script execution.", // 153
-    directAnswer: "A Core Web Vitals audit identifies bottlenecks affecting Largest Contentful Paint (LCP), Interaction to Next Paint (INP), and Cumulative Layout Shift (CLS). By optimizing hero images, deferring non-critical JavaScript, and establishing explicit container dimensions, websites achieve a 100% green assessment in Google PageSpeed Insights.",
+    directAnswer: "A Core Web Vitals audit identifies bottlenecks affecting Largest Contentful Paint (LCP), Interaction to Next Paint (INP), and Cumulative Layout Shift (CLS). Optimizing hero images, deferring non-critical JavaScript, and sizing media containers helps bring key URLs into Google's Good Core Web Vitals thresholds.",
     difficulty: "Advanced",
     estimatedTime: "2.5 hours",
     defaultVariables: {
@@ -119,7 +119,7 @@ export const TEMPLATES_DATA: SeoTemplate[] = [
       { metric: "Cumulative Layout Shift (CLS)", target: "< 0.05 (Good)", timeframe: "Immediate" },
       { metric: "Interaction to Next Paint (INP)", target: "< 200ms (Good)", timeframe: "45 Days" },
     ],
-    schemaType: "HowTo",
+    schemaType: "TechArticle",
     relatedTemplateSlugs: ["javascript-rendering-hydration", "hotel-landing-page-brief", "generative-engine-optimization-playbook", "faq-structured-entity-framework"],
     contentMarkdown: `# Core Web Vitals & Performance Audit: [Brand Name]
 
@@ -168,7 +168,7 @@ export const TEMPLATES_DATA: SeoTemplate[] = [
       { mistake: "Wrapping navigation links in span tags with JS onClick", impact: "Googlebot cannot discover internal routes via regular crawling.", remediation: "Always use semantic <a href='/destinations'> anchor tags." },
     ],
     kpiBenchmarks: [
-      { metric: "Server HTML Indexation Rate", target: "100% of discovered URLs", timeframe: "14 Days" },
+      { metric: "Server HTML Indexation Rate", target: "Canonical indexable URLs match rendered DOM", timeframe: "14 Days" },
       { metric: "Googlebot Mobile Rendering Parity", target: "Zero missing text blocks", timeframe: "Immediate" },
     ],
     schemaType: "Article",
@@ -293,7 +293,7 @@ Redirect lower-converting secondary URLs with 301 permanently to the designated 
     title: "30-Day Multi-Property Google Business Profile Plan",
     metaTitle: "30-Day Hotel Google Business Profile Plan — SEO Studio", // 51
     metaDescription: "Step-by-step 30-day Google Business Profile optimization schedule for hotels: categories, photo cadence, review sentiment, and local map pack dominance.", // 152
-    directAnswer: "A 30-day Google Business Profile roadmap systematically optimizes local listing signals for hotel properties. By configuring precise primary categories, uploading geocoded high-resolution property imagery, maintaining a 24-hour review response rhythm, and publishing weekly promotional updates, properties capture maximum local 3-pack visibility.",
+    directAnswer: "A 30-day Google Business Profile roadmap systematically audits and updates local listing signals for hotel properties. Accurate primary categories, recent high-resolution property imagery, consistent review responses, and timely promotional updates improve local pack completeness and guest discovery.",
     difficulty: "Beginner",
     estimatedTime: "1 hour",
     defaultVariables: {
@@ -340,7 +340,7 @@ Respond to all reviews with customized brand voice mentioning [Primary Keyword] 
     title: "Universal NAP Citation & Directory Cleanliness Audit",
     metaTitle: "Universal NAP Citation Cleanliness Audit — SEO Studio", // 51
     metaDescription: "Audit and clean up local NAP citations across Google, Apple Maps, Bing, TripAdvisor, and OTAs to establish trusted local proximity ranking authority.", // 150
-    directAnswer: "Universal Name, Address, and Phone (UNAP) consistency is a primary local ranking factor for hospitality businesses. Mismatched suite numbers, outdated phone numbers, or duplicated listings confuse search engines and erode map pack authority. Regular citation auditing guarantees 100% data cleanliness across core data aggregators.",
+    directAnswer: "Universal Name, Address, and Phone (UNAP) consistency is a foundational local trust signal for hospitality businesses. Mismatched suite numbers, outdated phone numbers, or duplicate listings confuse crawlers and guests. Regular citation auditing systematically resolves mismatched directory records.",
     difficulty: "Intermediate",
     estimatedTime: "2 hours",
     defaultVariables: {
@@ -359,7 +359,7 @@ Respond to all reviews with customized brand voice mentioning [Primary Keyword] 
       { mistake: "Allowing OTAs to publish alternative reservation call-tracking numbers as primary NAP", impact: "Fractures citation authority across search engines.", remediation: "Mandate official property switchboard number across all external channels." },
     ],
     kpiBenchmarks: [
-      { metric: "Citation Cleanliness Score", target: "100% match across 40+ sources", timeframe: "45 Days" },
+      { metric: "Citation Cleanliness Score", target: "Verified UNAP parity across core directories", timeframe: "45 Days" },
       { metric: "Local Proximity Rank Expansion", target: "+3.5 mile radius increase", timeframe: "60 Days" },
     ],
     schemaType: "LocalBusiness",
@@ -373,7 +373,7 @@ Respond to all reviews with customized brand voice mentioning [Primary Keyword] 
 - **Primary Specialty**: [Primary Keyword]
 
 ## Directory Audit Checklist
-- [ ] Google Business Profile (100% match)
+- [ ] Google Business Profile (verified UNAP match)
 - [ ] Apple Business Connect / Apple Maps
 - [ ] Bing Places for Business
 - [ ] TripAdvisor Official Listing
@@ -412,7 +412,7 @@ Respond to all reviews with customized brand voice mentioning [Primary Keyword] 
       { metric: "Indexation Rate of Generated URLs", target: "> 95% indexed within 30 days", timeframe: "30 Days" },
       { metric: "Long-Tail Organic Sessions", target: "+150% monthly lift", timeframe: "90 Days" },
     ],
-    schemaType: "HowTo",
+    schemaType: "TechArticle",
     relatedTemplateSlugs: ["hotel-amenities-matrix-blueprint", "hotel-landing-page-brief", "core-web-vitals-audit", "generative-engine-optimization-playbook"],
     contentMarkdown: `# Programmatic Landing Page Blueprint: [Brand Name]
 
@@ -548,7 +548,7 @@ With traveler demand for [Primary Keyword] soaring across [LocationNiche], I wan
       { metric: "Outreach Conversion Rate", target: "> 40% link addition rate", timeframe: "30 Days" },
       { metric: "Monthly Reclaimed Links", target: "8-12 high authority links", timeframe: "Ongoing" },
     ],
-    schemaType: "HowTo",
+    schemaType: "Article",
     relatedTemplateSlugs: ["destination-pr-pitch-kit", "hotel-landing-page-brief", "gbp-multi-property-optimization", "faq-structured-entity-framework"],
     contentMarkdown: `# Unlinked Brand Reclamation: [Brand Name]
 
@@ -637,7 +637,7 @@ Thank you so much for featuring [Brand Name] in your recent guide to [LocationNi
       { mistake: "Using FAQ schema for promotional marketing sales copy", impact: "Google rejects FAQPage rich snippet rendering.", remediation: "Focus strictly on authentic informational questions with objective factual answers." },
     ],
     kpiBenchmarks: [
-      { metric: "Google Rich Results Snippet Win", target: "100% validation in GSC", timeframe: "14 Days" },
+      { metric: "Structured Data Validation", target: "Zero critical schema errors on test URLs", timeframe: "14 Days" },
       { metric: "People Also Ask (PAA) Inclusion", target: "Captured for 4+ core queries", timeframe: "45 Days" },
     ],
     schemaType: "FAQPage",

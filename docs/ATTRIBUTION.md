@@ -43,7 +43,7 @@ All three upstream projects are licensed under the permissive **MIT License**, p
 * **Original License:** MIT License, Copyright (c) 2026 agricidaniel
 * **Destination in SEO Studio:**
   - `src/core/claude-seo/`: Python and TypeScript execution bridge for on-page audits, structured data, sitemaps, and core updates.
-  - `src/ai/prompts/agents/`: 20 specialized SEO system prompt profiles (`seo-technical`, `seo-content`, `seo-cluster`, `seo-geo`, `seo-schema`, etc.).
+  - `src/core/claude-seo/agents/`: 20 upstream SEO prompt reference profiles (`seo-technical`, `seo-content`, `seo-cluster`, `seo-geo`, `seo-schema`, etc.).
   - `data/google-updates.json`: Historical catalog of Google Core algorithm updates, Helpful Content updates, and spam rollouts.
   - `src/core/claude-seo/scripts/`: Select Python utilities (`page_checks.py`, `parse_html.py`, `sitemap_discovery.py`, `url_safety.py`, `schema_generate.py`).
 * **Key Features Reused:**

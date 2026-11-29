@@ -15,6 +15,7 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
+  FeatureStatusBadge,
   Tabs,
   TabsContent,
   TabsList,
@@ -44,7 +45,7 @@ const SCHEMA_FAMILIES = [
     label: "FAQ / Direct answers",
     types: ["FAQPage", "Question", "Answer"],
     recommendation:
-      "Publish FAQPage JSON-LD for policy questions (pets, parking, fees) with concise 40–60 word answers.",
+      "Note: Google retired standard FAQ accordion rich results for commercial sites; use concise 40–60 word Q&A strictly for guest clarity and AI answer grounding.",
   },
   {
     label: "Organization / Website",
@@ -55,7 +56,7 @@ const SCHEMA_FAMILIES = [
 ];
 
 export function GeoOverviewClient() {
-  const { activeProperty, auditReport, auditLoading, auditError, runFullWebsiteAudit } = useWorkspace();
+  const { activeProperty, auditReport, auditLoading, auditError, featureStatuses, runFullWebsiteAudit } = useWorkspace();
   const [importedScore, setImportedScore] = React.useState<number | null>(null);
 
   React.useEffect(() => {
@@ -147,6 +148,7 @@ export function GeoOverviewClient() {
             <span className="text-body font-medium text-text">
               VisibilitySuite: {isProviderConnected ? "Connected" : "Not connected"}
             </span>
+            <FeatureStatusBadge featureId="ai-visibility-geo" statusMap={featureStatuses} />
             {isProviderConnected && (
               <Badge variant="success" dot>
                 Live Sync

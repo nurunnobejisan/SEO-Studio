@@ -4,6 +4,10 @@ import * as React from "react";
 import type { FullWebsiteAuditReport } from "@/core/full-audit/types";
 import type { TaskStatus } from "@/tasks/tasks.config";
 import {
+  DEFAULT_FEATURE_STATUS_BY_ID,
+  type EvaluatedFeatureStatus,
+} from "@/config/feature-status-types";
+import {
   AI_STATUS_FETCH_TIMEOUT_MS,
   fetchAiEngineStatus,
   type AiEngineState,
@@ -32,6 +36,7 @@ export interface TaskRunSummary {
 
 export interface AppVersionInfo {
   commit: string;
+  ref?: string;
   builtAt: string;
 }
 
@@ -57,6 +62,7 @@ interface WorkspaceContextValue {
   latestRuns: Record<string, TaskRunSummary>;
   runsLoaded: boolean;
   aiStatus: AiEngineStatus;
+  featureStatuses: Record<string, EvaluatedFeatureStatus>;
   versionInfo: AppVersionInfo | null;
   refreshRuns: () => Promise<void>;
   auditReport: FullWebsiteAuditReport | null;
@@ -99,6 +105,9 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     loaded: false,
   });
   const [versionInfo, setVersionInfo] = React.useState<AppVersionInfo | null>(null);
+  const [featureStatuses, setFeatureStatuses] = React.useState<Record<string, EvaluatedFeatureStatus>>(
+    DEFAULT_FEATURE_STATUS_BY_ID
+  );
 
   const [auditReport, setAuditReport] = React.useState<FullWebsiteAuditReport | null>(null);
   const [previousAuditReport, setPreviousAuditReport] = React.useState<FullWebsiteAuditReport | null>(null);
@@ -238,13 +247,18 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     }));
 
     try {
-      const [summaryResult, nextAiStatus, versionResult] = await Promise.all([
+      const [summaryResult, nextAiStatus, versionResult, featureStatusResult] = await Promise.all([
         fetch("/api/tasks/summary", { cache: "no-store", signal: controller.signal })
           .then(async (res) => (res.ok ? ((await res.json()) as { runs?: Record<string, TaskRunSummary> }) : null))
           .catch(() => null),
         fetchAiEngineStatus(fetch, AI_STATUS_FETCH_TIMEOUT_MS, controller.signal),
         fetch("/api/version", { cache: "no-store", signal: controller.signal })
           .then(async (res) => (res.ok ? ((await res.json()) as Partial<AppVersionInfo>) : null))
+          .catch(() => null),
+        fetch("/api/feature-status", { cache: "no-store", signal: controller.signal })
+          .then(async (res) =>
+            res.ok ? ((await res.json()) as { byId?: Record<string, EvaluatedFeatureStatus> }) : null
+          )
           .catch(() => null),
       ]);
 
@@ -253,8 +267,29 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       }
 
       if (versionResult && typeof versionResult.commit === "string" && typeof versionResult.builtAt === "string") {
-        setVersionInfo({ commit: versionResult.commit, builtAt: versionResult.builtAt });
+        setVersionInfo({
+          commit: versionResult.commit,
+          ref: typeof versionResult.ref === "string" ? versionResult.ref : undefined,
+          builtAt: versionResult.builtAt,
+        });
       }
+
+      setFeatureStatuses((prev) => {
+        const merged: Record<string, EvaluatedFeatureStatus> = {
+          ...prev,
+          ...(featureStatusResult?.byId ?? {}),
+        };
+        const aiEntry = merged["ai-engine"] ?? DEFAULT_FEATURE_STATUS_BY_ID["ai-engine"];
+        if (aiEntry) {
+          const isReady = nextAiStatus.state === "ready";
+          merged["ai-engine"] = {
+            ...aiEntry,
+            effectiveStatus: isReady ? "live" : "beta",
+            healthy: isReady,
+          };
+        }
+        return merged;
+      });
 
       setAiStatus(nextAiStatus);
     } catch {
@@ -363,6 +398,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         latestRuns,
         runsLoaded,
         aiStatus,
+        featureStatuses,
         versionInfo,
         refreshRuns,
         auditReport,

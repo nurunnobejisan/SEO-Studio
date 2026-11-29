@@ -23,7 +23,7 @@ Coverage: 6 intent tiers across Brand Direct, Local Hyper-Targeted, Amenities & 
 - Category: Technical SEO Audits
 - Difficulty: Advanced | Est. Time: 2.5 hours
 - Schema: TechArticle
-- Direct Answer: A Core Web Vitals audit identifies bottlenecks affecting Largest Contentful Paint (LCP), Interaction to Next Paint (INP), and Cumulative Layout Shift (CLS). By optimizing hero images, deferring non-critical JavaScript, and establishing explicit container dimensions, websites achieve a 100% green assessment in Google PageSpeed Insights.
+- Direct Answer: A Core Web Vitals audit identifies bottlenecks affecting Largest Contentful Paint (LCP), Interaction to Next Paint (INP), and Cumulative Layout Shift (CLS). Optimizing hero images, deferring non-critical JavaScript, and sizing media containers helps bring key URLs into Google's Good Core Web Vitals thresholds.
 
 ### 2. JavaScript Rendering & DOM Hydration Diagnostics
 - URL: https://seo-studio-one.vercel.app/templates/technical-seo/javascript-rendering-hydration
@@ -85,7 +85,7 @@ Coverage: 6 intent tiers across Brand Direct, Local Hyper-Targeted, Amenities & 
 - URL: https://seo-studio-one.vercel.app/templates/link-building/unlinked-brand-mention-reclamation
 - Category: Link Building & Digital PR Outreach
 - Difficulty: Beginner | Est. Time: 1 hour
-- Schema: HowTo
+- Schema: Article
 - Direct Answer: Unlinked brand mention reclamation converts existing press citations, wedding blog vendor tags, and conference organizer listings into authoritative follow backlinks through polite, value-driven outreach providing updated URLs and high-resolution assets.
 
 ### 11. Generative Engine Optimization (GEO) Knowledge Playbook

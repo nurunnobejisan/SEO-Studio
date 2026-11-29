@@ -7,6 +7,7 @@ export * from "./checkbox";
 export * from "./command";
 export * from "./dialog";
 export * from "./dropdown-menu";
+export * from "./feature-status-badge";
 export * from "./input";
 export * from "./kbd";
 export * from "./popover";
