@@ -359,32 +359,17 @@ export function createPlatformGateway(options: GatewayOptions): PlatformGateway 
       return { status: 200, body: { deployment: result, historyId: null, snapshotId: null } };
     }
 
-    let preSnapshot: Record<string, unknown> | null = null;
-    try {
-      preSnapshot = await connector.readSnapshot();
-    } catch {
-      preSnapshot = null;
-    }
-
     const result = await deployPatch(patch, {
       connector,
       autoPilot: mode.autoPilot,
       approveAll: mode.approveAll,
       settleMs: mode.settleMs,
       now: now(),
+      rollbackStore,
     });
 
-    let snapshotId: string | null = null;
-    if (preSnapshot && result.status === "deployed") {
-      snapshotId = rollbackStore.record({
-        patchId: patch.patchId,
-        targetUrl: patch.targetUrl,
-        platform: connector.platform,
-        snapshot: preSnapshot,
-        reason: `pre-deploy snapshot for ${patch.patchId}`,
-        now: now(),
-      }).id;
-    }
+    // The rollback entry is written by cms/deploy before the first CMS write.
+    const snapshotId: string | null = result.snapshotId ?? null;
 
     const entry = history.record({
       runId: `deploy:${patch.patchId}`,

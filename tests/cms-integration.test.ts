@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import type { FixPatch } from "../ai/types.ts";
+import { createRollbackStore } from "../healing/rollback-store.ts";
 import {
   buildSeoAutofixScript,
   buildSeoAutofixSnippet,
@@ -469,6 +470,27 @@ describe("Phase 3 — Guarded deployment orchestrator", () => {
     expect(result.applied).toBe(1);
     expect(result.queued).toBe(2);
     expect(connector.applied.map((m) => m.field)).toEqual(["meta_description"]);
+  });
+
+  it("writes a rollback entry before any live CMS mutation", async () => {
+    const connector = fakeConnector();
+    const store = createRollbackStore();
+    const result = await deployPatch(AUTOPILOT_PATCH, {
+      connector,
+      autoPilot: true,
+      now: NOW,
+      rollbackStore: store,
+    });
+    expect(result.status).toBe("deployed");
+    expect(result.snapshotId).toBeTruthy();
+    const record = store.get(result.snapshotId!);
+    expect(record).toMatchObject({
+      patchId: AUTOPILOT_PATCH.patchId,
+      platform: "wordpress",
+      reason: `pre-deploy snapshot for ${AUTOPILOT_PATCH.patchId}`,
+    });
+    expect(record?.snapshot).toEqual({ title: "Old" });
+    expect(store.history("https://example.com/products/widgets")).toHaveLength(1);
   });
 
   it("queues everything when no approval is given", async () => {

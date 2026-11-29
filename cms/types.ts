@@ -130,4 +130,6 @@ export interface DeploymentResult {
   errors: string[];
   diff: PatchDiffEntry[];
   timestamp: string;
+  /** Rollback-store entry written before the first CMS write, when applicable. */
+  snapshotId?: string | null;
 }
