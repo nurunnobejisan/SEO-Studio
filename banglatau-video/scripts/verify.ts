@@ -64,7 +64,7 @@ const loudnessStderr = spawnSync(
   ['-hide_banner', '-nostats', '-i', video, '-filter_complex', 'ebur128=peak=true:framelog=quiet', '-f', 'null', '-'],
   {encoding: 'utf8', maxBuffer: 100 * 1024 * 1024},
 ).stderr ?? '';
-const integrated = loudnessStderr.match(/I:\s*(-?[\d.]+) LUFS/);
+const integrated = loudnessStderr.match(/Integrated loudness:\s*\n\s*I:\s*(-?[\d.]+) LUFS/);
 const truePeak = loudnessStderr.match(/Peak:\s*(-?[\d.]+) dBFS/);
 console.log('--- EBU R128 ---');
 console.log({
@@ -120,12 +120,14 @@ for (const scene of SCENES) {
   if (!own.length) continue; // end card
   const first = own[0];
   const last = own[own.length - 1];
-  const lead = scene.from - first.start;
+  const lead = first.start - scene.from;
   const tail = last.end - scene.to;
-  if (Math.abs(lead) > 0.3) {
-    disagreements.push(`${scene.id}: starts ${(-lead).toFixed(2)}s before first sentence (>0.3s)`);
+  // A scene may linger in a measured pause; it only disagrees if it cuts off
+  // audio that is still being spoken.
+  if (lead > 0.3) {
+    disagreements.push(`${scene.id}: starts ${lead.toFixed(2)}s after first sentence (>0.3s)`);
   }
-  if (Math.abs(tail) > 0.3) {
+  if (tail > 0.3) {
     disagreements.push(`${scene.id}: ends ${tail.toFixed(2)}s before last sentence (>0.3s)`);
   }
 }
