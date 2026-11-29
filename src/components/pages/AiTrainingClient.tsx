@@ -170,6 +170,19 @@ export function AiTrainingClient() {
       {isOperator ? (
         <InlineAlert
           variant="notice"
+          title="Adapter metrics"
+          description="Failure rate and p50/p95 latency per task and provider, plus shadow agreement. Telemetry stores no prompts or outputs."
+          action={
+            <Button variant="secondary" size="sm" asChild>
+              <Link href="/settings/ai-training/metrics">Open metrics panel</Link>
+            </Button>
+          }
+        />
+      ) : null}
+
+      {isOperator ? (
+        <InlineAlert
+          variant="notice"
           title="Human review queue"
           description="Golden-v2 candidates, teacher-drafted triples and shadow-mode disagreements wait for your decision before they can become training or evaluation data."
           action={

@@ -662,3 +662,11 @@ Python-vs-TypeScript parity test on shared fixtures and a model-hash guard.
 score can be computed honestly. Nothing is wired into the app and no score
 was invented — today's build still has zero labelled rows. Merge after
 PR #118.
+
+## WP6 follow-up — durable metrics, panel, measured trips (`ml/v2-wp6-metrics-thresholds`)
+
+Added whitelisted Supabase/NDJSON adapter metrics, an operator-only metrics
+panel and route, and rolling failure-rate (10%/200 calls) plus p95 (>5 s)
+breaker trips that only drop adapter traffic (D-045). No env vars or modes
+were changed; no prompts or outputs are stored; no production migration was
+applied by this branch. Merge after PR #119.

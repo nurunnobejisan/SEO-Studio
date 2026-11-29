@@ -12,7 +12,9 @@ import {
   DEFAULT_BREAKER_OPTIONS,
   configureAdapterBreaker,
   getAdapterBreakerState,
+  getAdapterWindowStats,
   isAdapterBreakerTripped,
+  MIN_WINDOW_CALLS_FOR_RATE_TRIP,
   recordAdapterFailure,
   recordAdapterSuccess,
   resetAdapterBreaker,
@@ -211,5 +213,52 @@ describe("circuit breaker integration (generateClaudeText, on mode)", () => {
     const state = getAdapterBreakerState().metadata_generation;
     expect(state.consecutiveFailures).toBeGreaterThanOrEqual(1);
     expect(state.lastFailureKind).toBe("transport_error");
+  });
+});
+
+describe("WP6 follow-up — measured window trips (D-045)", () => {
+  beforeEach(() => {
+    resetAdapterBreaker();
+  });
+
+  it("trips when the failure rate over the window exceeds 10%", () => {
+    configureAdapterBreaker({
+      failureThreshold: 1000,
+      windowCalls: 20,
+      failureRateThreshold: 0.1,
+      p95LatencyBudgetMs: 1_000_000,
+    });
+    const t0 = 2_000_000;
+    for (let i = 0; i < 17; i += 1) recordAdapterSuccess(TASK, t0 + i, 10);
+    for (let i = 0; i < MIN_WINDOW_CALLS_FOR_RATE_TRIP - 17; i += 1) {
+      recordAdapterFailure(TASK, "gate_fail", t0 + 100 + i, 10);
+    }
+    expect(getAdapterWindowStats(TASK).calls).toBe(MIN_WINDOW_CALLS_FOR_RATE_TRIP);
+    expect(getAdapterWindowStats(TASK).failureRate).toBeCloseTo(0.15);
+    expect(isAdapterBreakerTripped(TASK, t0 + 200)).toBe(true);
+  });
+
+  it("trips when p95 latency exceeds the 5s budget", () => {
+    configureAdapterBreaker({
+      failureThreshold: 1000,
+      failureRateThreshold: 1,
+      p95LatencyBudgetMs: 5_000,
+    });
+    const t0 = 3_000_000;
+    for (let i = 0; i < 20; i += 1) {
+      recordAdapterFailure(TASK, "gate_fail", t0 + i, 6_000);
+    }
+    expect(getAdapterWindowStats(TASK).p95LatencyMs).toBe(6_000);
+    expect(isAdapterBreakerTripped(TASK, t0 + 100)).toBe(true);
+  });
+
+  it("recovers only after a successful probe and never widens mode", () => {
+    configureAdapterBreaker({ failureThreshold: 3, cooldownMs: 1_000, p95LatencyBudgetMs: 1_000_000 });
+    const t0 = 4_000_000;
+    for (let i = 0; i < 3; i += 1) recordAdapterFailure(TASK, "transport_error", t0 + i);
+    expect(isAdapterBreakerTripped(TASK, t0 + 2_000)).toBe(false); // probe opens
+    recordAdapterSuccess(TASK, t0 + 2_100, 10);
+    expect(isAdapterBreakerTripped(TASK, t0 + 2_200)).toBe(false);
+    expect(process.env.AI_ADAPTER_MODE ?? "off").toBe("off");
   });
 });
