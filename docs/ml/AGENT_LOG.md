@@ -61,6 +61,16 @@ evidence, shown in the operator Fix outcomes table only after the 20-change
 sample gate, and explicitly labelled **not** an AI-citation measurement.
 Decisions D-049–D-051 recorded. No new score was invented.
 
+### WP4 — Outcome readiness & impact labels (`ml/v3-wp4-outcome-readiness`)
+
+Added a single readiness classifier in `src/core/outcomes/readiness.ts` and
+made `measureChange()` return `unavailable` with all deltas removed while the
+after-window is still filling. Raw before/after sides are kept for audit, but
+no filling or unavailable row can enter `buildFixOutcomeView()`'s effect sample;
+legacy rows that still say `measured` with a filling reason are treated as
+filling. Effects remain `estimated`, never `measured`. Decisions D-052–D-054
+recorded.
+
 ---
 
 # SEO-Studio AI SEO Model (v1) — Agent Log

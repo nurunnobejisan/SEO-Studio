@@ -113,6 +113,20 @@ describe("fix → outcome linkage", () => {
     expect(view.rows[0]!.effect).toBeNull();
   });
 
+  it("keeps an unavailable filling row out of the sample without mislabelling it", () => {
+    const changes = Array.from({ length: MIN_MEASURED_CHANGES }, (_, i) => change(`unavail_${i}`, MODEL_CHAIN));
+    const outcomes = changes.map((c) => ({
+      ...outcome(c, false, 900),
+      provenance: "unavailable" as const,
+      reason: "After window still filling (Search Console data lag)",
+    }));
+    const view = buildFixOutcomeView(changes, outcomes);
+    expect(view.rows[0]!.status).toBe("after_window_filling");
+    expect(view.rows[0]!.sampleSize).toBe(0);
+    expect(view.rows[0]!.effect).toBeNull();
+    expect(view.notes.join(" ")).toContain("unavailable");
+  });
+
   it("attributes adapter and free-chain fixes separately", () => {
     const adapter = change("adapter", MODEL_CHAIN);
     const free = change("free", { ...MODEL_CHAIN, adapterVersion: null, provider: "frontier" });

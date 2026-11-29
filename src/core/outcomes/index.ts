@@ -26,6 +26,13 @@ export {
 } from "./windows.ts";
 export { measureChange, outcomeId, type MeasureDeps } from "./measure.ts";
 export {
+  classifyOutcomeReadiness,
+  IMPACT_LABELS,
+  impactProvenance,
+  withholdingReason,
+  type OutcomeReadiness,
+} from "./readiness.ts";
+export {
   computeGeoCitabilityDelta,
   geoDeltaBand,
   type GeoCitabilityComponentDelta,
