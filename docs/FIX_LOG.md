@@ -63,6 +63,23 @@ this task):
 - Tests: `tests/platform-health.test.ts` (200 without a session, no secrets,
   ephemeral storage mapping, signed-out message, warning badge).
 
+## #16 — Clean client roster with a full merge log
+
+- Added `scripts/dedupe-roster.ts` (npm `roster:dedupe`): groups by normalized
+  URL host+path (ignoring trailing `/` and `/overview`), merges no-URL rows by
+  normalized name, then cross-merges name matches across URL variants. It keeps
+  the official full name, moves trailing parenthetical management tags into
+  `managementCompany`, fixes cities named in the row's name/URL path (the two
+  Boulder/Denver rows included) and removes only `Template` and `Nurunnobe Jisan`.
+- Every merge, tag move, city change, category normalization and removal is in
+  `docs/roster-merge-log.md` (32 merges, 2 removals, 31 city changes, 89 category
+  normalizations; 311 → 277 rows). No client data is discarded; conflicting
+  field values are recorded in the row notes and the log.
+- Added `src/lib/roster-schema.ts` with a zod `category` enum (21 source
+  spellings → 7 categories) and `tests/roster-clean.test.ts` validating all
+  rows, rejecting duplicate normalized keys and checking the Boulder fixes and
+  logged removals. The dedupe script is idempotent (second run: 0 changes).
+
 ## #15 — Sitemap sample fills input and reports progress
 
 - `ARRIVE_SAMPLE_URL` is a named constant; the Sample button now calls both
