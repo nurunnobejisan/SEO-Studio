@@ -12,6 +12,16 @@ import { aggregateByKind, perChangeEffect } from "./estimate.ts";
 import type { ChangeEffect, JudgmentReport } from "./types.ts";
 
 export * from "./types.ts";
+export {
+  assertDeidentified,
+  isLearnedRankerEnabled,
+  ML_LEARNED_RANKER_ENV,
+  orderByLearnedEffect,
+  predictLearnedEffect,
+  type LearnedEffect,
+  type LearnedModel,
+  type LearnedRow,
+} from "./learned.ts";
 export { aggregateByKind, confidenceFor, counterfactual, perChangeEffect, MIN_SAMPLE_HIGH, MIN_SAMPLE_MEDIUM } from "./estimate.ts";
 
 /**

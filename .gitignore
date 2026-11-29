@@ -137,3 +137,7 @@ data/daily-session/
 
 # Generated audit output
 output/
+
+# v3 learned ranker exports are operator-generated, never committed
+ml/judgment/*.model.json
+data/ml/judgment-ranker.json
