@@ -440,6 +440,32 @@ real one. This WP adds that discipline without touching v1 behaviour:
   exist in the repo, so a build today keeps 0 rows and a fit reports
   `macroF1: null`. Nothing was fabricated.
 
+## WP6 — Circuit breaker + monitoring hooks (branch `ml/v2-wp6-circuit-breaker`, follow-up pass)
+
+WP6 was deferred at v2 end because a breaker "needs live traffic semantics
+to test honestly". That was too pessimistic: the failure semantics are fully
+deterministic and testable with an injected clock, so the breaker is built
+with unit + integration tests instead of stubbed.
+
+- `src/core/ai/circuit-breaker.ts` (D-041): per-task breaker over the
+  adapter's serving paths. Failure = transport error or gate-failed output;
+  5 consecutive failures trip a 60 s cooldown; half-open probe after the
+  cooldown (one request); success closes, failure re-trips with doubled
+  cooldown (cap 15 min); unresolved probes are abandoned after 30 s. The
+  breaker can only ever *drop* — it cannot raise `AI_ADAPTER_MODE`, touch
+  `shadow`/`off`, or widen measured scope (D-036 stays the only promotion
+  path).
+- `src/core/claude.ts` wiring: `tryAdapterForV1Task` records
+  success/gate-fail/transport-error outcomes; on the serving paths
+  (`canary`/`on`) a tripped task is dropped to the standard chain and
+  counted (`<task>|breaker|dropped:<mode>`); `resetAdapterGateCounters`
+  also resets the breaker; `getAdapterBreakerState()` is re-exported for
+  monitoring surfaces.
+- Tests: `tests/adapter-circuit-breaker.test.ts` — 12 tests (trip/reset,
+  probe close/re-trip/cap/abandon, task isolation, monitoring snapshot,
+  integration through `generateClaudeText` proving a tripped adapter is
+  never called during cooldown).
+
 ## Status table
 
 | WP | Title | Branch | PR | Status |
@@ -449,15 +475,29 @@ real one. This WP adds that discipline without touching v1 behaviour:
 | WP3 | Per-task measured readiness (`readyTasks`) | `ml/v2-wp3-readytasks` | [#84](https://github.com/nurunnobejisan/SEO-Studio/pull/84) | **built** |
 | WP4 | Tier 2 training slices | `ml/v2-wp4-tier2-slices` | stacked on WP10 | **built (follow-up pass)** |
 | WP5 | Page-type classifier training | `ml/v2-wp5-classifier` | stacked on WP4 | **built (follow-up pass)** |
-| WP6 | Monitoring dashboards + circuit breaker | — | — | **not started** (see below) |
+| WP6 | Monitoring + circuit breaker | `ml/v2-wp6-circuit-breaker` | stacked on WP5 | **built (follow-up pass)** |
 | WP7 | Serving hardening | — | — | **not started** (see below) |
 | WP8 | Extension inference guard | `ml/v2-wp8-extension-guard` | [#85](https://github.com/nurunnobejisan/SEO-Studio/pull/85) | **built** |
 | WP9 | Weekly dataset refresh workflow | `ml/v2-wp9-weekly-refresh` | [#86](https://github.com/nurunnobejisan/SEO-Studio/pull/86) | **built** |
 | WP10 | Model card + CC proposal + docs | `ml/v2-wp10-model-card` | stacked on #86 | **built** |
 
 Branches are stacked in merge order: #79 → #82 → #84 → #85 → #86 → WP10 →
-WP4 (`ml/v2-wp4-tier2-slices`) → WP5 (`ml/v2-wp5-classifier`).
+WP4 (`ml/v2-wp4-tier2-slices`) → WP5 (`ml/v2-wp5-classifier`) →
+WP6 (`ml/v2-wp6-circuit-breaker`).
 None was merged by the agent — merging is a human action.
+
+## Check results (WP6 follow-up, on `ml/v2-wp6-circuit-breaker`)
+
+- `npm run typecheck` — clean
+- `npm run lint` — no warnings/errors
+- `npx vitest run` — **865 tests passed** (+12 breaker tests)
+- `npm run test:ts` — green
+- `npm run test:seo` — green
+- `npm run train:validate` — golden v2 + sources + 17 dataset cards in sync
+- `npm run ml:golden:check` — golden set matches frozen hash
+- `python3 -m pytest tests/python -q` — **510 passed, 1 skipped**
+- `npm run build` — production build succeeds
+- Chrome extension `tsc` — clean
 
 ## Check results (WP5 follow-up, on `ml/v2-wp5-classifier`)
 
@@ -513,10 +553,10 @@ None was merged by the agent — merging is a human action.
 - Golden v2 candidates remain `humanReviewed: false`; no review row was
   approved by the agent (hard limit).
 
-## Why WP6–WP7 were not started
+## Why WP7 was not started
 
-(WP4 and WP5 were deferred at v2 end but subsequently built in the
-follow-up pass — see their sections above. These two remain deferred.)
+(WP4–WP6 were deferred at v2 end but subsequently built in the follow-up
+pass — see their sections above. WP7 remains deferred.)
 
 - **WP4 (Tier 2 slices):** ~~deferred~~ **built** in the follow-up pass;
   the builder is gated and truthful at 0 rows until human-reviewed source
@@ -524,10 +564,12 @@ follow-up pass — see their sections above. These two remain deferred.)
 - **WP5 (classifier training):** ~~deferred~~ **built** in the follow-up
   pass as training discipline (split + honest fit report, D-040); the actual
   weights still need the human GPU/label run.
-- **WP6 (monitoring + circuit breaker):** the gate counters and shadow
-  latency metrics from v1 already exist and are now also fed by the extension
-  proxy; a breaker that can only *drop* to shadow (never raise) needs live
-  traffic semantics to test honestly — deferred rather than stubbed.
+- **WP6 (monitoring + circuit breaker):** ~~deferred~~ **built** in the
+  follow-up pass (D-041) — the drop-only breaker with half-open probes is
+  deterministic and fully unit/integration tested. Live-traffic dashboards
+  remain a human/ops concern (state is exposed via
+  `getAdapterBreakerState()` + the existing gate counters and latency
+  stats).
 - **WP7 (serving hardening):** `ml/serve/server.py` exists from v1; hardening
   (rate limits, authz for the GPU endpoint) is best done with the deployed
   serving topology in front of us, not guessed.

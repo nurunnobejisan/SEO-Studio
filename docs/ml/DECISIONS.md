@@ -675,3 +675,30 @@ number.
 **Reverse.** Widening the allowlist (e.g. reviewed synthetic rows) requires
 a new D-number, a matching test, and a rationale for why chat-data review
 evidence transfers to page-type labels.
+
+### D-041 — The circuit breaker can only drop adapter traffic, never raise it
+
+**Date.** 2026-11-29.
+
+**Decision.** `src/core/ai/circuit-breaker.ts` adds a per-task breaker over
+the tuned adapter's serving paths: a failure is a transport error or a
+gate-failed adapter output, `failureThreshold` consecutive failures (default
+5) trip the breaker for a 60 s cooldown, and any success resets the count.
+While tripped, `generateClaudeText` drops the task to the standard provider
+chain and records it in the gate counters (`<task>|breaker|dropped:<mode>`).
+After the cooldown, exactly one half-open probe request is allowed; success
+closes the breaker, failure re-trips with the cooldown doubled (capped at
+15 min), and a probe with no outcome within 30 s is abandoned (stays
+tripped). The breaker never touches `shadow` (which already serves only the
+standard output), never touches `off`, and has no way to widen
+`AI_ADAPTER_MODE` — the mode stays a human-controlled lever. Breaker state
+is exposed via `getAdapterBreakerState()` for monitoring surfaces.
+
+**Reason.** A tripped adapter must fail towards the deterministic standard
+chain, never towards silence; and "protective" infrastructure that can also
+*increase* adapter traffic would recreate the promotion path outside
+`ml.serve.register`'s measured gates (D-036), so it is forbidden by design.
+
+**Reverse.** Any change that lets the breaker widen scope (auto-close
+without a probe success, raising canary percentage, re-enabling `on`)
+requires a new D-number and a human-owned promotion story.

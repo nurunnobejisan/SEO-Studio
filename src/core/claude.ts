@@ -15,6 +15,13 @@ import {
   type AdapterMode,
 } from "@/core/ai/adapter-mode";
 import { gateOutput } from "@/core/ai/output-gates";
+import {
+  getAdapterBreakerState,
+  isAdapterBreakerTripped,
+  recordAdapterFailure,
+  recordAdapterSuccess,
+  resetAdapterBreaker,
+} from "@/core/ai/circuit-breaker";
 import { isV1AdapterTask, V1_ADAPTER_TASKS } from "../../ai/router";
 import { recordShadowDisagreement } from "@/lib/review/shadow-recorder";
 import type { TaskKind } from "../../ai/types";
@@ -64,7 +71,10 @@ export function getAdapterLatencyStats(): Record<string, AdapterLatencySummary> 
 export function resetAdapterGateCounters(): void {
   gateCounters.clear();
   adapterLatencies.clear();
+  resetAdapterBreaker();
 }
+
+export { getAdapterBreakerState, resetAdapterBreaker };
 
 function recordGateCounters(
   task: TaskKind,
@@ -327,6 +337,13 @@ async function tryAdapterForV1Task(opts: {
       brand: opts.brand,
     });
     recordGateCounters(opts.task, providerName, gate.failures);
+    // v2 WP6 (D-041) — the breaker only ever drops adapter traffic; a gate
+    // failure counts like any other failure, a gate pass resets it.
+    if (gate.ok) {
+      recordAdapterSuccess(opts.task);
+    } else {
+      recordAdapterFailure(opts.task, "gate_fail");
+    }
     if (opts.modeLabel === "shadow") {
       incrementGateCounter(`${opts.task}|shadow|adapter:${gate.ok ? "pass" : "fail"}`);
     }
@@ -338,6 +355,8 @@ async function tryAdapterForV1Task(opts: {
   } catch (err) {
     recordLatencyMetric(`${opts.task}|${opts.modeLabel}|adapter`, Date.now() - startMs);
     recordGateCounters(opts.task, providerName, ["transport_error"]);
+    // v2 WP6 (D-041) — transport errors feed the breaker.
+    recordAdapterFailure(opts.task, "transport_error");
     if (opts.modeLabel === "shadow") {
       incrementGateCounter(`${opts.task}|shadow|adapter:transport_error`);
     }
@@ -448,6 +467,15 @@ export async function generateClaudeText(opts: {
     if (!selected) {
       return callStandardProviderChain({ fullSystem, prompt: opts.prompt, maxTokens, errors });
     }
+  }
+
+  // v2 WP6 (D-041) — circuit breaker: a tripped adapter is dropped to the
+  // standard chain on the serving paths (`canary` / `on`). The breaker can
+  // only ever *drop*; it never raises `AI_ADAPTER_MODE` and never touches
+  // `shadow` (which already serves only the standard output) or `off`.
+  if (isAdapterBreakerTripped(task)) {
+    incrementGateCounter(`${task}|breaker|dropped:${mode}`);
+    return callStandardProviderChain({ fullSystem, prompt: opts.prompt, maxTokens, errors });
   }
 
   const adapterText = await tryAdapterForV1Task({
