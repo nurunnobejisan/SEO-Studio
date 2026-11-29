@@ -116,6 +116,14 @@ function geoCells(r: FullWebsiteAuditReport): Cell[][] {
     ["GEO readiness score", `${geo.visibilityScore}/100`],
     ["Brand entity clarity", `${geo.brandEntityClarity}/100`],
     ["Fact density", `${geo.factDensityScore}/100`],
+    // Provenance label, same convention as the CSV/PDF reports: scores without
+    // a queried AI engine are on-page heuristics, not measured citations.
+    [
+      "Provenance",
+      geo.dataAvailable
+        ? "measured — AI engines queried"
+        : "not measured — no AI engine queried (on-page heuristic only)",
+    ],
     ["Citations queried", geo.dataAvailable ? "Yes" : "No — on-page heuristic only"],
     ["Methodology", truncate(geo.methodology, 130)],
   ];
