@@ -116,6 +116,23 @@ export function createMemoryOperatorStore(options: MemoryOperatorStoreOptions): 
       },
     },
 
+    async releaseLease(scope, scheduleId, owner) {
+      assertConsistent(scope, properties);
+      const schedule = await this.schedules.get(scope, scheduleId);
+      if (!schedule || schedule.leaseOwner !== owner) return;
+      await this.schedules.update(scope, scheduleId, {
+        leaseOwner: null,
+        leaseUntil: null,
+      });
+    },
+
+    async dueSchedules(_at, limit) {
+      return [...schedules.values()]
+        .filter((schedule) => schedule.enabled)
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+        .slice(0, limit);
+    },
+
     async acquireLease(input: AcquireLeaseInput) {
       assertConsistent(input.scope, properties);
       const schedule = await this.schedules.get(input.scope, input.scheduleId);

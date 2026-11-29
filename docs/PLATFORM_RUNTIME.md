@@ -225,6 +225,10 @@ worker.start();        // or poll on an interval (long-running worker only)
 
 `start()` must never be called from a serverless API route. The v4 operator uses
 the signed `/api/operator/tick` path with a DB lease instead (ADR-v4-00 §2.1).
+That route resolves connectors from `gateway.connectors` and audits a target by
+fetching it and running `runAudit(buildSnapshotFromHtml(...))`; the service-role
+client is confined to `src/lib/operator/runtime.ts` and only for the signed
+system tick. All operator/user-facing reads still go through RLS.
 Its state lives in `supabase/migrations/0006_operator_v4.sql` behind
 `src/lib/operator/`, **not** in the `globalThis`-memoized `runtime.ts` singleton
 or its NDJSON adapter — those remain the Phase 5 platform-console store.

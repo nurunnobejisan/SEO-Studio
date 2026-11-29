@@ -65,6 +65,13 @@ export interface OperatorStore {
   };
   /** Atomic claim via `operator_acquire_lease`; returns the run id or null. */
   acquireLease(input: AcquireLeaseInput): Promise<string | null>;
+  /** Release a lease after a stage completes (matched on owner to avoid stealing). */
+  releaseLease(scope: TenantScope, scheduleId: string, owner: string): Promise<void>;
+  /**
+   * The ONLY cross-tenant read, reserved for the CRON_SECRET-signed tick. Uses
+   * a system-scoped client; every downstream write is still tenant-filtered.
+   */
+  dueSchedules(at: Date, limit: number): Promise<OperatorScheduleRow[]>;
 }
 
 function toDb(input: Row): Row {
@@ -173,6 +180,36 @@ export function createSupabaseOperatorStore(db: SupabaseClient): OperatorStore {
       });
       if (error) throw new Error(`operator_acquire_lease failed: ${error.message}`);
       return typeof data === "string" ? data : null;
+    },
+
+    async releaseLease(scope, scheduleId, owner) {
+      const query = scoped(
+        db
+          .from("operator_schedules")
+          .update({
+            lease_owner: null,
+            lease_until: null,
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", scheduleId)
+          .eq("lease_owner", owner),
+        scope,
+      ) as unknown as PromiseLike<{ error: { message: string } | null }>;
+      const { error } = await query;
+      if (error) throw new Error(`operator release lease failed: ${error.message}`);
+    },
+
+    async dueSchedules(_at, limit) {
+      // System path only. `matchesCron` is applied by the tick after hydration.
+      const query = db
+        .from("operator_schedules")
+        .select("*")
+        .eq("enabled", true)
+        .order("created_at", { ascending: false })
+        .limit(Math.max(1, Math.min(100, limit))) as unknown as PromiseLike<ListResult>;
+      const { data, error } = await query;
+      if (error) throw new Error(`operator due schedules failed: ${error.message}`);
+      return (data ?? []).map((row) => fromDb(row) as unknown as OperatorScheduleRow);
     },
   };
 }

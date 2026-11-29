@@ -179,6 +179,35 @@ implementations remain available in `tests/helpers/operator-store.ts` for tests.
 default (verified `organizationId` → `clients.id`); operator sign-off is still
 required before production rollout.
 
+### PR 1b — signed tick, lease and resumable stages
+
+`POST|GET /api/operator/tick` (Vercel Cron uses GET) is authenticated with a
+timing-safe `Authorization: Bearer <CRON_SECRET>` comparison; it returns 503 when
+`CRON_SECRET` is unset and 401 for a bad token. `vercel.json` schedules it every
+minute. The request body accepts only `batchId` and `limit` — a caller cannot
+choose a tenant or property.
+
+`runOperatorTick()` in `src/lib/operator/tick.ts` is framework-agnostic:
+
+1. `store.dueSchedules()` enumerates enabled schedules (the single cross-tenant
+   read, reserved for this signed system path).
+2. Each schedule is matched against its own cron expression and minute bucket.
+3. `store.acquireLease()` claims it atomically. The unique key
+   `(tenant_id, batch_id, idempotency_key)` means **overlapping ticks with the
+   same batch id create exactly one run**.
+4. The run advances through `scan → triage → draft → deploy/verify → done` and
+   records a `cursor` (`batchId`, `idempotencyKey`, `resultStatus`, `patchId`),
+   so a crashed run is inspectable and resumable.
+5. A monotonic budget (default 55 s) stops claiming new work; with the default
+   limit of 10, ten due schedules complete well inside the assumed 60 s Vercel
+   function limit. Leases are released in `finally` and every adapter write is
+   awaited — no `setInterval` or unawaited writes in the route.
+
+Failures leave `lastRunAt` unset so the schedule stays due for retry, while the
+same batch key prevents a duplicate run. `tests/operator-tick.test.ts` covers
+auth, overlap idempotency, the 10-schedule budget, stage persistence and failure
+handling.
+
 ## Remaining Phase 4 items
 
 - Host the scheduler worker (BullMQ / Cloud Scheduler) that drains due jobs and
