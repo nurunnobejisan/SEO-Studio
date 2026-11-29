@@ -750,3 +750,11 @@ Added phases 28–33 to `docs/ml/PROGRESS.md` for PRs #130, #137, #138, #140,
 #141 and #143 with a truthful no-score log row. No behaviour changed, no PR
 merged and no review row approved; golden v2 is still empty of human-reviewed
 cases.
+
+## WP9 follow-up — golden checker hardening (`ml/v2-wp9-golden-checker-hardening`)
+
+`check-golden-v2.ts` now re-checks the documented frozen-v1 overlap ban and
+requires explicit `reviewedBy` / `reviewStatus` instead of inferring review from
+a note (D-054). README updated; tests cover host and hash overlap plus missing
+review marks. Frozen golden v1 and golden v2 files were not edited, and no row
+was approved. Merge after PR #144.

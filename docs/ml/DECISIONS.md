@@ -969,3 +969,23 @@ measurement that upgrades estimated/synthetic data to measured.
 **Reverse.** Reverting to hard-coded provenance requires a decision proving the
 producer metadata is unavailable *and* an explicit golden-schema exemption;
 it is not a test-only change. No golden row was approved by the agent here.
+
+### D-054 — The golden-v2 checker enforces its own hard invariants
+
+**Date.** 2026-11-29 (v2 WP9 checker hardening).
+
+**Decision.** `scripts/check-golden-v2.ts` now (a) loads hosts/domainHashes from
+the frozen v1 golden set (`--golden-v1`, default
+`ml/eval/golden/cases.jsonl`) and rejects any overlap in addition to train
+overlap, and (b) requires explicit `humanReviewed: true`, non-empty
+`reviewedBy` and `reviewStatus: "approved"` on every v2 row. The old Tier 2
+heuristic (`humanReviewedBy` or a note containing "review") is removed: a note
+is not an operator identity. Tests use injected fixture paths; the frozen v1
+set and golden v2 rows are untouched.
+
+**Reason.** Both invariants were documented but not enforced by CI. Proposal-
+time filtering cannot protect against a hand-approved row reusing a v1 host,
+and accepting a note as reviewer evidence allowed unattributed rows to pass.
+
+**Reverse.** Relaxing either check needs a new decision and an explicit README
+change; `--allow-partial` only downgrades coverage counts, never these errors.
