@@ -926,3 +926,22 @@ routing change.
 **Reverse.** If an operator needs a "configured but dormant" label, add a
 distinct field (for example `adapterConfigured`) rather than making the active
 provider label optimistic; update the tests alongside it.
+
+### D-052 — Breaker state is operator-visible, but stays metadata-only
+
+**Date.** 2026-11-29 (v2 WP6 follow-up).
+
+**Decision.** `GET /api/ai-training/metrics` now returns
+`getAdapterBreakerState()` alongside durable aggregates, and the operator
+metrics panel renders tripped/probing/closed state, cooldown, rolling window
+call count, failure rate, p95 and consecutive failures per task. The snapshot
+adds `calls` to `BreakerState`; no prompt, output, URL or tenant identifier is
+exposed. A route test pins the exact snapshot contract.
+
+**Reason.** The breaker can silently drop adapter traffic, so an operator
+looking at metrics could not tell why. Exposing only its existing whitelisted
+state keeps observability without creating a new data-egress path.
+
+**Reverse.** Adding free-text failure details to the snapshot requires a new
+decision proving they contain no client-derived content; the default stays
+numeric/categorical only.

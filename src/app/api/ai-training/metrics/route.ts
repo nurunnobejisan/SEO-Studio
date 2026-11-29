@@ -4,6 +4,7 @@
  */
 
 import { NextResponse } from "next/server";
+import { getAdapterBreakerState } from "@/core/ai/circuit-breaker";
 import { summarizeAdapterMetrics } from "@/core/ai/metrics-summary";
 import { readAdapterMetrics } from "@/lib/ai/metrics-store";
 import { requireOperator } from "@/lib/security/operator";
@@ -20,6 +21,8 @@ export async function GET(req: Request): Promise<Response> {
     return NextResponse.json({
       rowsRead: rows.length,
       summary: summarizeAdapterMetrics(rows),
+      // Breaker state is whitelisted metadata: never prompts or outputs.
+      breaker: getAdapterBreakerState(),
     });
   } catch {
     return NextResponse.json({ error: "metrics unavailable" }, { status: 503 });

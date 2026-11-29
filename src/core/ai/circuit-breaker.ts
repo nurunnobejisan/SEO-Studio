@@ -60,6 +60,8 @@ export interface BreakerState {
   consecutiveFailures: number;
   lastFailureKind: AdapterFailureKind | null;
   lastOutcomeAtMs: number | null;
+  /** Outcomes in the rolling window that produced failureRate/p95. */
+  calls: number;
   failureRate: number;
   p95LatencyMs: number | null;
 }
@@ -249,20 +251,24 @@ export function isAdapterBreakerTripped(task: string, nowMs: number = Date.now()
 /** Snapshot of the breaker state for monitoring surfaces. */
 export function getAdapterBreakerState(): Record<string, BreakerState> {
   return Object.fromEntries(
-    Array.from(breakers.entries(), ([task, breaker]) => [
-      task,
-      {
+    Array.from(breakers.entries(), ([task, breaker]): [string, BreakerState] => {
+      const stats = getAdapterWindowStats(task);
+      return [
         task,
-        tripped: breaker.tripped,
-        probing: breaker.probing,
-        openedAtMs: breaker.openedAtMs,
-        cooldownMs: breaker.cooldownMs,
-        consecutiveFailures: breaker.consecutiveFailures,
-        lastFailureKind: breaker.lastFailureKind,
-        lastOutcomeAtMs: breaker.lastOutcomeAtMs,
-        failureRate: getAdapterWindowStats(task).failureRate,
-        p95LatencyMs: getAdapterWindowStats(task).p95LatencyMs,
-      },
-    ]),
+        {
+          task,
+          tripped: breaker.tripped,
+          probing: breaker.probing,
+          openedAtMs: breaker.openedAtMs,
+          cooldownMs: breaker.cooldownMs,
+          consecutiveFailures: breaker.consecutiveFailures,
+          lastFailureKind: breaker.lastFailureKind,
+          lastOutcomeAtMs: breaker.lastOutcomeAtMs,
+          calls: stats.calls,
+          failureRate: stats.failureRate,
+          p95LatencyMs: stats.p95LatencyMs,
+        },
+      ];
+    }),
   );
 }
