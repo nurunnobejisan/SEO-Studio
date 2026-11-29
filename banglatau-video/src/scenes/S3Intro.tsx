@@ -4,7 +4,8 @@ import {GlassCard, SceneShell} from '../components/SceneShell';
 import {Reveal} from '../components/Reveal';
 import {Body, Eyebrow, Headline, Mono} from '../components/Typography';
 import {useContentBox} from '../layout';
-import {COLORS, FONTS} from '../theme';
+import {getSceneDuration} from '../sceneTiming';
+import {COLORS, FONTS, SAFE} from '../theme';
 
 const Check: React.FC<{ok: boolean}> = ({ok}) => (
   <div
@@ -40,12 +41,12 @@ export const S3: React.FC = () => {
   });
 
   return (
-    <SceneShell durationInFrames={276} glow="green" sunOpacity={0.2}>
-      <AbsoluteFill style={{paddingLeft: box.left, paddingRight: 80, paddingTop: box.top}}>
+    <SceneShell durationInFrames={getSceneDuration('S3')} glow="green" sunOpacity={0.2}>
+      <AbsoluteFill style={{paddingLeft: box.left, paddingRight: SAFE, paddingTop: box.top}}>
         <Reveal delay={2} y={24}>
           <Eyebrow>The scoring rule</Eyebrow>
         </Reveal>
-        <Reveal delay={12} y={30}>
+        <Reveal delay={12} y={30} audit="S3 headline">
           <Headline size={70} style={{marginTop: box.portrait ? 20 : 12, maxWidth: box.width - 40}}>
             Sounding polite earns nothing.
           </Headline>

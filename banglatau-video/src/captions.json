@@ -1,972 +1,1280 @@
 [
   {
-    "text": "Most AI agents are tested in English. Your customers don't",
+    "text": "Most AI agents are tested in English.",
     "startMs": 0,
-    "endMs": 3640,
+    "endMs": 1894,
     "words": [
       {
         "text": "Most",
         "startMs": 0,
-        "endMs": 1
+        "endMs": 350
       },
       {
         "text": "AI",
-        "startMs": 0,
-        "endMs": 360
+        "startMs": 360,
+        "endMs": 750
       },
       {
         "text": "agents",
         "startMs": 760,
-        "endMs": 960
+        "endMs": 950
       },
       {
         "text": "are",
         "startMs": 960,
-        "endMs": 1200
+        "endMs": 1190
       },
       {
         "text": "tested",
         "startMs": 1200,
-        "endMs": 1400
+        "endMs": 1390
       },
       {
         "text": "in",
-        "startMs": 1680,
-        "endMs": 1920
+        "startMs": 1400,
+        "endMs": 1670
       },
       {
         "text": "English.",
-        "startMs": 1920,
-        "endMs": 2560
-      },
+        "startMs": 1680,
+        "endMs": 1894
+      }
+    ],
+    "lines": [
+      [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ]
+    ]
+  },
+  {
+    "text": "Your customers don't test in English.",
+    "startMs": 2560,
+    "endMs": 4560,
+    "words": [
       {
         "text": "Your",
         "startMs": 2560,
-        "endMs": 2960
+        "endMs": 2950
       },
       {
         "text": "customers",
         "startMs": 2960,
-        "endMs": 3320
+        "endMs": 3066
       },
       {
         "text": "don't",
-        "startMs": 3380,
-        "endMs": 3640
-      }
-    ]
-  },
-  {
-    "text": "test in English. In",
-    "startMs": 3640,
-    "endMs": 4630,
-    "words": [
+        "startMs": 3340,
+        "endMs": 3610
+      },
       {
         "text": "test",
-        "startMs": 3640,
-        "endMs": 3820
+        "startMs": 3620,
+        "endMs": 3810
       },
       {
         "text": "in",
         "startMs": 3820,
-        "endMs": 4160
+        "endMs": 4150
       },
       {
         "text": "English.",
-        "startMs": 4280,
+        "startMs": 4160,
         "endMs": 4560
-      },
-      {
-        "text": "In",
-        "startMs": 4560,
-        "endMs": 4630
       }
+    ],
+    "lines": [
+      [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
     ]
   },
   {
-    "text": "Bangladesh, we mix Bangla, English, and Banglish. It's called",
-    "startMs": 5020,
-    "endMs": 9720,
+    "text": "In Bangladesh, we mix Bangla, English, and Banglish.",
+    "startMs": 4600,
+    "endMs": 8451,
     "words": [
+      {
+        "text": "In",
+        "startMs": 4600,
+        "endMs": 5000
+      },
       {
         "text": "Bangladesh,",
         "startMs": 5020,
-        "endMs": 5160
+        "endMs": 5139
       },
       {
         "text": "we",
         "startMs": 5340,
-        "endMs": 5700
+        "endMs": 5690
       },
       {
         "text": "mix",
-        "startMs": 6040,
-        "endMs": 6140
+        "startMs": 5700,
+        "endMs": 5760
       },
       {
         "text": "Bangla,",
-        "startMs": 6220,
-        "endMs": 6500
+        "startMs": 6020,
+        "endMs": 6490
       },
       {
         "text": "English,",
-        "startMs": 6660,
-        "endMs": 7040
+        "startMs": 6500,
+        "endMs": 6765
       },
       {
         "text": "and",
-        "startMs": 7700,
-        "endMs": 7900
+        "startMs": 7040,
+        "endMs": 7118
       },
       {
         "text": "Banglish.",
-        "startMs": 7900,
-        "endMs": 8140
-      },
+        "startMs": 7700,
+        "endMs": 8451
+      }
+    ],
+    "lines": [
+      [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      [
+        6,
+        7
+      ]
+    ]
+  },
+  {
+    "text": "It's called Banglish in one sentence.",
+    "startMs": 8980,
+    "endMs": 11103,
+    "words": [
       {
         "text": "It's",
-        "startMs": 8380,
-        "endMs": 8960
+        "startMs": 8980,
+        "endMs": 9230
       },
       {
         "text": "called",
-        "startMs": 9060,
-        "endMs": 9720
-      }
-    ]
-  },
-  {
-    "text": "Banglish in",
-    "startMs": 9720,
-    "endMs": 10240,
-    "words": [
+        "startMs": 9240,
+        "endMs": 9368
+      },
       {
         "text": "Banglish",
         "startMs": 9720,
-        "endMs": 9900
+        "endMs": 9990
       },
       {
         "text": "in",
-        "startMs": 10220,
-        "endMs": 10240
-      }
-    ]
-  },
-  {
-    "text": "one sentence. And there was no executable benchmark that tests",
-    "startMs": 10480,
-    "endMs": 15040,
-    "words": [
+        "startMs": 10000,
+        "endMs": 10103
+      },
       {
         "text": "one",
-        "startMs": 10480,
-        "endMs": 10820
+        "startMs": 10440,
+        "endMs": 10810
       },
       {
         "text": "sentence.",
         "startMs": 10820,
-        "endMs": 11120
-      },
+        "endMs": 11103
+      }
+    ],
+    "lines": [
+      [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    ]
+  },
+  {
+    "text": "And there was no executable benchmark that tests agents on it.",
+    "startMs": 11460,
+    "endMs": 15475,
+    "words": [
       {
         "text": "And",
         "startMs": 11460,
-        "endMs": 11640
+        "endMs": 11630
       },
       {
         "text": "there",
         "startMs": 11640,
-        "endMs": 11960
+        "endMs": 11950
       },
       {
         "text": "was",
         "startMs": 11960,
-        "endMs": 12400
+        "endMs": 12360
       },
       {
         "text": "no",
         "startMs": 12400,
-        "endMs": 12960
+        "endMs": 12800
       },
       {
         "text": "executable",
-        "startMs": 13180,
-        "endMs": 13560
+        "startMs": 12960,
+        "endMs": 13490
       },
       {
         "text": "benchmark",
-        "startMs": 13560,
-        "endMs": 13860
+        "startMs": 13500,
+        "endMs": 13850
       },
       {
         "text": "that",
         "startMs": 13860,
-        "endMs": 14200
+        "endMs": 14210
       },
       {
         "text": "tests",
-        "startMs": 14200,
-        "endMs": 15040
-      }
-    ]
-  },
-  {
-    "text": "agents on it.",
-    "startMs": 15040,
-    "endMs": 15670,
-    "words": [
+        "startMs": 14220,
+        "endMs": 14300
+      },
       {
         "text": "agents",
-        "startMs": 15040,
-        "endMs": 15240
+        "startMs": 14760,
+        "endMs": 15030
       },
       {
         "text": "on",
-        "startMs": 15240,
-        "endMs": 15480
+        "startMs": 15040,
+        "endMs": 15210
       },
       {
         "text": "it.",
-        "startMs": 15480,
-        "endMs": 15670
+        "startMs": 15220,
+        "endMs": 15475
       }
+    ],
+    "lines": [
+      [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      [
+        6,
+        7,
+        8,
+        9,
+        10
+      ]
     ]
   },
   {
-    "text": "So I built BanglaTau, an open source benchmark for Bangla and Banglish",
-    "startMs": 15720,
-    "endMs": 20320,
+    "text": "So I built BanglaTau,",
+    "startMs": 15740,
+    "endMs": 17091,
     "words": [
       {
         "text": "So",
-        "startMs": 15720,
-        "endMs": 15960
+        "startMs": 15740,
+        "endMs": 15930
       },
       {
         "text": "I",
-        "startMs": 16180,
-        "endMs": 16420
+        "startMs": 15940,
+        "endMs": 16170
       },
       {
         "text": "built",
-        "startMs": 16420,
-        "endMs": 16540
+        "startMs": 16180,
+        "endMs": 16410
       },
       {
         "text": "BanglaTau,",
-        "startMs": 16700,
-        "endMs": 16900
-      },
+        "startMs": 16420,
+        "endMs": 17091
+      }
+    ],
+    "lines": [
+      [
+        0,
+        1,
+        2,
+        3
+      ]
+    ]
+  },
+  {
+    "text": "an open source benchmark for Bangla and Banglish customer service agents.",
+    "startMs": 17520,
+    "endMs": 22232,
+    "words": [
       {
         "text": "an",
-        "startMs": 16900,
-        "endMs": 17020
+        "startMs": 17520,
+        "endMs": 17810
       },
       {
         "text": "open",
-        "startMs": 17520,
-        "endMs": 17800
+        "startMs": 17820,
+        "endMs": 18050
       },
       {
         "text": "source",
-        "startMs": 17800,
-        "endMs": 18080
+        "startMs": 18060,
+        "endMs": 18460
       },
       {
         "text": "benchmark",
         "startMs": 18560,
-        "endMs": 18860
+        "endMs": 18850
       },
       {
         "text": "for",
         "startMs": 18860,
-        "endMs": 19160
+        "endMs": 19150
       },
       {
         "text": "Bangla",
-        "startMs": 19360,
-        "endMs": 19520
+        "startMs": 19160,
+        "endMs": 19510
       },
       {
         "text": "and",
         "startMs": 19520,
-        "endMs": 20620
+        "endMs": 19770
       },
       {
         "text": "Banglish",
-        "startMs": 20620,
-        "endMs": 20320
-      }
-    ]
-  },
-  {
-    "text": "customer service agents. Think τ-bench, but I localized.",
-    "startMs": 20960,
-    "endMs": 26360,
-    "words": [
+        "startMs": 19780,
+        "endMs": 20730
+      },
       {
         "text": "customer",
-        "startMs": 20960,
-        "endMs": 21320
+        "startMs": 20740,
+        "endMs": 21140
       },
       {
         "text": "service",
-        "startMs": 21900,
-        "endMs": 22340
+        "startMs": 21300,
+        "endMs": 21700
       },
       {
         "text": "agents.",
-        "startMs": 23100,
-        "endMs": 23101
-      },
-      {
-        "text": "Think",
-        "startMs": 24320,
-        "endMs": 24440
-      },
-      {
-        "text": "τ-bench,",
-        "startMs": 24640,
-        "endMs": 24800
-      },
-      {
-        "text": "but",
-        "startMs": 24900,
-        "endMs": 25360
-      },
-      {
-        "text": "I",
-        "startMs": 25980,
-        "endMs": 26460
-      },
-      {
-        "text": "localized.",
-        "startMs": 0,
-        "endMs": 26360
+        "startMs": 21920,
+        "endMs": 22232
       }
+    ],
+    "lines": [
+      [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      [
+        7,
+        8,
+        9,
+        10
+      ]
     ]
   },
   {
-    "text": "Four domains, a mobile wallet, a Facebook page shop, a bank,",
-    "startMs": 28360,
-    "endMs": 33520,
+    "text": "Think τ-bench, but I localized.",
+    "startMs": 22660,
+    "endMs": 26390,
+    "words": [
+      {
+        "text": "Think",
+        "startMs": 22660,
+        "endMs": 22741
+      },
+      {
+        "text": "τ-bench,",
+        "startMs": 24660,
+        "endMs": 24868
+      },
+      {
+        "text": "but",
+        "startMs": 25400,
+        "endMs": 25505
+      },
+      {
+        "text": "I",
+        "startMs": 25660,
+        "endMs": 25850
+      },
+      {
+        "text": "localized.",
+        "startMs": 25860,
+        "endMs": 26390
+      }
+    ],
+    "lines": [
+      [
+        0,
+        1,
+        2,
+        3,
+        4
+      ]
+    ]
+  },
+  {
+    "text": "Four domains, a mobile wallet, a Facebook page shop, a bank, and a telecom.",
+    "startMs": 28760,
+    "endMs": 34114,
     "words": [
       {
         "text": "Four",
-        "startMs": 28360,
-        "endMs": 28580
+        "startMs": 28760,
+        "endMs": 28950
       },
       {
         "text": "domains,",
-        "startMs": 28580,
-        "endMs": 29000
+        "startMs": 28960,
+        "endMs": 29290
       },
       {
         "text": "a",
-        "startMs": 29000,
-        "endMs": 29160
+        "startMs": 29300,
+        "endMs": 29610
       },
       {
         "text": "mobile",
-        "startMs": 29320,
-        "endMs": 29640
+        "startMs": 29620,
+        "endMs": 30020
       },
       {
         "text": "wallet,",
-        "startMs": 29640,
-        "endMs": 30100
+        "startMs": 30060,
+        "endMs": 30418
       },
       {
         "text": "a",
-        "startMs": 30400,
-        "endMs": 30760
+        "startMs": 30760,
+        "endMs": 31160
       },
       {
         "text": "Facebook",
-        "startMs": 31820,
-        "endMs": 32080
+        "startMs": 31800,
+        "endMs": 32070
       },
       {
         "text": "page",
         "startMs": 32080,
-        "endMs": 32440
+        "endMs": 32450
       },
       {
         "text": "shop,",
-        "startMs": 32560,
-        "endMs": 32620
+        "startMs": 32460,
+        "endMs": 32610
       },
       {
         "text": "a",
-        "startMs": 32980,
-        "endMs": 33160
+        "startMs": 32620,
+        "endMs": 33020
       },
       {
         "text": "bank,",
-        "startMs": 33160,
-        "endMs": 33520
-      }
-    ]
-  },
-  {
-    "text": "and a telecom.",
-    "startMs": 33520,
-    "endMs": 34040,
-    "words": [
+        "startMs": 33100,
+        "endMs": 33410
+      },
       {
         "text": "and",
-        "startMs": 33520,
-        "endMs": 33740
+        "startMs": 33420,
+        "endMs": 33510
       },
       {
         "text": "a",
-        "startMs": 33740,
-        "endMs": 33940
+        "startMs": 33520,
+        "endMs": 33730
       },
       {
         "text": "telecom.",
-        "startMs": 34120,
-        "endMs": 34040
+        "startMs": 33740,
+        "endMs": 34114
       }
+    ],
+    "lines": [
+      [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      [
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13
+      ]
     ]
   },
   {
-    "text": "Fictional worlds, full of real-world pain. Get the cash",
-    "startMs": 34400,
-    "endMs": 41380,
+    "text": "Fictional worlds, full of real-world pain.",
+    "startMs": 35740,
+    "endMs": 40871,
     "words": [
       {
         "text": "Fictional",
-        "startMs": 34400,
-        "endMs": 35920
+        "startMs": 35740,
+        "endMs": 36492
       },
       {
         "text": "worlds,",
-        "startMs": 36820,
-        "endMs": 37280
+        "startMs": 36960,
+        "endMs": 37250
       },
       {
         "text": "full",
-        "startMs": 37440,
-        "endMs": 37700
+        "startMs": 37260,
+        "endMs": 37410
       },
       {
         "text": "of",
-        "startMs": 38240,
-        "endMs": 38520
+        "startMs": 37420,
+        "endMs": 37670
       },
       {
         "text": "real-world",
-        "startMs": 38820,
-        "endMs": 38821
+        "startMs": 37680,
+        "endMs": 38713
       },
       {
         "text": "pain.",
-        "startMs": 40540,
-        "endMs": 40760
-      },
+        "startMs": 40480,
+        "endMs": 40871
+      }
+    ],
+    "lines": [
+      [
+        0,
+        1
+      ],
+      [
+        2,
+        3,
+        4,
+        5
+      ]
+    ]
+  },
+  {
+    "text": "Get the cash out — fail.",
+    "startMs": 41960,
+    "endMs": 43170,
+    "words": [
       {
         "text": "Get",
-        "startMs": 40760,
-        "endMs": 41480
+        "startMs": 41960,
+        "endMs": 42130
       },
       {
         "text": "the",
-        "startMs": 41960,
-        "endMs": 41961
+        "startMs": 42140,
+        "endMs": 42370
       },
       {
         "text": "cash",
-        "startMs": 42400,
-        "endMs": 41380
-      }
-    ]
-  },
-  {
-    "text": "out — fail. Wrong number — fail. Cancel after dispatch — fail.",
-    "startMs": 42640,
-    "endMs": 48660,
-    "words": [
+        "startMs": 42380,
+        "endMs": 42650
+      },
       {
         "text": "out",
-        "startMs": 42640,
-        "endMs": 42720
+        "startMs": 42660,
+        "endMs": 42782
       },
       {
         "text": "—",
-        "startMs": 42900,
-        "endMs": 43180
+        "startMs": 42782,
+        "endMs": 42910
       },
       {
         "text": "fail.",
-        "startMs": 43460,
-        "endMs": 43461
-      },
+        "startMs": 42920,
+        "endMs": 43170
+      }
+    ],
+    "lines": [
+      [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    ]
+  },
+  {
+    "text": "Wrong number — fail.",
+    "startMs": 43180,
+    "endMs": 46090,
+    "words": [
       {
         "text": "Wrong",
-        "startMs": 44280,
-        "endMs": 44540
+        "startMs": 43180,
+        "endMs": 43363
       },
       {
         "text": "number",
-        "startMs": 44720,
-        "endMs": 44980
+        "startMs": 44280,
+        "endMs": 44750
       },
       {
         "text": "—",
-        "startMs": 44980,
-        "endMs": 45720
+        "startMs": 44750,
+        "endMs": 45710
       },
       {
         "text": "fail.",
-        "startMs": 45800,
-        "endMs": 46120
-      },
+        "startMs": 45720,
+        "endMs": 46090
+      }
+    ],
+    "lines": [
+      [
+        0,
+        1,
+        2,
+        3
+      ]
+    ]
+  },
+  {
+    "text": "Cancel after dispatch — fail.",
+    "startMs": 46100,
+    "endMs": 48294,
+    "words": [
       {
         "text": "Cancel",
-        "startMs": 46160,
-        "endMs": 46320
+        "startMs": 46100,
+        "endMs": 46290
       },
       {
         "text": "after",
-        "startMs": 46540,
-        "endMs": 46660
+        "startMs": 47100,
+        "endMs": 47500
       },
       {
         "text": "dispatch",
-        "startMs": 47580,
-        "endMs": 47780
+        "startMs": 47560,
+        "endMs": 47723
       },
       {
         "text": "—",
-        "startMs": 48160,
-        "endMs": 48500
+        "startMs": 47723,
+        "endMs": 48150
       },
       {
         "text": "fail.",
-        "startMs": 0,
-        "endMs": 48660
+        "startMs": 48160,
+        "endMs": 48294
       }
+    ],
+    "lines": [
+      [
+        0,
+        1,
+        2,
+        3,
+        4
+      ]
     ]
   },
   {
-    "text": "Sounding polite earns nothing. An agent passes only if the",
-    "startMs": 49360,
-    "endMs": 55010,
+    "text": "Sounding polite earns nothing.",
+    "startMs": 49340,
+    "endMs": 53490,
     "words": [
       {
         "text": "Sounding",
-        "startMs": 49360,
-        "endMs": 49560
+        "startMs": 49340,
+        "endMs": 49890
       },
       {
         "text": "polite",
-        "startMs": 50060,
-        "endMs": 50061
+        "startMs": 52100,
+        "endMs": 52310
       },
       {
         "text": "earns",
-        "startMs": 51520,
-        "endMs": 52140
+        "startMs": 52600,
+        "endMs": 53000
       },
       {
         "text": "nothing.",
-        "startMs": 52140,
-        "endMs": 52260
-      },
+        "startMs": 53180,
+        "endMs": 53490
+      }
+    ],
+    "lines": [
+      [
+        0,
+        1,
+        2,
+        3
+      ]
+    ]
+  },
+  {
+    "text": "An agent passes only if the financial database state is correct.",
+    "startMs": 53500,
+    "endMs": 58430,
+    "words": [
       {
         "text": "An",
-        "startMs": 52520,
-        "endMs": 53160
+        "startMs": 53500,
+        "endMs": 53830
       },
       {
         "text": "agent",
-        "startMs": 53320,
-        "endMs": 53540
+        "startMs": 53840,
+        "endMs": 54090
       },
       {
         "text": "passes",
-        "startMs": 53860,
-        "endMs": 54180
+        "startMs": 54100,
+        "endMs": 54470
       },
       {
         "text": "only",
-        "startMs": 54180,
-        "endMs": 54260
+        "startMs": 54480,
+        "endMs": 54750
       },
       {
         "text": "if",
-        "startMs": 54520,
-        "endMs": 54760
+        "startMs": 54760,
+        "endMs": 54850
       },
       {
         "text": "the",
-        "startMs": 54940,
-        "endMs": 55010
-      }
-    ]
-  },
-  {
-    "text": "financial database state is correct.",
-    "startMs": 56000,
-    "endMs": 56720,
-    "words": [
+        "startMs": 54860,
+        "endMs": 55122
+      },
       {
         "text": "financial",
         "startMs": 56000,
-        "endMs": 56480
+        "endMs": 56400
       },
       {
         "text": "database",
-        "startMs": 56700,
-        "endMs": 56701
+        "startMs": 56460,
+        "endMs": 56629
       },
       {
         "text": "state",
-        "startMs": 56700,
-        "endMs": 56701
+        "startMs": 57380,
+        "endMs": 57610
       },
       {
         "text": "is",
-        "startMs": 56700,
-        "endMs": 56701
+        "startMs": 57620,
+        "endMs": 57774
       },
       {
         "text": "correct.",
-        "startMs": 0,
-        "endMs": 56720
+        "startMs": 58080,
+        "endMs": 58430
       }
+    ],
+    "lines": [
+      [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      [
+        7,
+        8,
+        9,
+        10
+      ]
     ]
   },
   {
-    "text": "The user gets the required info — nothing less. Then we check",
-    "startMs": 56720,
-    "endMs": 63580,
+    "text": "The user gets the required info — nothing less.",
+    "startMs": 58440,
+    "endMs": 61800,
     "words": [
       {
         "text": "The",
-        "startMs": 56720,
-        "endMs": 57120
+        "startMs": 58440,
+        "endMs": 58690
       },
       {
         "text": "user",
-        "startMs": 57120,
-        "endMs": 58620
+        "startMs": 58700,
+        "endMs": 59030
       },
       {
         "text": "gets",
-        "startMs": 58980,
-        "endMs": 59220
+        "startMs": 59040,
+        "endMs": 59210
       },
       {
         "text": "the",
         "startMs": 59220,
-        "endMs": 59660
+        "endMs": 59620
       },
       {
         "text": "required",
         "startMs": 59660,
-        "endMs": 60080
+        "endMs": 60050
       },
       {
         "text": "info",
-        "startMs": 60280,
-        "endMs": 60660
+        "startMs": 60060,
+        "endMs": 60350
       },
       {
         "text": "—",
-        "startMs": 60660,
-        "endMs": 61000
+        "startMs": 60350,
+        "endMs": 60990
       },
       {
         "text": "nothing",
-        "startMs": 61400,
-        "endMs": 61840
+        "startMs": 61000,
+        "endMs": 61390
       },
       {
         "text": "less.",
-        "startMs": 61840,
-        "endMs": 62160
-      },
+        "startMs": 61400,
+        "endMs": 61800
+      }
+    ],
+    "lines": [
+      [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      [
+        7,
+        8
+      ]
+    ]
+  },
+  {
+    "text": "Then we check it does it every time.",
+    "startMs": 62680,
+    "endMs": 66550,
+    "words": [
       {
         "text": "Then",
-        "startMs": 62160,
-        "endMs": 62660
+        "startMs": 62680,
+        "endMs": 62810
       },
       {
         "text": "we",
         "startMs": 62820,
-        "endMs": 63240
+        "endMs": 63206
       },
       {
         "text": "check",
         "startMs": 63240,
-        "endMs": 63580
-      }
-    ]
-  },
-  {
-    "text": "it does it every time.",
-    "startMs": 63460,
-    "endMs": 65800,
-    "words": [
+        "endMs": 63300
+      },
       {
         "text": "it",
         "startMs": 63460,
-        "endMs": 64060
+        "endMs": 63860
       },
       {
         "text": "does",
-        "startMs": 64740,
-        "endMs": 65020
+        "startMs": 64060,
+        "endMs": 64257
       },
       {
         "text": "it",
-        "startMs": 65020,
-        "endMs": 65400
+        "startMs": 64740,
+        "endMs": 65010
       },
       {
         "text": "every",
-        "startMs": 65660,
-        "endMs": 65661
+        "startMs": 65020,
+        "endMs": 65370
       },
       {
         "text": "time.",
-        "startMs": 0,
-        "endMs": 65800
+        "startMs": 65380,
+        "endMs": 66550
       }
+    ],
+    "lines": [
+      [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
     ]
   },
   {
-    "text": "Four language conditions: English, Bangla user, Banglish,",
-    "startMs": 66320,
-    "endMs": 71350,
+    "text": "Four language conditions: English, Bangla user, Banglish, and full Bangla.",
+    "startMs": 66860,
+    "endMs": 72234,
     "words": [
       {
         "text": "Four",
-        "startMs": 66320,
-        "endMs": 66580
+        "startMs": 66860,
+        "endMs": 67170
       },
       {
         "text": "language",
-        "startMs": 67260,
-        "endMs": 67680
+        "startMs": 67180,
+        "endMs": 67530
       },
       {
         "text": "conditions:",
-        "startMs": 68280,
-        "endMs": 68580
+        "startMs": 67540,
+        "endMs": 67940
       },
       {
         "text": "English,",
-        "startMs": 69280,
-        "endMs": 69480
+        "startMs": 68660,
+        "endMs": 69340
       },
       {
         "text": "Bangla",
-        "startMs": 69720,
-        "endMs": 69820
+        "startMs": 69340,
+        "endMs": 69400
       },
       {
         "text": "user,",
-        "startMs": 70440,
-        "endMs": 70600
+        "startMs": 69540,
+        "endMs": 69730
       },
       {
         "text": "Banglish,",
-        "startMs": 71540,
-        "endMs": 71350
-      }
-    ]
-  },
-  {
-    "text": "and full Bangla. We see exactly where language breaks your agents.",
-    "startMs": 71800,
-    "endMs": 75600,
-    "words": [
+        "startMs": 70320,
+        "endMs": 71740
+      },
       {
         "text": "and",
         "startMs": 71800,
-        "endMs": 72060
+        "endMs": 72030
       },
       {
         "text": "full",
-        "startMs": 72060,
-        "endMs": 72300
+        "startMs": 72030,
+        "endMs": 72090
       },
       {
         "text": "Bangla.",
-        "startMs": 72300,
-        "endMs": 72400
-      },
-      {
-        "text": "We",
-        "startMs": 72640,
-        "endMs": 72960
-      },
-      {
-        "text": "see",
-        "startMs": 72960,
-        "endMs": 73640
-      },
-      {
-        "text": "exactly",
-        "startMs": 73640,
-        "endMs": 74120
-      },
-      {
-        "text": "where",
-        "startMs": 74120,
-        "endMs": 74580
-      },
-      {
-        "text": "language",
-        "startMs": 74580,
-        "endMs": 74880
-      },
-      {
-        "text": "breaks",
-        "startMs": 75260,
-        "endMs": 75700
-      },
-      {
-        "text": "your",
-        "startMs": 75760,
-        "endMs": 75761
-      },
-      {
-        "text": "agents.",
-        "startMs": 0,
-        "endMs": 75600
+        "startMs": 72090,
+        "endMs": 72234
       }
+    ],
+    "lines": [
+      [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      [
+        5,
+        6,
+        7,
+        8,
+        9
+      ]
     ]
   },
   {
-    "text": "All tasks are oracle-verified. The leaderboard is open. Bring your",
+    "text": "We see exactly where language breaks your agents.",
+    "startMs": 72400,
+    "endMs": 75419,
+    "words": [
+      {
+        "text": "We",
+        "startMs": 72400,
+        "endMs": 72630
+      },
+      {
+        "text": "see",
+        "startMs": 72640,
+        "endMs": 72950
+      },
+      {
+        "text": "exactly",
+        "startMs": 72960,
+        "endMs": 73278
+      },
+      {
+        "text": "where",
+        "startMs": 73640,
+        "endMs": 74040
+      },
+      {
+        "text": "language",
+        "startMs": 74140,
+        "endMs": 74540
+      },
+      {
+        "text": "breaks",
+        "startMs": 74580,
+        "endMs": 74870
+      },
+      {
+        "text": "your",
+        "startMs": 74880,
+        "endMs": 75250
+      },
+      {
+        "text": "agents.",
+        "startMs": 75260,
+        "endMs": 75419
+      }
+    ],
+    "lines": [
+      [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      [
+        7
+      ]
+    ]
+  },
+  {
+    "text": "All tasks are oracle-verified.",
     "startMs": 75920,
-    "endMs": 81520,
+    "endMs": 79319,
     "words": [
       {
         "text": "All",
         "startMs": 75920,
-        "endMs": 76940
+        "endMs": 76122
       },
       {
         "text": "tasks",
-        "startMs": 77440,
-        "endMs": 77940
+        "startMs": 77920,
+        "endMs": 78270
       },
       {
         "text": "are",
-        "startMs": 78360,
-        "endMs": 78600
+        "startMs": 78280,
+        "endMs": 78610
       },
       {
         "text": "oracle-verified.",
-        "startMs": 78760,
-        "endMs": 79060
-      },
+        "startMs": 78620,
+        "endMs": 79319
+      }
+    ],
+    "lines": [
+      [
+        0,
+        1,
+        2,
+        3
+      ]
+    ]
+  },
+  {
+    "text": "The leaderboard is open.",
+    "startMs": 79480,
+    "endMs": 80450,
+    "words": [
       {
         "text": "The",
-        "startMs": 79340,
-        "endMs": 79500
+        "startMs": 79480,
+        "endMs": 79690
       },
       {
         "text": "leaderboard",
-        "startMs": 79500,
-        "endMs": 79700
+        "startMs": 79700,
+        "endMs": 80050
       },
       {
         "text": "is",
-        "startMs": 79880,
-        "endMs": 80060
+        "startMs": 80060,
+        "endMs": 80270
       },
       {
         "text": "open.",
-        "startMs": 80220,
-        "endMs": 80440
-      },
+        "startMs": 80280,
+        "endMs": 80450
+      }
+    ],
+    "lines": [
+      [
+        0,
+        1,
+        2,
+        3
+      ]
+    ]
+  },
+  {
+    "text": "Bring your model and be first.",
+    "startMs": 81140,
+    "endMs": 82584,
+    "words": [
       {
         "text": "Bring",
-        "startMs": 80640,
-        "endMs": 81280
+        "startMs": 81140,
+        "endMs": 81270
       },
       {
         "text": "your",
         "startMs": 81280,
-        "endMs": 81520
-      }
-    ]
-  },
-  {
-    "text": "model and be first. Be the first verified result. Link in the comments.",
-    "startMs": 81660,
-    "endMs": 85080,
-    "words": [
+        "endMs": 81650
+      },
       {
         "text": "model",
         "startMs": 81660,
-        "endMs": 81920
+        "endMs": 81930
       },
       {
         "text": "and",
-        "startMs": 81920,
-        "endMs": 82100
+        "startMs": 81940,
+        "endMs": 82210
       },
       {
         "text": "be",
-        "startMs": 82500,
-        "endMs": 82680
+        "startMs": 82220,
+        "endMs": 82490
       },
       {
         "text": "first.",
-        "startMs": 82680,
-        "endMs": 83320
-      },
+        "startMs": 82490,
+        "endMs": 82584
+      }
+    ],
+    "lines": [
+      [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    ]
+  },
+  {
+    "text": "Be the first verified result.",
+    "startMs": 83320,
+    "endMs": 84540,
+    "words": [
       {
         "text": "Be",
         "startMs": 83320,
-        "endMs": 83500
+        "endMs": 83490
       },
       {
         "text": "the",
-        "startMs": 83840,
-        "endMs": 84120
+        "startMs": 83500,
+        "endMs": 83657
       },
       {
         "text": "first",
-        "startMs": 84120,
-        "endMs": 84360
+        "startMs": 83820,
+        "endMs": 84110
       },
       {
         "text": "verified",
-        "startMs": 84360,
-        "endMs": 84560
+        "startMs": 84120,
+        "endMs": 84350
       },
       {
         "text": "result.",
-        "startMs": 85060,
-        "endMs": 85061
-      },
+        "startMs": 84360,
+        "endMs": 84540
+      }
+    ],
+    "lines": [
+      [
+        0,
+        1,
+        2,
+        3,
+        4
+      ]
+    ]
+  },
+  {
+    "text": "Link in the comments.",
+    "startMs": 85080,
+    "endMs": 85692,
+    "words": [
       {
         "text": "Link",
-        "startMs": 85060,
-        "endMs": 85061
+        "startMs": 85080,
+        "endMs": 85190
       },
       {
         "text": "in",
-        "startMs": 85060,
-        "endMs": 85061
+        "startMs": 85200,
+        "endMs": 85260
       },
       {
         "text": "the",
-        "startMs": 85060,
-        "endMs": 85061
+        "startMs": 85260,
+        "endMs": 85470
       },
       {
         "text": "comments.",
-        "startMs": 0,
-        "endMs": 85080
+        "startMs": 85480,
+        "endMs": 85692
       }
+    ],
+    "lines": [
+      [
+        0,
+        1,
+        2,
+        3
+      ]
     ]
   }
 ]

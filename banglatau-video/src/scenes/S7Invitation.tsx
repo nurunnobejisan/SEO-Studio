@@ -4,7 +4,9 @@ import {GlassCard, SceneShell} from '../components/SceneShell';
 import {Reveal} from '../components/Reveal';
 import {Body, Eyebrow, Headline} from '../components/Typography';
 import {useContentBox} from '../layout';
-import {COLORS, FONTS} from '../theme';
+import {getSceneDuration} from '../sceneTiming';
+import {CAPTION_ZONE_HEIGHT} from '../scenes';
+import {COLORS, FONTS, SAFE} from '../theme';
 
 const InviteCard: React.FC<{label: string; delay: number; glyph: string}> = ({label, delay, glyph}) => (
   <Reveal delay={delay} y={24} style={{flex: 1}}>
@@ -34,21 +36,21 @@ const InviteCard: React.FC<{label: string; delay: number; glyph: string}> = ({la
 export const S7: React.FC = () => {
   const frame = useCurrentFrame();
   const box = useContentBox();
-  const linkOpacity = interpolate(frame, [110, 140], [0, 1], {
+  const linkOpacity = interpolate(frame, [78, 96], [0, 1], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   });
 
   return (
-    <SceneShell durationInFrames={198} glow="green" sunOpacity={0.22}>
-      <AbsoluteFill style={{paddingLeft: box.left, paddingRight: 80, paddingTop: box.top}}>
+    <SceneShell durationInFrames={getSceneDuration('S7')} glow="green" sunOpacity={0.22}>
+      <AbsoluteFill style={{paddingLeft: box.left, paddingRight: SAFE, paddingTop: box.top, justifyContent: 'center', paddingBottom: CAPTION_ZONE_HEIGHT}}>
         <Reveal delay={2} y={24}>
           <Eyebrow>Open source</Eyebrow>
         </Reveal>
-        <Reveal delay={10} y={28}>
+        <Reveal delay={8} y={28} audit="S7 headline">
           <Headline size={74} style={{marginTop: 18}}>Build with us.</Headline>
         </Reveal>
-        <Reveal delay={28} y={18} style={{marginTop: 22}}>
+        <Reveal delay={20} y={18} style={{marginTop: 22}}>
           <div
             style={{
               display: 'inline-block',
@@ -63,12 +65,12 @@ export const S7: React.FC = () => {
             MIT code · CC BY 4.0 data
           </div>
         </Reveal>
-        <div style={{display: 'flex', gap: 18, marginTop: box.portrait ? 56 : 34}}>
-          <InviteCard label="Add a model" glyph="+" delay={52} />
-          <InviteCard label="Add tasks" glyph="≡" delay={68} />
-          <InviteCard label="Add a domain" glyph="◇" delay={84} />
+        <div style={{display: 'flex', gap: 18, marginTop: box.portrait ? 42 : 26}}>
+          <InviteCard label="Add a model" glyph="+" delay={36} />
+          <InviteCard label="Add tasks" glyph="≡" delay={46} />
+          <InviteCard label="Add a domain" glyph="◇" delay={56} />
         </div>
-        <Reveal delay={124} y={20} style={{marginTop: box.portrait ? 52 : 30}}>
+        <Reveal delay={70} y={20} style={{marginTop: box.portrait ? 36 : 20}}>
           <Body size={42} color={COLORS.white}>
             Leaderboard is open — be the first verified result.
           </Body>

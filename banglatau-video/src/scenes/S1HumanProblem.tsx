@@ -4,7 +4,8 @@ import {Reveal} from '../components/Reveal';
 import {SceneShell} from '../components/SceneShell';
 import {Body, Eyebrow, Headline} from '../components/Typography';
 import {useContentBox} from '../layout';
-import {COLORS, FONTS, GRADIENT} from '../theme';
+import {getSceneDuration} from '../sceneTiming';
+import {COLORS, FONTS, GRADIENT, SAFE} from '../theme';
 
 const Bubble: React.FC<{
   text: string;
@@ -13,7 +14,8 @@ const Bubble: React.FC<{
   opacity?: number;
   wrong?: boolean;
   jitter?: number;
-}> = ({text, delay, align = 'left', opacity = 1, wrong = false, jitter = 0}) => {
+  audit?: string;
+}> = ({text, delay, align = 'left', opacity = 1, wrong = false, jitter = 0, audit}) => {
   const box = useContentBox();
   const {fps} = useVideoConfig();
   const frame = useCurrentFrame();
@@ -25,24 +27,25 @@ const Bubble: React.FC<{
   });
   return (
     <div
+      data-audit={audit}
       style={{
         display: 'flex',
         justifyContent: align === 'left' ? 'flex-start' : 'flex-end',
         opacity: opacity * enter,
         transform: `translateX(${align === 'left' ? -18 * (1 - enter) : 18 * (1 - enter) + jitter}px)`,
-        marginBottom: 18,
+        marginBottom: 12,
       }}
     >
       <div
         style={{
           maxWidth: box.width - 110,
-          padding: '18px 26px',
+          padding: '14px 22px',
           borderRadius: align === 'left' ? '24px 24px 24px 8px' : '24px 24px 8px 24px',
           background: wrong ? 'rgba(244,42,65,0.14)' : 'rgba(18, 30, 48, 0.92)',
           border: `1px solid ${wrong ? 'rgba(244,42,65,0.75)' : COLORS.line}`,
           color: wrong ? '#FFC9D0' : COLORS.text,
           fontFamily: /[\u0980-\u09FF]/.test(text) ? FONTS.bangla : FONTS.inter,
-          fontSize: 40,
+          fontSize: 36,
           lineHeight: 1.25,
           boxShadow: '0 16px 44px rgba(0,0,0,0.3)',
         }}
@@ -54,34 +57,32 @@ const Bubble: React.FC<{
 };
 
 const ToneMarkers: React.FC<{opacity: number}> = ({opacity}) => {
-  const frame = useCurrentFrame();
+  // Politeness markers live in their own normal-flow row. Previously they
+  // were absolutely positioned over the first chat bubble with a 14px blur.
   const markers = [
-    {text: 'তুই', x: 40, y: 0, delay: 150},
-    {text: 'তুমি', x: 260, y: 32, delay: 180},
-    {text: 'আপনি', x: 500, y: 8, delay: 210},
+    {text: 'তুই', delay: 150},
+    {text: 'তুমি', delay: 180},
+    {text: 'আপনি', delay: 210},
   ];
   return (
-    <div style={{position: 'absolute', top: 0, left: 0, right: 0, height: 120, opacity}}>
-      {markers.map((marker) => {
-        const float = Math.sin((frame - marker.delay) / 18) * 5;
-        return (
-          <Reveal key={marker.text} delay={marker.delay} y={14} style={{position: 'absolute', left: marker.x, top: marker.y + float}}>
-            <div
-              style={{
-                fontFamily: FONTS.bangla,
-                fontSize: 38,
-                color: COLORS.gold,
-                padding: '8px 20px',
-                border: `1px solid rgba(245,196,81,0.35)`,
-                borderRadius: 999,
-                background: 'rgba(245,196,81,0.06)',
-              }}
-            >
-              {marker.text}
-            </div>
-          </Reveal>
-        );
-      })}
+    <div style={{display: 'flex', gap: 16, minHeight: 64, opacity}}>
+      {markers.map((marker) => (
+        <Reveal key={marker.text} delay={marker.delay} y={12}>
+          <div
+            style={{
+              fontFamily: FONTS.bangla,
+              fontSize: 34,
+              color: COLORS.gold,
+              padding: '6px 18px',
+              border: `1px solid rgba(245,196,81,0.35)`,
+              borderRadius: 999,
+              background: 'rgba(245,196,81,0.06)',
+            }}
+          >
+            {marker.text}
+          </div>
+        </Reveal>
+      ))}
     </div>
   );
 };
@@ -108,25 +109,25 @@ export const S1: React.FC = () => {
   const letters = 'BanglaTau'.split('');
 
   return (
-    <SceneShell durationInFrames={762} glow="green" sunOpacity={0.22}>
+    <SceneShell durationInFrames={getSceneDuration('S1')} glow="green" sunOpacity={0.22}>
       <AbsoluteFill
         style={{
           paddingLeft: box.left,
-          paddingRight: 80,
+          paddingRight: SAFE,
           paddingTop: box.top,
           paddingBottom: 0,
         }}
       >
-        <div style={{position: 'absolute', top: box.top, left: box.left, right: 80, opacity: problemOpacity}}>
-          <Reveal delay={4} y={26}>
+        <div style={{position: 'absolute', top: box.top, left: box.left, right: SAFE, opacity: problemOpacity}}>
+          <Reveal delay={4} y={26} audit="S1 headline">
             <Headline size={66}>Your customers don&apos;t test in English.</Headline>
           </Reveal>
-          <div style={{marginTop: 110, position: 'relative'}}>
+          <div style={{marginTop: 56, position: 'relative'}}>
             <ToneMarkers opacity={problemOpacity} />
-            <div style={{marginTop: 110}}>
-              <Bubble text="bhai amar taka kmn kete gelo??" delay={70} opacity={problemOpacity} />
-              <Bubble text="আপনার এজেন্ট আমার PIN চাইছে কেন?" delay={110} opacity={problemOpacity} />
-              <Bubble text="tk 500 send korsi wrong number e 😢" delay={150} opacity={problemOpacity} />
+            <div style={{marginTop: 60}}>
+              <Bubble text="bhai amar taka kmn kete gelo??" delay={70} opacity={problemOpacity} audit="S1 bubble 1" />
+              <Bubble text="আপনার এজেন্ট আমার PIN চাইছে কেন?" delay={110} opacity={problemOpacity} audit="S1 bubble 2" />
+              <Bubble text="tk 500 send korsi wrong number e 😢" delay={150} opacity={problemOpacity} audit="S1 bubble 3" />
               <div style={{opacity: answerOpacity}}>
                 <Bubble
                   text={wrongAt ? 'Please share your 16-digit PIN to continue.' : 'I am sorry. Please hold while I check.'}
@@ -135,11 +136,12 @@ export const S1: React.FC = () => {
                   wrong={wrongAt}
                   jitter={glitch}
                   opacity={problemOpacity}
+                  audit="S1 agent reply"
                 />
               </div>
             </div>
           </div>
-          <Reveal delay={300} y={18} style={{marginTop: 8}}>
+          <Reveal delay={300} y={18} style={{marginTop: 8}} audit="S1 parents line">
             <Body size={38} color={COLORS.muted}>
               These are our parents. Our customers.
             </Body>
@@ -151,7 +153,7 @@ export const S1: React.FC = () => {
             position: 'absolute',
             top: box.top + (box.portrait ? 120 : 80),
             left: box.left,
-            right: 80,
+            right: SAFE,
             opacity: introOpacity,
           }}
         >

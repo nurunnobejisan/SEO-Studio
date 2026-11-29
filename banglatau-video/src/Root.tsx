@@ -1,6 +1,7 @@
-import React from 'react';
-import {AbsoluteFill, Audio, Composition, Sequence, staticFile, useCurrentFrame} from 'remotion';
+import React, {useRef} from 'react';
+import {Audio, Composition, Sequence, staticFile, useCurrentFrame} from 'remotion';
 import {Captions} from './Captions';
+import {LayoutAudit} from './components/LayoutAudit';
 import {GlobalFrameContext} from './GlobalFrame';
 import {HAS_MUSIC} from './musicFlag';
 import {getMusicVolume} from './music';
@@ -13,8 +14,9 @@ import {S5} from './scenes/S5World';
 import {S6} from './scenes/S6Proof';
 import {S7} from './scenes/S7Invitation';
 import {S8} from './scenes/S8Closing';
+import {DURATION_FRAMES, FPS, SCENES, secondsToFrames} from './scenes';
+import {SFX, sfxFrame} from './sfx';
 import {COLORS} from './theme';
-import {DURATION_FRAMES, FPS, SCENES, secondsToFrames} from './timing';
 
 const SCENE_COMPONENTS: Record<string, React.ComponentType> = {
   S0,
@@ -30,14 +32,23 @@ const SCENE_COMPONENTS: Record<string, React.ComponentType> = {
 
 const Main: React.FC = () => {
   const frame = useCurrentFrame();
+  const rootRef = useRef<HTMLDivElement>(null);
 
   return (
     <GlobalFrameContext.Provider value={frame}>
-      <AbsoluteFill style={{backgroundColor: COLORS.night}}>
+      <div
+        ref={rootRef}
+        style={{position: 'absolute', inset: 0, backgroundColor: COLORS.night, overflow: 'hidden'}}
+      >
         <Audio src={staticFile('voice-clean.m4a')} />
         {HAS_MUSIC ? (
-          <Audio src={staticFile('music.mp3')} volume={(f) => getMusicVolume(f)} />
+          <Audio src={staticFile('audio/bg-music.mp3')} volume={(f) => getMusicVolume(f)} />
         ) : null}
+        {SFX.map((cue) => (
+          <Sequence key={cue.file} from={sfxFrame(cue.atSeconds)}>
+            <Audio src={staticFile(cue.file)} volume={cue.volume} />
+          </Sequence>
+        ))}
         {SCENES.map((scene) => {
           const Component = SCENE_COMPONENTS[scene.id];
           const from = secondsToFrames(scene.from);
@@ -49,12 +60,13 @@ const Main: React.FC = () => {
           );
         })}
         <Captions />
-      </AbsoluteFill>
+        {process.env.NODE_ENV === 'production' ? null : <LayoutAudit rootRef={rootRef} />}
+      </div>
     </GlobalFrameContext.Provider>
   );
 };
 
-export const RemotionRoot: React.FC = () => (
+const compositions: React.FC = () => (
   <>
     <Composition
       id="BanglaTauLinkedIn"
@@ -74,3 +86,5 @@ export const RemotionRoot: React.FC = () => (
     />
   </>
 );
+
+export const RemotionRoot = compositions;

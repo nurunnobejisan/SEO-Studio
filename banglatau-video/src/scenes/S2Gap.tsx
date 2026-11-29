@@ -4,7 +4,8 @@ import {GlassCard, SceneShell} from '../components/SceneShell';
 import {Reveal} from '../components/Reveal';
 import {Body, Eyebrow, Headline} from '../components/Typography';
 import {useContentBox} from '../layout';
-import {COLORS, FONTS, GRADIENT} from '../theme';
+import {getSceneDuration} from '../sceneTiming';
+import {COLORS, FONTS, GRADIENT, SAFE} from '../theme';
 
 const Icon: React.FC<{kind: 'wallet' | 'shop' | 'bank' | 'telecom'}> = ({kind}) => {
   const base: React.CSSProperties = {position: 'relative', width: 62, height: 62};
@@ -40,6 +41,8 @@ const Icon: React.FC<{kind: 'wallet' | 'shop' | 'bank' | 'telecom'}> = ({kind}) 
   );
 };
 
+const cardHeight = (portrait: boolean) => (portrait ? 152 : 120);
+
 const DomainCard: React.FC<{
   title: string;
   subtitle: string;
@@ -56,21 +59,19 @@ const DomainCard: React.FC<{
     durationInFrames: 28,
   });
   return (
-    <div style={{perspective: 1000, opacity: progress}}>
+    <div style={{perspective: 1000, opacity: progress, minWidth: 0}}>
       <div style={{transform: `rotateY(${(1 - progress) * 68}deg)`}}>
-        <GlassCard style={{height: boxHeight(portrait), display: 'flex', gap: 20, alignItems: 'center'}}>
+        <GlassCard style={{height: cardHeight(portrait), display: 'flex', gap: 18, alignItems: 'center', minWidth: 0}}>
           <Icon kind={kind} />
-          <div>
-            <div style={{fontFamily: FONTS.inter, fontSize: 42, fontWeight: 700, color: COLORS.white}}>{title}</div>
-            <div style={{fontFamily: FONTS.inter, fontSize: 34, color: COLORS.muted, marginTop: 6}}>{subtitle}</div>
+          <div style={{minWidth: 0}}>
+            <div style={{fontFamily: FONTS.inter, fontSize: 40, fontWeight: 700, color: COLORS.white}}>{title}</div>
+            <div style={{fontFamily: FONTS.inter, fontSize: 32, color: COLORS.muted, marginTop: 6}}>{subtitle}</div>
           </div>
         </GlassCard>
       </div>
     </div>
   );
 };
-
-const boxHeight = (portrait: boolean) => (portrait ? 156 : 120);
 
 const FailureChip: React.FC<{text: string; delay: number}> = ({text, delay}) => {
   const frame = useCurrentFrame();
@@ -83,12 +84,12 @@ const FailureChip: React.FC<{text: string; delay: number}> = ({text, delay}) => 
     <div
       style={{
         opacity,
-        padding: portrait ? '12px 20px' : '8px 12px',
+        padding: portrait ? '12px 18px' : '8px 12px',
         borderRadius: 999,
         border: `1px solid rgba(244,42,65,0.5)`,
         background: 'rgba(244,42,65,0.09)',
         color: '#FFD6DC',
-        fontSize: portrait ? 36 : 34,
+        fontSize: portrait ? 34 : 32,
         fontFamily: FONTS.inter,
         whiteSpace: 'nowrap',
       }}
@@ -101,25 +102,26 @@ const FailureChip: React.FC<{text: string; delay: number}> = ({text, delay}) => 
 export const S2: React.FC = () => {
   const frame = useCurrentFrame();
   const box = useContentBox();
-  const failuresOpacity = interpolate(frame, [190, 214], [0, 1], {
+  const failuresOpacity = interpolate(frame, [390, 420], [0, 1], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   });
 
   return (
-    <SceneShell durationInFrames={360} glow="green" sunOpacity={0.18}>
+    <SceneShell durationInFrames={getSceneDuration('S2')} glow="green" sunOpacity={0.18}>
       <AbsoluteFill
         style={{
           paddingLeft: box.left,
-          paddingRight: 80,
+          paddingRight: SAFE,
           paddingTop: box.top,
+          paddingBottom: 0,
         }}
       >
-        <Reveal delay={2} y={24}>
+        <Reveal delay={2} y={24} audit="S2 eyebrow">
           <Eyebrow>Four worlds</Eyebrow>
         </Reveal>
-        <Reveal delay={12} y={28}>
-          <Headline size={68} style={{marginTop: 20}}>
+        <Reveal delay={10} y={28} audit="S2 headline">
+          <Headline size={68} style={{marginTop: 16}}>
             Four domains. Real-world pain.
           </Headline>
         </Reveal>
@@ -127,26 +129,31 @@ export const S2: React.FC = () => {
           style={{
             display: 'grid',
             gridTemplateColumns: '1fr 1fr',
-            gap: 22,
-            marginTop: box.portrait ? 52 : 34,
+            gap: 20,
+            marginTop: box.portrait ? 36 : 24,
+            minWidth: 0,
           }}
         >
-          <DomainCard title="Shapla Pay" subtitle="mobile wallet" kind="wallet" delay={40} />
-          <DomainCard title="KenaBazaar" subtitle="F-commerce" kind="shop" delay={54} />
-          <DomainCard title="Kodom Bank PLC" subtitle="banking" kind="bank" delay={68} />
-          <DomainCard title="Megh Telecom" subtitle="telecom" kind="telecom" delay={82} />
+          <DomainCard title="Shapla Pay" subtitle="mobile wallet" kind="wallet" delay={34} />
+          <DomainCard title="KenaBazaar" subtitle="F-commerce" kind="shop" delay={46} />
+          <DomainCard title="Kodom Bank PLC" subtitle="banking" kind="bank" delay={58} />
+          <DomainCard title="Megh Telecom" subtitle="telecom" kind="telecom" delay={70} />
         </div>
-        <Reveal delay={110} y={14} style={{marginTop: 20}}>
-          <Body size={34} color={COLORS.gold}>All brands are synthetic and fictional.</Body>
-        </Reveal>
-        <div style={{position: 'absolute', left: box.left, right: 80, top: box.portrait ? 790 : 610, opacity: failuresOpacity}}>
-          <Reveal delay={190} y={20}>
-            <Body size={box.portrait ? 40 : 34} style={{marginBottom: box.portrait ? 20 : 10}}>What has to work, every time:</Body>
+
+        {/* Stacked copy in normal flow: no absolute positioning, explicit gap. */}
+        <div style={{display: 'flex', flexDirection: 'column', gap: box.portrait ? 24 : 14, marginTop: 24}}>
+          <Reveal delay={205} y={14} audit="S2 fictional brands">
+            <Body size={32} color={COLORS.gold}>All brands are synthetic and fictional.</Body>
           </Reveal>
-          <div style={{display: 'flex', gap: box.portrait ? 16 : 10, flexWrap: 'wrap', maxWidth: box.width}}>
-            <FailureChip text="Get the cash out — fail" delay={206} />
-            <FailureChip text="Wrong number — fail" delay={222} />
-            <FailureChip text="Cancel after dispatch — fail" delay={238} />
+          <div style={{display: 'flex', flexDirection: 'column', gap: 14, opacity: failuresOpacity}}>
+            <Reveal delay={390} y={20} audit="S2 failure heading">
+              <Body size={box.portrait ? 38 : 34}>What has to work, every time:</Body>
+            </Reveal>
+            <div style={{display: 'flex', gap: 14, flexWrap: 'wrap', maxWidth: box.width}}>
+              <FailureChip text="Get the cash out — fail" delay={402} />
+              <FailureChip text="Wrong number — fail" delay={440} />
+              <FailureChip text="Cancel after dispatch — fail" delay={478} />
+            </div>
           </div>
         </div>
       </AbsoluteFill>

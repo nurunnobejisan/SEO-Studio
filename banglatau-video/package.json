@@ -5,7 +5,11 @@
   "scripts": {
     "studio": "remotion studio",
     "transcribe": "tsx scripts/transcribe.ts",
+    "detect:pauses": "node scripts/detect-pauses.mjs",
+    "build:data": "tsx scripts/align-vo.ts",
     "typecheck": "tsc --noEmit",
+    "verify": "tsx scripts/verify.ts",
+    "sfx": "python3 scripts/generate-sfx.py",
     "sync:music": "node scripts/check-music.mjs",
     "srt": "tsx scripts/export-srt.ts",
     "render": "npm run sync:music && remotion render BanglaTauLinkedIn out/banglatau-linkedin.mp4 --codec h264 --crf 18",

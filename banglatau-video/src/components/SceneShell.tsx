@@ -2,7 +2,7 @@ import React from 'react';
 import {AbsoluteFill, interpolate, useCurrentFrame, useVideoConfig} from 'remotion';
 import {useGlobalFrame} from '../GlobalFrame';
 import {COLORS, GRADIENT} from '../theme';
-import {DURATION_FRAMES} from '../timing';
+import {DURATION_FRAMES} from '../scenes';
 
 const GRAIN_SVG = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E")`;
 
@@ -27,7 +27,8 @@ export const Sun: React.FC<{
   style?: React.CSSProperties;
 }> = ({progress, size = 560, opacity = 0.85, style}) => {
   const {height} = useVideoConfig();
-  const top = interpolate(progress, [0, 1], [height * 0.98, height * 0.2]);
+  // Off-centre, well away from the left-aligned text columns.
+  const top = interpolate(progress, [0, 1], [height * 0.92, height * 0.16]);
   return (
     <div
       style={{
@@ -35,7 +36,7 @@ export const Sun: React.FC<{
         width: size,
         height: size,
         top,
-        left: '50%',
+        left: '78%',
         marginLeft: -size / 2,
         borderRadius: '50%',
         background: `radial-gradient(circle at 50% 50%, rgba(244,42,65,0.96) 0%, rgba(244,42,65,0.72) 48%, rgba(244,42,65,0.12) 76%, rgba(244,42,65,0) 100%)`,
@@ -50,7 +51,7 @@ export const Sun: React.FC<{
 type Props = {
   children: React.ReactNode;
   durationInFrames: number;
-  glow?: 'green' | 'sun' | 'none';
+  glow?: 'green' | 'sun' | 'brand' | 'none';
   sunOpacity?: number;
   sunSize?: number;
 };
@@ -70,11 +71,13 @@ export const SceneShell: React.FC<Props> = ({
   const grainOffset = (globalFrame * 0.35) % 180;
 
   const glowColor =
-    glow === 'green'
-      ? 'rgba(16,185,129,0.16)'
-      : glow === 'sun'
-        ? 'rgba(244,42,65,0.12)'
-        : 'rgba(16,185,129,0.06)';
+    glow === 'sun'
+      ? 'rgba(244,42,65,0.06)'
+      : glow === 'none'
+        ? 'rgba(16,185,129,0.06)'
+        : glow === 'brand'
+          ? 'rgba(16,185,129,0.12)'
+          : 'rgba(16,185,129,0.16)';
 
   return (
     <AbsoluteFill style={{opacity: fade, backgroundColor: COLORS.night}}>
@@ -91,11 +94,14 @@ export const SceneShell: React.FC<Props> = ({
           transform: `translate(${grainOffset}px, ${-grainOffset}px)`,
         }}
       />
-      <Sun
-        progress={globalFrame / DURATION_FRAMES}
-        size={sunSize ?? Math.min(width, height) * 0.52}
-        opacity={sunOpacity}
-      />
+      {glow === 'sun' ? (
+        <Sun
+          progress={globalFrame / DURATION_FRAMES}
+          size={sunSize ?? Math.min(width, height) * 0.52}
+          // Keep the red glow at ~25% opacity maximum.
+          opacity={Math.min(0.25, sunOpacity * 0.4)}
+        />
+      ) : null}
       <AbsoluteFill style={{transform: `scale(${drift})`}}>{children}</AbsoluteFill>
     </AbsoluteFill>
   );

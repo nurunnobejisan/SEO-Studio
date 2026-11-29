@@ -36,7 +36,8 @@ export const FONTS = {
   mono: mono.fontFamily,
 } as const;
 
-export const SAFE = 80;
+/** Minimum side margin and dev-audit safe area (CSS pixels). */
+export const SAFE = 64;
 export const GRADIENT = `linear-gradient(135deg, ${COLORS.green} 0%, ${COLORS.emerald} 100%)`;
 
 export const hasBengali = (text: string) => /[\u0980-\u09FF]/.test(text);

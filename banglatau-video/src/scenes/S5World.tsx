@@ -4,7 +4,8 @@ import {GlassCard, SceneShell} from '../components/SceneShell';
 import {Reveal} from '../components/Reveal';
 import {Body, Eyebrow, Headline} from '../components/Typography';
 import {useContentBox} from '../layout';
-import {COLORS, FONTS} from '../theme';
+import {getSceneDuration} from '../sceneTiming';
+import {COLORS, FONTS, SAFE} from '../theme';
 
 const CONDITIONS = [
   {code: 'C0', label: 'English', note: 'baseline'},
@@ -22,12 +23,12 @@ export const S5: React.FC = () => {
   });
 
   return (
-    <SceneShell durationInFrames={312} glow="green" sunOpacity={0.2}>
-      <AbsoluteFill style={{paddingLeft: box.left, paddingRight: 80, paddingTop: box.top}}>
+    <SceneShell durationInFrames={getSceneDuration('S5')} glow="green" sunOpacity={0.2}>
+      <AbsoluteFill style={{paddingLeft: box.left, paddingRight: SAFE, paddingTop: box.top}}>
         <Reveal delay={2} y={24}>
           <Eyebrow>Four conditions</Eyebrow>
         </Reveal>
-        <Reveal delay={12} y={28}>
+        <Reveal delay={12} y={28} audit="S5 headline">
           <Headline size={68} style={{marginTop: 20, maxWidth: box.width - 40}}>
             Where does language break your agent?
           </Headline>
