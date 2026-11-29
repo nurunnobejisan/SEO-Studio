@@ -50,6 +50,17 @@ re-scores a rules finding. Model exports are git-ignored. There are still **0**
 measured `OutcomeRecord`s, so no model was trained, promoted or deployed; the
 CLI refuses the tiny fixture sets. Decisions D-046–D-048 recorded.
 
+### WP3 — GEO citability delta (`ml/v3-wp3-geo-citability-delta`)
+
+Built a pure `computeGeoCitabilityDelta()` in `src/core/outcomes/geo-citability.ts`:
+an arithmetic before→after difference of the existing documented on-page
+citability heuristic, with component deltas, the same magnitude bands as the WP2
+ranker, and hard refusal when an audit is missing, reversed, version-changed or
+component-changed. The delta is attached to `OutcomeRecord` as `estimated`
+evidence, shown in the operator Fix outcomes table only after the 20-change
+sample gate, and explicitly labelled **not** an AI-citation measurement.
+Decisions D-049–D-051 recorded. No new score was invented.
+
 ---
 
 # SEO-Studio AI SEO Model (v1) — Agent Log

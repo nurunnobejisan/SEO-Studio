@@ -821,3 +821,46 @@ safe seam to exercise the ranker without letting it become a gatekeeper.
 
 **Reverse.** Any use that suppresses a rules finding, changes a score, or is
 enabled by default needs a new D-number and a human promotion decision.
+
+---
+
+## 2026-11-29 — v3 WP3
+
+### D-049 — GEO citability delta is arithmetic evidence, not a new score
+
+**Decision.** `computeGeoCitabilityDelta()` subtracts the before score from the
+after score of the existing `citability` heuristic. It adds no weights, no LLM
+call and no AI-citation observation. The result is `estimated`, carries the
+original formula/version, and says plainly that it is not a measurement of
+citations in ChatGPT, Perplexity, Claude or Google AI Overviews.
+
+**Reason.** The GEO score is already a documented on-page heuristic. Turning a
+difference of two heuristic scores into a "measured GEO lift" would invent an
+impact the system cannot observe.
+
+**Reverse.** A real citation-measurement product needs a new D-number, a
+licensed data source and its own provenance label; do not relabel this delta.
+
+### D-050 — A delta is refused unless the audits are comparable
+
+**Decision.** A delta is `unavailable` when either audit is missing, the after
+audit is not newer, the audit or citability heuristic version differs, or the
+component sets differ. Component deltas are computed only over matching ids.
+
+**Reason.** Comparing two different formulas would produce a number that looks
+precise but means nothing. Failing closed keeps the operator view honest.
+
+**Reverse.** Only add an explicit migration note with a new D-number if a
+version change must be bridged; never silently compare incompatible audits.
+
+### D-051 — The operator view waits for the outcome sample gate
+
+**Decision.** A GEO citability delta is shown in the Fix outcomes table only
+for groups that already have 20 complete measured changes and a reportable
+control-adjusted effect. It stays `estimated` and carries its own sample count.
+
+**Reason.** The audit delta is evidence, not impact. Showing it beside an
+`insufficient data` effect would invite the reader to treat it as the answer.
+
+**Reverse.** A separate "audit evidence" panel could show deltas earlier, but
+it must be named and labelled independently; do not remove the effect gate.

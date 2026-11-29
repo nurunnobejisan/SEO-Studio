@@ -11,6 +11,7 @@
  */
 
 import { perChangeEffect } from "../judgment/estimate.ts";
+import type { GeoCitabilityDelta } from "./geo-citability.ts";
 import type { ChangeEvent, FixChain, FixSource, OutcomeRecord } from "./types.ts";
 
 /** Per-decision 3: 20 measured changes per change kind before calling an effect. */
@@ -61,6 +62,12 @@ export interface FixOutcomeGroup {
     positiveClickShare: number;
     medianNetImpressions: number;
     medianPositionGain: number;
+  } | null;
+  /** Audit-heuristic evidence only; `estimated`, never an AI-citation measurement. */
+  geoCitabilityDelta: {
+    sampleSize: number;
+    medianScoreDelta: number;
+    magnitudeBands: Record<"small" | "medium" | "large", number>;
   } | null;
   provenance: "estimated" | "unavailable";
   note: string;
@@ -118,6 +125,7 @@ export function buildFixOutcomeView(
         sampleSize: 0,
         status: "not_deployed",
         effect: null,
+        geoCitabilityDelta: null,
         provenance: "unavailable",
         note: "",
       };
@@ -127,6 +135,7 @@ export function buildFixOutcomeView(
   }
 
   const effects = new Map<string, NonNullable<ReturnType<typeof perChangeEffect>>[]>();
+  const geoDeltas = new Map<string, GeoCitabilityDelta[]>();
 
   for (const change of changes) {
     const group = groupFor(change);
@@ -153,6 +162,13 @@ export function buildFixOutcomeView(
     const list = effects.get(group.key) ?? [];
     list.push(effect);
     effects.set(group.key, list);
+    // Only count an audit delta on a complete measured outcome that already
+    // passed the effect gate. An `unavailable` delta never becomes a number.
+    if (outcome.geoCitabilityDelta?.provenance === "estimated" && outcome.geoCitabilityDelta.scoreDelta !== null) {
+      const deltas = geoDeltas.get(group.key) ?? [];
+      deltas.push(outcome.geoCitabilityDelta);
+      geoDeltas.set(group.key, deltas);
+    }
   }
 
   const rows = [...groups.values()].sort((a, b) => a.key.localeCompare(b.key)).map((group) => {
@@ -180,6 +196,18 @@ export function buildFixOutcomeView(
         medianNetImpressions: median(list.map((effect) => effect.netImpressions)) ?? 0,
         medianPositionGain: median(list.map((effect) => effect.positionGain)) ?? 0,
       };
+      const deltas = geoDeltas.get(group.key) ?? [];
+      if (deltas.length > 0) {
+        const values = deltas.map((delta) => delta.scoreDelta!).sort((a, b) => a - b);
+        const mid = Math.floor(values.length / 2);
+        const bands = { small: 0, medium: 0, large: 0 };
+        for (const delta of deltas) bands[delta.magnitudeBand!] += 1;
+        group.geoCitabilityDelta = {
+          sampleSize: deltas.length,
+          medianScoreDelta: values.length % 2 === 0 ? (values[mid - 1]! + values[mid]!) / 2 : values[mid]!,
+          magnitudeBands: bands,
+        };
+      }
     }
     return group;
   });
@@ -192,6 +220,7 @@ export function buildFixOutcomeView(
       "Effects are control-adjusted estimates, never traffic-measured impact.",
       "A fix without a deploy id cannot produce an OutcomeRecord.",
       "Adapter and free-chain fixes are separate rows; samples below 20 are never called effects.",
+      "GEO citability delta is an audit-heuristic estimate, not a measurement of AI citations.",
     ],
   };
 }

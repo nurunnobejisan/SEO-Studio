@@ -43,7 +43,7 @@ export function FixOutcomesClient() {
                 <th className="p-3">Adapter</th>
                 <th className="p-3">Sample</th>
                 <th className="p-3">Estimated effect</th>
-                <th className="p-3">GEO lift (audit)</th>
+                <th className="p-3">GEO citability Δ (est.)</th>
                 <th className="p-3">Status</th>
               </tr>
             </thead>
@@ -64,7 +64,11 @@ export function FixOutcomesClient() {
                       ? `median ${row.effect.medianNetClicks >= 0 ? "+" : ""}${row.effect.medianNetClicks} clicks (est.)`
                       : "—"}
                   </td>
-                  <td className="p-3 text-text-muted">—</td>
+                  <td className="p-3 text-text-muted">
+                    {row.geoCitabilityDelta
+                      ? `${row.geoCitabilityDelta.medianScoreDelta >= 0 ? "+" : ""}${row.geoCitabilityDelta.medianScoreDelta} pts (n=${row.geoCitabilityDelta.sampleSize})`
+                      : "—"}
+                  </td>
                   <td className="p-3">{row.status.replaceAll("_", " ")}</td>
                 </tr>
               ))}

@@ -26,6 +26,13 @@ export {
 } from "./windows.ts";
 export { measureChange, outcomeId, type MeasureDeps } from "./measure.ts";
 export {
+  computeGeoCitabilityDelta,
+  geoDeltaBand,
+  type GeoCitabilityComponentDelta,
+  type GeoCitabilityDelta,
+  type GeoDeltaBand,
+} from "./geo-citability.ts";
+export {
   assertDeployedFix,
   buildFixOutcomeView,
   FixChainError,
