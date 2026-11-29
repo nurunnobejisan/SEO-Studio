@@ -148,6 +148,8 @@ Python consent parsing plus SFT/DPO/classifier/Tier 2 refusal paths.
 - `python3 -m pytest tests/python -q` — **535 passed, 1 skipped**
 - `ruff check` on touched Python — clean
 
+PR: #135.
+
 ---
 
 # SEO-Studio AI SEO Model (v1) — Agent Log
