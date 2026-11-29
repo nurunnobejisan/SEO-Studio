@@ -6,6 +6,7 @@
  *   - Every row matches MlGoldenCaseSchema and declares humanReviewed === true
  *   - Source is present in ml/sources.yaml with matching licence (eval-eligible)
  *   - Zero host / domainHash overlap with training hosts (--train-file)
+ *   - Zero host / domainHash overlap with the frozen golden v1 evaluation set
  *   - Coverage targets: >= 75 schema_generation and >= 75 metadata_generation
  *     (enforced strictly by default / `--strict`; use `--allow-partial` during collection)
  */
@@ -22,11 +23,13 @@ export const GOLDEN_V2_TASKS = ["schema_generation", "metadata_generation"] as c
 const ROOT = process.cwd();
 const DEFAULT_V2_PATH = path.join(ROOT, "ml/eval/golden_v2/cases.jsonl");
 const DEFAULT_TRAIN_PATH = path.join(ROOT, "data/build/sft-v2.jsonl");
+const DEFAULT_GOLDEN_V1_PATH = path.join(ROOT, "ml/eval/golden/cases.jsonl");
 const SOURCES_YAML = fileURLToPath(new URL("../ml/sources.yaml", import.meta.url));
 
 export interface GoldenV2CheckOptions {
   casesPath?: string;
   trainFilePath?: string;
+  goldenV1Path?: string;
   allowPartial?: boolean;
   targetPerTask?: number;
 }
@@ -92,6 +95,39 @@ async function loadTrainExclusionKeys(trainFilePath?: string): Promise<{
   return { hosts, domainHashes };
 }
 
+/** Every row in the frozen v1 eval set is an exclusion, regardless of `split`. */
+async function loadGoldenV1ExclusionKeys(goldenV1Path?: string): Promise<{
+  hosts: Set<string>;
+  domainHashes: Set<string>;
+}> {
+  const hosts = new Set<string>();
+  const domainHashes = new Set<string>();
+  const filePath = goldenV1Path ?? DEFAULT_GOLDEN_V1_PATH;
+
+  let raw = "";
+  try {
+    raw = await fs.readFile(filePath, "utf8");
+  } catch {
+    return { hosts, domainHashes };
+  }
+
+  for (const line of raw.split("\n")) {
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+    try {
+      const obj = JSON.parse(trimmed) as {
+        input?: { url?: string; domainHash?: string };
+      };
+      const host = extractHostKey(obj.input?.url);
+      if (host) hosts.add(host);
+      if (obj.input?.domainHash) domainHashes.add(obj.input.domainHash.toLowerCase());
+    } catch {
+      // Malformed v1 rows are handled by scripts/check-golden-set.ts.
+    }
+  }
+  return { hosts, domainHashes };
+}
+
 export async function evaluateGoldenV2(
   opts: GoldenV2CheckOptions = {},
 ): Promise<GoldenV2CheckResult> {
@@ -124,6 +160,9 @@ export async function evaluateGoldenV2(
   const registry = new Map((registryDoc.sources ?? []).map((s) => [s.id, s] as const));
   const { hosts: trainHosts, domainHashes: trainHashes } = await loadTrainExclusionKeys(
     opts.trainFilePath ?? DEFAULT_TRAIN_PATH,
+  );
+  const { hosts: v1Hosts, domainHashes: v1Hashes } = await loadGoldenV1ExclusionKeys(
+    opts.goldenV1Path,
   );
 
   const lines = raw.split("\n").filter((l) => l.trim().length > 0);
@@ -177,6 +216,12 @@ export async function evaluateGoldenV2(
     if (trainHashes.has(dHash)) {
       errors.push(`${where}: domainHash ${dHash} overlaps with training split`);
     }
+    if (host && v1Hosts.has(host)) {
+      errors.push(`${where}: host ${host} overlaps with golden v1 evaluation set`);
+    }
+    if (v1Hashes.has(dHash)) {
+      errors.push(`${where}: domainHash ${dHash} overlaps with golden v1 evaluation set`);
+    }
 
     if (c.task === "schema_generation" || c.task === "metadata_generation") {
       counts[c.task] = (counts[c.task] ?? 0) + 1;
@@ -206,13 +251,15 @@ async function runCli(): Promise<void> {
   const allowPartial = argv.includes("--allow-partial") && !argv.includes("--strict");
   let casesPath = DEFAULT_V2_PATH;
   let trainFilePath = DEFAULT_TRAIN_PATH;
+  let goldenV1Path = DEFAULT_GOLDEN_V1_PATH;
 
   for (let i = 0; i < argv.length; i += 1) {
     if (argv[i] === "--cases" && argv[i + 1]) casesPath = path.resolve(argv[++i]!);
     if (argv[i] === "--train-file" && argv[i + 1]) trainFilePath = path.resolve(argv[++i]!);
+    if (argv[i] === "--golden-v1" && argv[i + 1]) goldenV1Path = path.resolve(argv[++i]!);
   }
 
-  const res = await evaluateGoldenV2({ casesPath, trainFilePath, allowPartial });
+  const res = await evaluateGoldenV2({ casesPath, trainFilePath, goldenV1Path, allowPartial });
   console.log(`golden v2 (${path.relative(ROOT, casesPath)}): ${res.totalRows} row(s)`);
   for (const task of GOLDEN_V2_TASKS) {
     console.log(`  ${task.padEnd(22)} ${res.counts[task] ?? 0}/${GOLDEN_V2_TARGET_PER_TASK}`);

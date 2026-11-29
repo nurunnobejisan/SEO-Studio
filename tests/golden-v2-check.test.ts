@@ -96,6 +96,36 @@ describe("WP9 — golden v2 validator and leakage checks", () => {
     expect(res.errors.some((e) => e.includes("humanReviewed: true"))).toBe(true);
   });
 
+  it("rejects host and domainHash overlap with the frozen golden v1 eval set", async () => {
+    const dir = mkdtempSync(path.join(os.tmpdir(), "golden-v2-v1-overlap-"));
+    tempDirs.push(dir);
+
+    const host = "v1-golden-hotel.example";
+    const domainHash = sha256(host).slice(0, 16);
+    const v1Path = path.join(dir, "golden-v1.jsonl");
+    writeFileSync(
+      v1Path,
+      JSON.stringify({ input: { url: `https://${host}/`, domainHash } }) + "\n",
+      "utf8",
+    );
+
+    const casesPath = path.join(dir, "cases.jsonl");
+    writeFileSync(
+      casesPath,
+      JSON.stringify(
+        makeCase(3, "schema_generation", {
+          input: { url: `https://${host}/rooms`, domainHash, measured: {}, text: "Hotel 3" },
+        }),
+      ) + "\n",
+      "utf8",
+    );
+
+    const res = await evaluateGoldenV2({ casesPath, goldenV1Path: v1Path, allowPartial: true });
+    expect(res.ok).toBe(false);
+    expect(res.errors.some((e) => e.includes("host") && e.includes("golden v1"))).toBe(true);
+    expect(res.errors.some((e) => e.includes("domainHash") && e.includes("golden v1"))).toBe(true);
+  });
+
   it("passes strict gate when >= 75 schema and >= 75 metadata reviewed non-overlapping cases exist", async () => {
     const dir = mkdtempSync(path.join(os.tmpdir(), "golden-v2-full-"));
     tempDirs.push(dir);

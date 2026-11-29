@@ -445,7 +445,7 @@ function fakeConnector(overrides: Partial<CmsConnector> = {}): CmsConnector & {
 
 const AUTOPILOT_PATCH = makePatch([
   { field: "meta_description", action: "replace", before: "", after: "New description", risk: "low", autoApply: true },
-  { field: "canonical_url", action: "replace", before: "", after: "https://example.com/products/widgets", risk: "medium", autoApply: false },
+  { field: "canonical_url", action: "replace", before: "", after: "https://example.com/products/widgets", risk: "high", autoApply: false },
   { field: "meta_robots", action: "manual_review", before: null, after: null, risk: "high", autoApply: false },
 ]);
 

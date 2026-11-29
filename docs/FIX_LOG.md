@@ -333,3 +333,19 @@ pages) through the normal UI; no further live hotel crawls were performed.
   sweep, so it used an unguarded `navigator.clipboard.writeText`. It now uses
   `copyToClipboard()` and the source-scan regression test passes again.
 
+## Second merge with `origin/main` (PR #92)
+
+- Main added `src/data/property-hygiene.ts`, `scripts/check-trained-properties.ts`
+  and same-name property variants back into the roster. This branch keeps the
+  cleaned 277-row roster and the full #16 merge log; the new hygiene checks now
+  expect zero placeholders, stubs and review groups, and still pass.
+- `/api/properties/search` now validates with `rosterSchema`, applies main's
+  defensive `cleanTrainedProperties()` filter, keeps bearer/session auth, the
+  2-character minimum and the 20-result cap, and returns a server-generated
+  `id` so same-name rows can be selected without shipping the roster to clients.
+  `SetupStep` selects by that id; `PropertySwitcher` keeps its cmdk values
+  distinct by including the URL.
+- Regression: `tests/property-roster-security.test.ts` now asserts every match
+  has an id; the main-side hygiene tests were updated to expect the cleaned
+  roster.
+

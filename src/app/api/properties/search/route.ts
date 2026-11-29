@@ -1,9 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
 import trainedPropertiesData from "@/data/trained-properties.json";
+import { cleanTrainedProperties } from "@/data/property-hygiene";
 import { rosterSchema } from "@/lib/roster-schema";
 import { requireOperator } from "@/lib/security/operator";
 
 export interface PropertySummary {
+  id: string;
   name: string;
   brand: string;
   city: string;
@@ -16,9 +18,13 @@ export interface PropertySummary {
 }
 
 // Validate the roster where it is served, so a malformed row fails loudly
-// instead of being silently searched with missing fields. This also keeps the
-// shared schema reachable from product code, not only from the dedupe script.
-const PROPERTIES = rosterSchema.parse(trainedPropertiesData);
+// instead of being silently searched with missing fields. The defensive
+// hygiene filter protects the picker if a template row ever slips back in,
+// and the server-generated id keeps same-name properties distinguishable
+// without shipping the roster to the client.
+const PROPERTIES: PropertySummary[] = cleanTrainedProperties(
+  rosterSchema.parse(trainedPropertiesData),
+).map((property, index) => ({ ...property, id: String(index) }));
 
 /**
  * Searches trained client properties server-side so client bundles never
@@ -52,6 +58,7 @@ export async function GET(req: NextRequest) {
   return NextResponse.json({
     total: PROPERTIES.length,
     matches: matches.slice(0, limit).map((p) => ({
+      id: p.id,
       name: p.name,
       brand: p.brand,
       city: p.city,

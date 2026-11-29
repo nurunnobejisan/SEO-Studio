@@ -13,6 +13,7 @@ import { PanelCard as Card } from "@/components/data/index";
 const splitList = (s: string) => s.split(/[,\n]/).map((x) => x.trim()).filter(Boolean);
 
 interface PortfolioEntry {
+  id: string;
   name: string;
   url: string;
   propertyType?: string;
@@ -75,8 +76,9 @@ export function PropertySetup({
 
   const set = <K extends keyof Property>(k: K, v: Property[K]) => onChange({ ...property, [k]: v });
 
-  function selectPortfolioProperty(name: string) {
-    const picked = portfolioResults.find((p) => p.name === name);
+  function selectPortfolioProperty(id: string) {
+    // The server generates a stable id per roster row; names can repeat.
+    const picked = portfolioResults.find((p) => p.id === id);
     if (!picked) return;
     const metaNotes = [
       picked.propertyType || picked.category ? `Type: ${picked.propertyType || picked.category}` : "",
@@ -125,12 +127,16 @@ export function PropertySetup({
             </div>
             <select
               className="input bg-white"
-              value={portfolioResults.some((p) => p.name === property.name) ? property.name : ""}
+              value={
+                portfolioResults.find(
+                  (p) => p.name === property.name && p.url === (property.url ?? ""),
+                )?.id ?? ""
+              }
               onChange={(e) => selectPortfolioProperty(e.target.value)}
             >
               <option value="">Select a trained property…</option>
               {portfolioResults.map((p) => (
-                <option key={`${p.name}-${p.url}`} value={p.name}>
+                <option key={p.id} value={p.id}>
                   {p.name}
                   {p.category || p.propertyType ? ` [${p.category || p.propertyType}]` : ""}
                   {p.city && p.state ? ` — ${p.city}, ${p.state}` : ""}
@@ -138,7 +144,9 @@ export function PropertySetup({
               ))}
             </select>
             {(() => {
-              const activeEntry = portfolioResults.find((p) => p.name === property.name);
+              const activeEntry = portfolioResults.find(
+                (p) => p.name === property.name && p.url === (property.url ?? ""),
+              );
               if (!activeEntry?.slidesUrl && !activeEntry?.backlinkSlidesUrl) return null;
               return (
                 <div className="mt-2 flex flex-wrap gap-4 text-caption text-slate-600">

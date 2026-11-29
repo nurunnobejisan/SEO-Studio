@@ -42,10 +42,11 @@ describe("protected property search", () => {
   it("returns at most 20 matches to a bearer token holder", async () => {
     const res = await request("arrive", { authorization: `Bearer ${TOKEN}` });
     expect(res.status).toBe(200);
-    const body = (await res.json()) as { matches: Array<{ name: string }> };
+    const body = (await res.json()) as { matches: Array<{ id: string; name: string }> };
     expect(body.matches.length).toBeGreaterThan(0);
     expect(body.matches.length).toBeLessThanOrEqual(20);
     expect(body.matches.every((p) => p.name.toLowerCase().includes("arrive"))).toBe(true);
+    expect(body.matches.every((p) => typeof p.id === "string" && p.id.length > 0)).toBe(true);
   });
 
   it("accepts a signed operator session cookie", async () => {

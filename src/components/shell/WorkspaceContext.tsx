@@ -14,6 +14,8 @@ import {
 export type { AiEngineState, AiEngineStatus, AiTrainingStatusResponse };
 
 export interface ActiveProperty {
+  /** Server-generated roster id; absent for manually added properties. */
+  id?: string;
   name: string;
   brand: string;
   city: string;
