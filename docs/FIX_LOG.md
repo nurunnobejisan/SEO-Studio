@@ -63,6 +63,20 @@ this task):
 - Tests: `tests/platform-health.test.ts` (200 without a session, no secrets,
   ephemeral storage mapping, signed-out message, warning badge).
 
+## #8 — Crawled Pages lists every crawled URL
+
+- `renderSiteCrawlOutput()` is now async and reads `getCrawlPages(run.id)` from the
+  durable crawl store, capping at `run.maxPages`. Each page carries url, status,
+  title/length, H1 count, word count and issues; statuses >= 400 get
+  `Blocked by site (HTTP N)`.
+- `AuditPagesClient` builds rows from `crawlJson.data.pages` (source of truth)
+  and merges heading-audit rows by normalized URL only to fill H1/words/issues
+  where available, via new `src/lib/crawl-page-rows.ts`. The 200 OK / With issues
+  counts come from these rows.
+- Tests: `tests/crawled-pages-table.test.ts` (403 + 200 → 2 rows, 403 counted as
+  an issue, maxPages cap, heading enrichment without extra rows). Existing
+  chunked-crawl test still passes.
+
 ## #7 — Heading audit shows its errors
 
 - `crawlWebsiteHeadings()` only emits "All audited pages exhibit clean…" when at

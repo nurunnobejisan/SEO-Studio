@@ -170,7 +170,7 @@ async function processCrawlBatch(
     const flags = isDone ? summaryToTaskFlags(finalRun.siteSummary) : [];
     await updateTaskRun(finalRun.taskRunId, {
       status: isDone ? (flags.some((f) => f.severity === "error") ? "Flagged" : "Done") : "Running",
-      outputs: renderSiteCrawlOutput(finalRun, flags) as unknown as Record<string, unknown>,
+      outputs: (await renderSiteCrawlOutput(finalRun, flags)) as unknown as Record<string, unknown>,
       flags,
       outputUrl: null,
     });
@@ -291,7 +291,7 @@ export async function runSiteCrawlTask(
     outputUrl: null,
     flags,
     retries: 0,
-    output: renderSiteCrawlOutput(run, flags),
+    output: await renderSiteCrawlOutput(run, flags),
   };
 }
 
