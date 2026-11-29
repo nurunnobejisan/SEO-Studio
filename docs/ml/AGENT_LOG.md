@@ -679,3 +679,10 @@ active adapter id / golden SHA / ready tasks in `/health` (D-046). Added a
 weights-free Dockerfile + `.dockerignore`, a local-only merge/quantize script,
 and tests for all new paths. No deployed env or registry entry was changed;
 no adapter was promoted. Merge after PR #124.
+
+## WP8 follow-up — extension source scan (`ml/v2-wp8-source-scan`)
+
+Added `tests/extension-source-scan.test.ts` to enforce the D-037 promise in CI:
+no direct model endpoint or credential literals in the extension engine, no
+direct fetch from the legacy custom-model client, and exactly one proxy fetch
+to `/api/extension/infer` with the operator token (D-047). Merge after PR #127.
