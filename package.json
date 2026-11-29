@@ -19,6 +19,7 @@
     "widths:check": "tsx scripts/generate-bengali-widths.ts --check",
     "build:extension": "node scripts/build-extension.js",
     "extension:build": "cd chrome-extension && npm run build",
+    "extension:smoke": "node scripts/smoke-extension.mjs",
     "extension:pack": "cd chrome-extension && npm run build && cd dist && rm -f ../../public/seo-studio.zip && zip -r ../../public/seo-studio.zip . -x '*.DS_Store'",
     "brain:eval": "tsx --conditions=react-server scripts/brain-eval.ts",
     "brain:export-lora": "tsx scripts/export-lora-dataset.ts",

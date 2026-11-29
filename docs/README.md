@@ -84,3 +84,43 @@ pass.
 When the file is missing (HTTP 404 or 410) the check reports status `absent` with a score of 0, and
 the GEO audit adds the issue `geo-llms-txt-missing` ("Publish /llms.txt"). For the wider workflow
 (robots checks, citability, drift and approval-gated gap plans) see the [GEO playbook](geo/PLAYBOOK.md).
+
+## Chrome extension MVP (unpacked)
+
+The first-release scope is deliberately unpacked-only: on-page SEO signals,
+the structured-data (JSON-LD) snapshot, and GEO / AI-visibility hints for the
+current page. No Chrome Web Store submission, listing assets or store assets
+are part of this scope.
+
+Build and verify from a clean checkout:
+
+```bash
+cd chrome-extension && npm ci && npx tsc --noEmit && npm run build && cd ..
+npm run extension:smoke -- --dist
+```
+
+`scripts/smoke-extension.mjs` checks the MV3 manifest, the popup/side-panel
+entry points, the `EXTRACT_PAGE_DATA` / `OPEN_SIDEPANEL` messaging path, JSON-LD
+extraction, all eight existing side-panel tabs and the provenance-labelled GEO
+card. Without `--dist` it runs a source-only check suitable for CI.
+
+Manual click-through (unpacked load only):
+
+1. Open `chrome://extensions`, enable **Developer mode**, choose **Load unpacked**
+   and select `chrome-extension/dist`. Confirm the MV3 card loads with no
+   errors on the extension card.
+2. Open any `https://` page, click the toolbar icon, and use the popup's
+   **Re-scan live DOM** control. The popup should show title/meta pixel
+   meters, headings and image-alt signals from the current page.
+3. Click **Open Full Side Panel Workspace**. Visit each tab — **Overview**,
+   **Live Audit**, **Compare**, **Studio**, **Dataset**, **Overlays**,
+   **Batch**, **Settings** — and confirm no panel is missing or renamed.
+4. On **Overview**, confirm the **GEO · AI Visibility** card labels each hint
+   `measured`, `estimated` or `unavailable`; on **Live Audit** / header,
+   confirm the schema count reflects the page's JSON-LD snapshot.
+5. Open **Console** for the popup, side panel, content script and service
+   worker from `chrome://extensions` → **Inspect views**. Confirm no console
+   errors; messaging is exercised by the popup re-scan and side-panel open.
+
+Coverage lives in `tests/extension-mvp-smoke.test.ts`; status is recorded in
+`docs/audit/FEATURE-STATUS.md`.

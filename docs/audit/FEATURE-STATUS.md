@@ -36,6 +36,15 @@ All 22 tasks across On-Page, Technical, Off-Page, Local, and Reporting are fully
 
 **Report provenance (issue #43):** the PPTX `AI visibility / GEO readiness` slide now has an explicit `Provenance` row — `estimated` when provider figures are present, otherwise `unavailable — no AI engine queried (on-page heuristic only)`. See `docs/REPORTING.md` and `tests/reporting.test.ts`.
 
+**Chrome extension MVP (issue #25):** the MV3 inspector is verified for
+unpacked loading from `chrome-extension/dist` only — popup on-page SEO signals,
+the JSON-LD structured-data snapshot, and the provenance-labelled GEO /
+AI-visibility card remain present, along with all eight side-panel tabs and the
+`EXTRACT_PAGE_DATA` / `OPEN_SIDEPANEL` message path. `scripts/smoke-extension.mjs`
+(source + `--dist` modes) and `tests/extension-mvp-smoke.test.ts` cover these
+contracts; the manual click-through is documented in `docs/README.md`. No
+Chrome Web Store submission or store assets.
+
 ---
 
 ## 2. 13-Agent AI Swarm Roster
