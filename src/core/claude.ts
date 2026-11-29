@@ -4,6 +4,7 @@ import { formatTrainingContext } from "@/core/training";
 import { modelFor } from "@/core/ai/models";
 import {
   callCustomModel,
+  getAdapterReadyTasks,
   getCustomModelSettings,
   isCustomModelConfigured,
 } from "@/core/ai/custom-model";
@@ -127,7 +128,9 @@ export function isFreeOnlineAiEnabled(): boolean {
 }
 
 export function getActiveAiProviderLabel(): string {
-  if (isCustomModelConfigured()) {
+  // Operator status must match routing: a configured endpoint with no measured
+  // `readyTasks` serves no task (D-036), so it must not be labelled as active.
+  if (isCustomModelConfigured() && getAdapterReadyTasks().length > 0) {
     const mode = getAdapterMode();
     const { model } = getCustomModelSettings();
     if (mode === "on") {
@@ -151,6 +154,7 @@ export function getActiveAiProviderLabel(): string {
 export function isClaudeConfigured(): boolean {
   const mode = getAdapterMode();
   const adapterServing =
+    getAdapterReadyTasks().length > 0 &&
     isCustomModelConfigured() &&
     (mode === "on" || (mode === "canary" && getAdapterCanaryPct() > 0));
   if (

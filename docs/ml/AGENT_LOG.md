@@ -718,3 +718,11 @@ Added `tests/python/test_ml_weekly_workflow.py` (D-050) to enforce the
 scheduled-job hard limits from the workflow itself: build datasets and open a
 reports-only PR, nothing else. No workflow behaviour, trigger, permission or
 secret changed. Merge after PR #137 (which carries the orphan-gate fix).
+
+## WP1 follow-up — truthful operator provider status (`ml/v2-wp1-provider-status-truth`)
+
+`getActiveAiProviderLabel()` and `isClaudeConfigured()` now require measured
+`readyTasks` as well as an endpoint and rollout mode, matching real routing
+(D-051). Updated the provider test to cover the no-scope case. No adapter was
+promoted and no live call was made; today's operator status is correctly
+"Not Configured" for the tuned adapter. Merge after PR #138.

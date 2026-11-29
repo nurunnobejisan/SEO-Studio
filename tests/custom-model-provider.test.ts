@@ -334,13 +334,19 @@ describe("Phase 4 / WP2 — generateClaudeText task routing", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("reports the tuned provider in the label and configured check only when rollout mode serves traffic", () => {
+  it("reports the tuned provider only when rollout mode and measured scope both allow serving", () => {
     snapshotEnv();
     setEnv({
       CUSTOM_MODEL_ENDPOINT: SAFE_ENDPOINT,
       CUSTOM_MODEL_ID: "seo-studio-tuned-v1",
       AI_ADAPTER_MODE: "on",
     });
+    // A configured endpoint without measured readyTasks routes to no task
+    // (D-036), so operator status must not claim the adapter is active.
+    expect(getActiveAiProviderLabel()).toBe("Not Configured");
+    expect(isClaudeConfigured()).toBe(false);
+
+    adapterScope.tasks = ["schema_generation"];
     expect(getActiveAiProviderLabel()).toBe("SEO Studio fine-tuned (seo-studio-tuned-v1)");
     expect(isClaudeConfigured()).toBe(true);
 
@@ -352,7 +358,10 @@ describe("Phase 4 / WP2 — generateClaudeText task routing", () => {
     expect(getActiveAiProviderLabel()).toBe("Not Configured");
     expect(isClaudeConfigured()).toBe(false);
 
-    setEnv({ CUSTOM_MODEL_ENDPOINT: PRIVATE_ENDPOINT, AI_ADAPTER_MODE: "on" });
+    setEnv({
+      CUSTOM_MODEL_ENDPOINT: PRIVATE_ENDPOINT,
+      AI_ADAPTER_MODE: "on",
+    });
     expect(getActiveAiProviderLabel()).not.toContain("fine-tuned");
     expect(isClaudeConfigured()).toBe(false);
   });
