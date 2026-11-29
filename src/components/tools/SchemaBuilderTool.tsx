@@ -111,6 +111,34 @@ export function SchemaBuilderTool() {
     }));
   };
 
+  type HotelVariant = HotelFormInput["languageVariants"][number];
+
+  const addHotelVariant = () => {
+    setHotelTouched(true);
+    setHotelForm((prev) => ({
+      ...prev,
+      languageVariants: [...prev.languageVariants, { lang: "bn", name: "", description: "" }],
+    }));
+  };
+
+  const updateHotelVariant = (index: number, patch: Partial<HotelVariant>) => {
+    setHotelTouched(true);
+    setHotelForm((prev) => ({
+      ...prev,
+      languageVariants: prev.languageVariants.map((variant, i) =>
+        i === index ? { ...variant, ...patch } : variant
+      ),
+    }));
+  };
+
+  const removeHotelVariant = (index: number) => {
+    setHotelTouched(true);
+    setHotelForm((prev) => ({
+      ...prev,
+      languageVariants: prev.languageVariants.filter((_, i) => i !== index),
+    }));
+  };
+
   const hasProperty = Boolean(activeProperty.name.trim() || activeProperty.url.trim());
 
   return (
@@ -356,6 +384,66 @@ export function SchemaBuilderTool() {
                           </Button>
                         </div>
                       ))}
+                    </div>
+                  ))}
+                </div>
+
+                <div className="space-y-2 border-t border-border pt-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-caption font-medium text-text-muted">
+                      Localized Hotel cluster (opt-in)
+                    </span>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={addHotelVariant}
+                      icon={<Plus className="h-3.5 w-3.5" aria-hidden="true" />}
+                    >
+                      Add language
+                    </Button>
+                  </div>
+                  <p className="text-caption text-text-muted">
+                    Operator-supplied names/descriptions become language-tagged JSON-LD values
+                    with matching `inLanguage`. Mixed-script names are rejected.
+                  </p>
+                  {hotelForm.languageVariants.map((variant, index) => (
+                    <div
+                      key={index}
+                      className="space-y-2 rounded-sm border border-border bg-surface-2/50 p-3"
+                    >
+                      <div className="grid grid-cols-[120px_1fr_auto] items-end gap-2">
+                        <Input
+                          aria-label={`Schema variant language ${index + 1}`}
+                          placeholder="bn"
+                          value={variant.lang}
+                          onChange={(e) => updateHotelVariant(index, { lang: e.target.value })}
+                          error={buildResult.errors[`languageVariants.${index}.lang`]}
+                        />
+                        <Input
+                          aria-label={`Schema variant name ${index + 1}`}
+                          placeholder="Localized hotel name"
+                          value={variant.name}
+                          onChange={(e) => updateHotelVariant(index, { name: e.target.value })}
+                          error={buildResult.errors[`languageVariants.${index}.name`]}
+                        />
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          aria-label={`Remove schema variant ${index + 1}`}
+                          onClick={() => removeHotelVariant(index)}
+                        >
+                          <Trash2 className="h-4 w-4 text-text-muted" aria-hidden="true" />
+                        </Button>
+                      </div>
+                      <Textarea
+                        aria-label={`Schema variant description ${index + 1}`}
+                        rows={2}
+                        placeholder="Operator-reviewed localized description"
+                        value={variant.description}
+                        onChange={(e) =>
+                          updateHotelVariant(index, { description: e.target.value })
+                        }
+                      />
                     </div>
                   ))}
                 </div>

@@ -15,6 +15,7 @@ import {
 import {
   analyzeMetaTags,
   type HreflangRow,
+  type MetaLanguageVariant,
   type MetaTagInput,
   type RobotsFollowDirective,
   type RobotsIndexDirective,
@@ -100,6 +101,7 @@ export function MetaTagGenerator() {
     hreflangRows: [],
   });
   const [touched, setTouched] = React.useState(false);
+  const [showVariants, setShowVariants] = React.useState(false);
 
   const [suggestLoading, setSuggestLoading] = React.useState(false);
   const [suggestError, setSuggestError] = React.useState<string | null>(null);
@@ -156,6 +158,37 @@ export function MetaTagGenerator() {
     setForm((prev) => ({
       ...prev,
       hreflangRows: prev.hreflangRows.filter((_, idx) => idx !== index),
+    }));
+  };
+
+  /** Opt-in locale rows: operator types copy; nothing is translated or published. */
+  const addVariant = () => {
+    setTouched(true);
+    setShowVariants(true);
+    setForm((prev) => ({
+      ...prev,
+      languageVariants: [
+        ...(prev.languageVariants ?? []),
+        { lang: "bn", title: "", description: "", url: "" },
+      ],
+    }));
+  };
+
+  const updateVariant = (index: number, patch: Partial<MetaLanguageVariant>) => {
+    setTouched(true);
+    setForm((prev) => ({
+      ...prev,
+      languageVariants: (prev.languageVariants ?? []).map((variant, idx) =>
+        idx === index ? { ...variant, ...patch } : variant
+      ),
+    }));
+  };
+
+  const removeVariant = (index: number) => {
+    setTouched(true);
+    setForm((prev) => ({
+      ...prev,
+      languageVariants: (prev.languageVariants ?? []).filter((_, idx) => idx !== index),
     }));
   };
 
@@ -454,6 +487,92 @@ export function MetaTagGenerator() {
                     </Button>
                   </div>
                 ))}
+              </div>
+
+              <div className="space-y-2 border-t border-border pt-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-caption font-medium text-text-muted">
+                    Language variants (opt-in, operator-authored)
+                  </span>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => setShowVariants((value) => !value)}
+                  >
+                    {showVariants ? "Hide language variants" : "Show language variants"}
+                  </Button>
+                </div>
+                {showVariants && (
+                  <div className="space-y-3">
+                    <p className="text-caption text-text-muted">
+                      Use BCP-47 (en, bn, bn-Latn). Copy is measured with the same fixed pixel
+                      budget; nothing is translated or published automatically.
+                    </p>
+                    {(form.languageVariants ?? []).map((variant, index) => {
+                      const check = analysis.variantChecks[index];
+                      return (
+                        <div
+                          key={index}
+                          className="space-y-2 rounded-sm border border-border bg-surface-2/50 p-3"
+                        >
+                          <div className="grid grid-cols-[120px_1fr_auto] items-end gap-2">
+                            <Input
+                              label={index === 0 ? "Locale" : undefined}
+                              aria-label={`Variant language ${index + 1}`}
+                              placeholder="bn"
+                              value={variant.lang}
+                              onChange={(e) => updateVariant(index, { lang: e.target.value })}
+                            />
+                            <Input
+                              label={index === 0 ? "Localized title" : undefined}
+                              aria-label={`Variant title ${index + 1}`}
+                              placeholder="Bengali title"
+                              value={variant.title ?? ""}
+                              onChange={(e) => updateVariant(index, { title: e.target.value })}
+                            />
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              aria-label={`Remove variant ${index + 1}`}
+                              onClick={() => removeVariant(index)}
+                            >
+                              <Trash2 className="h-4 w-4 text-text-muted" aria-hidden="true" />
+                            </Button>
+                          </div>
+                          <Textarea
+                            aria-label={`Variant description ${index + 1}`}
+                            rows={2}
+                            placeholder="Operator-reviewed localized description"
+                            value={variant.description ?? ""}
+                            onChange={(e) => updateVariant(index, { description: e.target.value })}
+                          />
+                          <Input
+                            aria-label={`Variant URL ${index + 1}`}
+                            type="url"
+                            placeholder="https://www.example.com/bn/"
+                            value={variant.url ?? ""}
+                            onChange={(e) => updateVariant(index, { url: e.target.value })}
+                          />
+                          {check && (
+                            <p className="nums text-caption text-text-muted">
+                              {check.titlePixel}px title · {check.descPixel}px description
+                              {check.mixedTitle ? " · mixed title" : ""}
+                              {!check.validTag ? " · invalid tag" : ""}
+                            </p>
+                          )}
+                        </div>
+                      );
+                    })}
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={addVariant}
+                      icon={<Plus className="h-3.5 w-3.5" aria-hidden="true" />}
+                    >
+                      Add language variant
+                    </Button>
+                  </div>
+                )}
               </div>
             </div>
           </PanelCard>

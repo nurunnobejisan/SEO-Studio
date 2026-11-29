@@ -11,6 +11,7 @@
 import knownSchemaTypesJson from "../../../schemas/known-schema-types.json";
 import { analyzeSerpSnippet } from "../../../validators/serpOptimizer";
 import type { TaskKind } from "../../../ai/types";
+import { validateBnMetadata } from "../i18n-seo/localized.ts";
 
 export const KNOWN_SCHEMA_TYPES: ReadonlySet<string> = new Set(knownSchemaTypesJson);
 
@@ -18,6 +19,8 @@ export interface GateInputContext {
   prompt: string;
   system?: string;
   brand?: string;
+  /** Expected locale for `metadata_generation_bn` (`bn` or `bn-Latn`). */
+  language?: string;
 }
 
 export interface GateResult {
@@ -374,6 +377,56 @@ function gateMetadataGeneration(text: string, ctx: GateInputContext): GateResult
 }
 
 /**
+ * Bengali/Banglish metadata gate (WS2). Deterministic: script consistency,
+ * measured SERP budgets and the shared no-invented-metrics patterns. This task
+ * is deliberately not added to `V1_ADAPTER_TASKS`; it falls back to the
+ * deterministic synthesizer unless an operator explicitly configures it.
+ */
+function gateBnMetadataGeneration(text: string, ctx: GateInputContext): GateResult {
+  const failures: string[] = [];
+  const trimmed = text.trim();
+  if (!trimmed) return { ok: false, failures: ["empty_output"] };
+
+  const { snippets, combinedText } = extractMetadataSnippets(trimmed);
+  if (snippets.length === 0) {
+    return { ok: false, failures: ["missing_metadata_fields"] };
+  }
+
+  const requested = (ctx.language ?? "").trim().toLowerCase();
+  const variant =
+    requested === "banglish" || requested === "bn-latn" || requested === "bn_latn"
+      ? "banglish"
+      : "bn";
+
+  for (const snippet of snippets) {
+    if (!snippet.title) failures.push("missing_title");
+    if (!snippet.description) failures.push("missing_meta_description");
+    if (!snippet.title || !snippet.description) continue;
+    for (const message of validateBnMetadata(
+      { title: snippet.title, description: snippet.description },
+      variant
+    )) {
+      failures.push(
+        message.startsWith("Title exceeds")
+          ? "bn_title_budget_exceeded"
+          : message.startsWith("Description exceeds")
+            ? "bn_description_budget_exceeded"
+            : message.includes("mixes languages")
+              ? "bn_mixed_script"
+              : "bn_script_mismatch"
+      );
+    }
+  }
+
+  for (const pat of METRIC_PATTERNS) {
+    if (pat.regex.test(combinedText)) failures.push(pat.code);
+  }
+
+  const unique = [...new Set(failures)];
+  return { ok: unique.length === 0, failures: unique };
+}
+
+/**
  * Validate a v1 model output deterministically against task-specific safety
  * and budget gates before serving it to users.
  */
@@ -390,6 +443,9 @@ export function gateOutput(
   }
   if (task === "metadata_generation") {
     return gateMetadataGeneration(text, ctx);
+  }
+  if (task === "metadata_generation_bn") {
+    return gateBnMetadataGeneration(text, ctx);
   }
   return { ok: true, failures: [] };
 }

@@ -51,6 +51,44 @@ is required before any localized copy is published.
    publishes automatically. AI BN generation stays opt-in per property and only
    after the reviewed BN eval split passes.
 
+## Generators and UI (PR 2c1)
+
+The Meta Tag Generator and Schema Builder now have an explicit opt-in
+**language variants** control. Nothing is pre-filled from a translation service:
+the operator types the localized title/description/name, or uses the
+deterministic `generateBnMetadata()` helper, which composes only the supplied
+property name and city.
+
+- `src/core/i18n-seo/localized.ts` builds BCP-47 hreflang rows (including
+  `x-default`), validates tags, detects mixed-script titles, and applies the
+  measured Bengali pixel budget from PR 2b. `bn-Latn` is the tag for Banglish.
+- Meta output emits the operator's `hreflang` alternates and a
+  `Content-Language` meta tag. Every variant is scored with the same SERP pixel
+  budget; a mixed-script title or invalid tag fails its check.
+- Hotel JSON-LD can emit a language-tagged cluster: `inLanguage` lists the
+  declared tags and `name` / `description` become `@value` + `@language` pairs.
+  No variants means the original output is unchanged. Mixed-script names fail
+  validation.
+- `metadata_generation_bn` is a Tier 1 router task, but it is **not** in the v1
+  adapter allow-list. `gateOutput()` checks Bengali script consistency, measured
+  budgets and the shared invented-metrics patterns. Without an explicitly
+  configured provider the deterministic fallback is used.
+- `tests/fixtures/hotel-i18n-cluster.ts` is a synthetic `en` + `bn` cluster
+  (`example.com`, generic copy). BN eval candidates remain
+  `humanReviewed: false` until an operator reviews them.
+
+### How to turn it on
+
+1. Open **Meta Tag Generator** → **Show language variants**, add a row with a
+   BCP-47 tag (`en`, `bn`, or `bn-Latn`), type the copy and localized URL, then
+   review the measured pixel checks. Copy/paste the generated `<head>` HTML; the
+   app never writes to a site.
+2. Open **Schema Builder** → **Hotel** → **Add language**, supply an operator
+   name/description per language, then export the generated JSON-LD.
+3. Optional AI path: configure a provider for `metadata_generation_bn` only
+   after the reviewed BN eval split passes. The v1 adapter is not eligible.
+   Otherwise `generateBnMetadata()` is deterministic and needs no AI.
+
 ## Pixel budget (PR 2b)
 
 No flag is needed: any title or description containing Bengali script is
