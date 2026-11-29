@@ -64,7 +64,7 @@ export const S6: React.FC = () => {
   const box = useContentBox();
   return (
     <SceneShell durationInFrames={315} glow="green" sunOpacity={0.16}>
-      <AbsoluteFill style={{paddingLeft: box.left, paddingRight: box.right, paddingTop: box.top}}>
+      <AbsoluteFill style={{paddingLeft: box.left, paddingRight: 80, paddingTop: box.top}}>
         <Reveal delay={2} y={22}>
           <Eyebrow>Proof of rigor</Eyebrow>
         </Reveal>

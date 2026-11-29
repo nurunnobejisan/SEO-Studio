@@ -20,7 +20,7 @@ export const S0: React.FC = () => {
       <AbsoluteFill
         style={{
           paddingLeft: box.left,
-          paddingRight: box.right,
+          paddingRight: 80,
           paddingTop: box.top,
           paddingBottom: 0,
           justifyContent: 'flex-start',

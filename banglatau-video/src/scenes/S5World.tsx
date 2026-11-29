@@ -23,7 +23,7 @@ export const S5: React.FC = () => {
 
   return (
     <SceneShell durationInFrames={312} glow="green" sunOpacity={0.2}>
-      <AbsoluteFill style={{paddingLeft: box.left, paddingRight: box.right, paddingTop: box.top}}>
+      <AbsoluteFill style={{paddingLeft: box.left, paddingRight: 80, paddingTop: box.top}}>
         <Reveal delay={2} y={24}>
           <Eyebrow>Four conditions</Eyebrow>
         </Reveal>

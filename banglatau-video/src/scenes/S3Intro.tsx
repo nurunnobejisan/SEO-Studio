@@ -41,7 +41,7 @@ export const S3: React.FC = () => {
 
   return (
     <SceneShell durationInFrames={276} glow="green" sunOpacity={0.2}>
-      <AbsoluteFill style={{paddingLeft: box.left, paddingRight: box.right, paddingTop: box.top}}>
+      <AbsoluteFill style={{paddingLeft: box.left, paddingRight: 80, paddingTop: box.top}}>
         <Reveal delay={2} y={24}>
           <Eyebrow>The scoring rule</Eyebrow>
         </Reveal>

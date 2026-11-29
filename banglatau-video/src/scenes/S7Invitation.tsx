@@ -41,7 +41,7 @@ export const S7: React.FC = () => {
 
   return (
     <SceneShell durationInFrames={198} glow="green" sunOpacity={0.22}>
-      <AbsoluteFill style={{paddingLeft: box.left, paddingRight: box.right, paddingTop: box.top}}>
+      <AbsoluteFill style={{paddingLeft: box.left, paddingRight: 80, paddingTop: box.top}}>
         <Reveal delay={2} y={24}>
           <Eyebrow>Open source</Eyebrow>
         </Reveal>

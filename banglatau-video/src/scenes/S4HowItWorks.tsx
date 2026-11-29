@@ -77,7 +77,7 @@ export const S4: React.FC = () => {
 
   return (
     <SceneShell durationInFrames={201} glow="green" sunOpacity={0.18}>
-      <AbsoluteFill style={{paddingLeft: box.left, paddingRight: box.right, paddingTop: box.top}}>
+      <AbsoluteFill style={{paddingLeft: box.left, paddingRight: 80, paddingTop: box.top}}>
         <Reveal delay={2} y={22}>
           <Eyebrow>How it works</Eyebrow>
         </Reveal>

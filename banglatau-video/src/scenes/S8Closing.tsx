@@ -21,7 +21,7 @@ export const S8: React.FC = () => {
       <AbsoluteFill
         style={{
           paddingLeft: box.left,
-          paddingRight: box.right,
+          paddingRight: 80,
           paddingTop: box.top + (box.portrait ? 150 : 90),
           opacity: fade,
           alignItems: 'center',
