@@ -1,0 +1,9 @@
+# Serving-only Python dependencies (v2 WP7 follow-up, D-046).
+# Isolated from the Next.js app and the full data-pipeline requirements.
+# Version pins mirror ml/requirements-ml.txt; verify wheels for your CUDA runtime.
+torch==2.5.1                 # BSD-3
+transformers==4.46.3         # Apache-2.0
+accelerate==1.1.1            # Apache-2.0
+peft==0.13.2                 # Apache-2.0
+bitsandbytes==0.44.1         # MIT (only needed for --quantize 4bit/8bit)
+safetensors==0.4.5           # Apache-2.0

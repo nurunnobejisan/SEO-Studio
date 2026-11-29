@@ -795,3 +795,31 @@ slow tail could stay unnoticed in production.
 **Reverse.** Raising thresholds, adding scopes or writing any prompt/output
 to telemetry requires a new decision and a human-owned review. Removing the
 migration or the RLS policy is a breaking change to operator data.
+
+### D-046 — The serving gateway fails closed without a bearer key and bounds every request
+
+**Date.** 2026-11-29 (v2 WP7 follow-up).
+
+**Decision.** `python3 -m ml.serve.server` now refuses to start unless
+`SERVE_API_KEY` / `--api-key` is set; `--allow-unauthenticated` is an explicit
+local-development opt-out with a warning. Completions have a 30 s upstream
+timeout, a four-request concurrency budget (non-blocking, `503
+concurrent_limit_exceeded` with `Retry-After`) and an approximate 8,000-token
+input cap (400 ASCII chars per 1,000 tokens; non-ASCII is one token per char).
+Output `max_tokens` is capped at 4,096. `/health` now reports the active
+adapter id, its promoted golden SHA-256 and `readyTasks`, plus the effective
+limits; absent provenance stays `null`. `ml/serve/Dockerfile` and
+`.dockerignore` ship stdlib-only serving with no weights, prompts, HTML or
+`.env` files in the image. `ml/serve/merge_adapter.py` merges LoRA adapters
+locally with lazy heavy imports and refuses any output outside `data/` or the
+repo; it never promotes a model.
+
+**Reason.** An empty `SERVE_API_KEY` previously meant "no auth" by default,
+which is unsafe for a deployed inference endpoint. Unbounded concurrency and
+request length could exhaust scarce GPU capacity. Operators also had no
+structured way to confirm which measured adapter and golden set a gateway was
+serving.
+
+**Reverse.** Changing thresholds, allowing unauthenticated binds by default,
+or letting the merge tool write to tracked paths requires a new decision and
+human review. No CUSTOM_MODEL_* env var or adapter mode is changed here.
