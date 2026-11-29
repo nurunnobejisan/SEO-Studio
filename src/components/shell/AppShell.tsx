@@ -164,9 +164,28 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
   const [flyoutSection, setFlyoutSection] = React.useState<NavSectionId | null>(null);
   const [shortcutsOpen, setShortcutsOpen] = React.useState(false);
 
+  const [deployCommit, setDeployCommit] = React.useState<string | null>(null);
+
   React.useEffect(() => {
     setSelectedSectionId(activeSectionId);
   }, [activeSectionId]);
+
+  React.useEffect(() => {
+    let cancelled = false;
+    fetch("/api/version")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { commit?: string } | null) => {
+        if (!cancelled && data?.commit && data.commit !== "local") {
+          setDeployCommit(data.commit.slice(0, 7));
+        }
+      })
+      .catch(() => {
+        // version endpoint unavailable — footer simply shows "v3.0"
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   React.useEffect(() => {
     try {
@@ -341,7 +360,7 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
                 <span className="text-caption font-semibold text-sidebar-text">SEO &amp; GEO Studio</span>
                 <span className="inline-flex items-center gap-1.5 text-caption text-sidebar-text/70">
                   <SignalPulse tone="brand" active={aiStatus.loaded} />
-                  v3.0
+                  v3.0{deployCommit ? ` · ${deployCommit}` : ""}
                 </span>
               </div>
               <PropertySwitcher inverted />
