@@ -229,6 +229,7 @@ export function createHttpEmbedder(
   const guardOptions = {
     devLoopbackUrl: options.devLoopbackUrl,
     env: options.env ?? process.env,
+    allowConfiguredEndpoint: options.allowConfiguredEndpoint,
   };
   if (!isOwnEmbeddingsEndpoint(endpoint, guardOptions)) {
     throw new EmbeddingError(
@@ -424,6 +425,10 @@ export function createEmbedderFromEnv(options: EmbedderFromEnvOptions = {}): Emb
   return createHttpEmbedder(endpoint, {
     ...httpOptions,
     env,
-    devLoopbackUrl: endpoint,
+    devLoopbackUrl:
+      (env?.NODE_ENV ?? "").toLowerCase() && (env?.NODE_ENV ?? "").toLowerCase() !== "production"
+        ? endpoint
+        : undefined,
+    allowConfiguredEndpoint: true,
   });
 }
