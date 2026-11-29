@@ -4,15 +4,14 @@ import * as React from "react";
 import type { FullWebsiteAuditReport } from "@/core/full-audit/types";
 import type { TaskStatus } from "@/tasks/tasks.config";
 import {
-  AI_STATUS_TIMEOUT_MS,
-  INITIAL_AI_STATUS,
-  deriveAiEngineStatus,
-  failedAiEngineStatus,
+  AI_STATUS_FETCH_TIMEOUT_MS,
+  fetchAiEngineStatus,
+  type AiEngineState,
   type AiEngineStatus,
   type AiTrainingStatusResponse,
 } from "./ai-status";
 
-export type { AiEngineStatus, AiEngineState } from "./ai-status";
+export type { AiEngineState, AiEngineStatus, AiTrainingStatusResponse };
 
 export interface ActiveProperty {
   name: string;
@@ -29,6 +28,11 @@ export interface TaskRunSummary {
   outputUrl: string | null;
   flags: Array<{ code: string; message: string; severity: string }>;
   createdAt: string;
+}
+
+export interface AppVersionInfo {
+  commit: string;
+  builtAt: string;
 }
 
 export interface AuditHistoryEntry {
@@ -53,6 +57,7 @@ interface WorkspaceContextValue {
   latestRuns: Record<string, TaskRunSummary>;
   runsLoaded: boolean;
   aiStatus: AiEngineStatus;
+  versionInfo: AppVersionInfo | null;
   refreshRuns: () => Promise<void>;
   auditReport: FullWebsiteAuditReport | null;
   previousAuditReport: FullWebsiteAuditReport | null;
@@ -86,7 +91,14 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   const [commandPaletteOpen, setCommandPaletteOpen] = React.useState(false);
   const [latestRuns, setLatestRuns] = React.useState<Record<string, TaskRunSummary>>({});
   const [runsLoaded, setRunsLoaded] = React.useState(false);
-  const [aiStatus, setAiStatus] = React.useState<AiEngineStatus>(INITIAL_AI_STATUS);
+  const [aiStatus, setAiStatus] = React.useState<AiEngineStatus>({
+    state: "loading",
+    provider: "",
+    activeRules: 0,
+    providerIsFreeOnline: false,
+    loaded: false,
+  });
+  const [versionInfo, setVersionInfo] = React.useState<AppVersionInfo | null>(null);
 
   const [auditReport, setAuditReport] = React.useState<FullWebsiteAuditReport | null>(null);
   const [previousAuditReport, setPreviousAuditReport] = React.useState<FullWebsiteAuditReport | null>(null);
@@ -218,42 +230,45 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const refreshRuns = React.useCallback(async () => {
-    // The two requests settle independently: a slow or failing training
-    // endpoint must never block run summaries, and the AI indicator must always
-    // reach a terminal state (ready / not_configured / error).
-    const loadSummary = async () => {
-      try {
-        const summaryRes = await fetch("/api/tasks/summary", { cache: "no-store" });
-        if (summaryRes.ok) {
-          const data = (await summaryRes.json()) as { runs?: Record<string, TaskRunSummary> };
-          if (data.runs) setLatestRuns(data.runs);
-        }
-      } catch {
-        // ignore transient network errors
-      } finally {
-        setRunsLoaded(true);
-      }
-    };
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), AI_STATUS_FETCH_TIMEOUT_MS);
+    setAiStatus((prev) => ({
+      ...prev,
+      state: "loading",
+    }));
 
-    const loadAiStatus = async () => {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), AI_STATUS_TIMEOUT_MS);
-      try {
-        const trainingRes = await fetch("/api/ai-training", {
-          cache: "no-store",
-          signal: controller.signal,
-        });
-        if (!trainingRes.ok) throw new Error(`HTTP ${trainingRes.status}`);
-        const tData = (await trainingRes.json()) as AiTrainingStatusResponse;
-        setAiStatus(deriveAiEngineStatus(tData));
-      } catch {
-        setAiStatus((prev) => failedAiEngineStatus(prev));
-      } finally {
-        clearTimeout(timer);
-      }
-    };
+    try {
+      const [summaryResult, nextAiStatus, versionResult] = await Promise.all([
+        fetch("/api/tasks/summary", { cache: "no-store", signal: controller.signal })
+          .then(async (res) => (res.ok ? ((await res.json()) as { runs?: Record<string, TaskRunSummary> }) : null))
+          .catch(() => null),
+        fetchAiEngineStatus(fetch, AI_STATUS_FETCH_TIMEOUT_MS, controller.signal),
+        fetch("/api/version", { cache: "no-store", signal: controller.signal })
+          .then(async (res) => (res.ok ? ((await res.json()) as Partial<AppVersionInfo>) : null))
+          .catch(() => null),
+      ]);
 
-    await Promise.all([loadSummary(), loadAiStatus()]);
+      if (summaryResult?.runs) {
+        setLatestRuns(summaryResult.runs);
+      }
+
+      if (versionResult && typeof versionResult.commit === "string" && typeof versionResult.builtAt === "string") {
+        setVersionInfo({ commit: versionResult.commit, builtAt: versionResult.builtAt });
+      }
+
+      setAiStatus(nextAiStatus);
+    } catch {
+      setAiStatus({
+        state: "error",
+        provider: "",
+        activeRules: 0,
+        providerIsFreeOnline: false,
+        loaded: true,
+      });
+    } finally {
+      clearTimeout(timeoutId);
+      setRunsLoaded(true);
+    }
   }, []);
 
   React.useEffect(() => {
@@ -348,6 +363,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         latestRuns,
         runsLoaded,
         aiStatus,
+        versionInfo,
         refreshRuns,
         auditReport,
         previousAuditReport,

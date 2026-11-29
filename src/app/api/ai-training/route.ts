@@ -108,9 +108,6 @@ export async function GET(req: Request) {
     hasOperatorToken(req),
   ]);
   const history = listChangeHistory();
-  // Counts are safe to expose publicly; rule text is operator-only. The shell
-  // footer and dashboard read activeRulesCount so public visitors no longer
-  // see "0 active" just because the `rules` array is withheld.
   const activeRulesCount = rules.filter((r) => r.active).length;
 
   if (!authenticated) {

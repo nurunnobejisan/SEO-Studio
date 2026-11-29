@@ -40,6 +40,10 @@ const ROUTE_SHORTCUTS: Array<{ label: string; subtitle: string; href: string }> 
   { label: "Templates Catalog", subtitle: "Public SEO & GEO template blueprints", href: "/templates" },
   { label: "Strategy Matrix", subtitle: "78-keyword vertical strategy matrix", href: "/strategy-matrix" },
   { label: "System Architecture", subtitle: "Technical multi-tier pipeline specs", href: "/architecture" },
+  { label: "Meta Tag Generator", subtitle: "Free SERP pixel checker, OG tags, and <head> HTML export", href: "/tools/meta-tags" },
+  { label: "Text / Keyword Counter", subtitle: "Free Unicode word counter, n-grams, and keyword density", href: "/tools/text-counter" },
+  { label: "Basic On-Page Audit", subtitle: "Free client-side HTML audit with weighted score", href: "/tools/quick-audit" },
+  { label: "Schema (JSON-LD) Builder", subtitle: "Free Hotel, FAQPage, and BreadcrumbList JSON-LD generator", href: "/tools/schema" },
 ];
 
 export function AppCommandPalette() {
