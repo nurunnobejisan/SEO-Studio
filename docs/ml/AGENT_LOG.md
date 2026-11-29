@@ -71,6 +71,15 @@ legacy rows that still say `measured` with a filling reason are treated as
 filling. Effects remain `estimated`, never `measured`. Decisions D-052–D-054
 recorded.
 
+### WP5 — Eval-only source gate (`ml/v3-wp5-eval-only-source-gate`)
+
+Closed the source gap in the v3 judgment trainer: `ml/judgment/features.py`
+now allows only the `outcomes` source and explicitly refuses `geo-bench` and
+`httparchive` (and any unknown source) both per row and in an export envelope.
+`load_rows()` checks the envelope before reading rows, and exports record
+`source: "outcomes"`. Decisions D-055–D-057 recorded. No benchmark or archive
+data was loaded or trained on.
+
 ---
 
 # SEO-Studio AI SEO Model (v1) — Agent Log

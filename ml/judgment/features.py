@@ -50,8 +50,14 @@ ALLOWED_KEYS = frozenset(
         "controlAdjustedEffect",
         "baselinePredictedNetClicks",
         "measuredAt",
+        "source",
     }
 )
+
+#: The judgment ranker trains only on our own measured outcomes. Benchmark or
+#: archive sources may be used for evaluation elsewhere, never for this fit.
+JUDGMENT_TRAIN_SOURCE = "outcomes"
+EVAL_ONLY_SOURCES = frozenset({"geo-bench", "httparchive"})
 
 CATEGORICAL = ("changeKind", "pageType", "pack", "magnitudeBand")
 VALID_MAGNITUDE_BANDS = frozenset({"small", "medium", "large"})
@@ -61,6 +67,32 @@ VALID_BANDS = frozenset({"small", "medium", "large"})
 
 class DeidentificationError(ValueError):
     """Raised when a row contains anything beyond de-identified features."""
+
+
+class SourceGateError(ValueError):
+    """Raised when an eval-only or unknown source tries to enter training."""
+
+
+def assert_trainable_source(source: object | None) -> None:
+    """Refuse `geo-bench`/`httparchive` and any source except our outcomes."""
+    if source is None:
+        return
+    value = str(source)
+    if value in EVAL_ONLY_SOURCES:
+        raise SourceGateError(
+            f"source {value!r} is eval_only and may never enter ranker training "
+            "(use it for evaluation only)"
+        )
+    if value != JUDGMENT_TRAIN_SOURCE:
+        raise SourceGateError(
+            f"source {value!r} is not the {JUDGMENT_TRAIN_SOURCE!r} source; "
+            "the outcome ranker trains only on our own measured outcomes"
+        )
+
+
+def assert_envelope_source(payload: Mapping[str, Any]) -> None:
+    """Check an export envelope's source before its rows are read."""
+    assert_trainable_source(payload.get("source"))
 
 
 def assert_deidentified(row: Mapping[str, Any]) -> None:
@@ -80,6 +112,7 @@ def assert_deidentified(row: Mapping[str, Any]) -> None:
     unknown = set(row) - ALLOWED_KEYS
     if unknown:
         raise DeidentificationError(f"unknown field(s): {', '.join(sorted(unknown))}")
+    assert_trainable_source(row.get("source"))
 
 
 def sign_of(net_clicks: float) -> str:

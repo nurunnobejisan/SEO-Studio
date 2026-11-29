@@ -15,8 +15,10 @@ from pathlib import Path
 from typing import Any
 
 from .features import (
+    JUDGMENT_TRAIN_SOURCE,
     MIN_TEST_ROWS,
     MIN_TRAIN_ROWS,
+    assert_envelope_source,
     band_of,
     extract_features,
     net_clicks_of,
@@ -81,6 +83,7 @@ def train(rows: list[Mapping[str, Any]], now: str | None = None) -> dict[str, An
     return {
         "modelVersion": MODEL_VERSION,
         "generatedAt": now,
+        "source": JUDGMENT_TRAIN_SOURCE,
         "deidentified": True,
         "features": ["changeKind", "pageType", "pack", "magnitudeBand"],
         "labelSource": "controlAdjustedEffect.netClicks",
@@ -95,6 +98,8 @@ def train(rows: list[Mapping[str, Any]], now: str | None = None) -> dict[str, An
 
 def load_rows(path: str | Path) -> list[Mapping[str, Any]]:
     payload = json.loads(Path(path).read_text(encoding="utf-8"))
+    if isinstance(payload, Mapping):
+        assert_envelope_source(payload)
     rows = payload.get("rows") if isinstance(payload, Mapping) else payload
     if not isinstance(rows, list):
         raise ValueError("outcomes file needs a `rows` array")
