@@ -150,6 +150,135 @@ Python consent parsing plus SFT/DPO/classifier/Tier 2 refusal paths.
 
 PR: #135.
 
+### v3 end — closeout (`ml/v3-wp9-v3-end`)
+
+WP9 is used only for this closeout package (`v3 end`); no separate product
+work package was recoverable from the recorded v3 scope, so no new product
+behavior was invented here. This branch contains documentation only and stacks
+on WP8.
+
+#### Status
+
+| Item | Branch / PR | Stacked on | Status |
+|---|---|---|---|
+| WP1 fix → outcome linkage | `ml/v3-wp1-fix-outcome-linkage` / #117 | `ml/v2-wp7-serving-hardening` | open, unmerged |
+| WP2 outcome ranker | `ml/v3-wp2-outcome-ranker` / #121 | WP1 | open, unmerged |
+| WP3 GEO citability delta | `ml/v3-wp3-geo-citability-delta` / #123 | WP2 | open, unmerged |
+| WP4 outcome readiness | `ml/v3-wp4-outcome-readiness` / #125 | WP3 | open, unmerged |
+| WP5 eval-only source gate | `ml/v3-wp5-eval-only-source-gate` / #128 | WP4 | open, unmerged |
+| WP6 model-origin approval gate | `ml/v3-wp6-model-origin-approval-gate` / #131 | WP5 | open, unmerged |
+| WP7 rollback-enforced deploy | `ml/v3-wp7-rollback-enforced-deploy` / #133 | WP6 | open, unmerged |
+| WP8 per-property training consent | `ml/v3-wp8-property-training-consent` / #135 | WP7 | open, unmerged |
+| WP9 `v3 end` closeout | `ml/v3-wp9-v3-end` / #136 | WP8 | open, unmerged |
+
+No v3 PR was merged, no deploy target was changed, and nothing was pushed to
+`main`. No force-push or history rewrite was used.
+
+#### Merge order
+
+Merge sequentially, without reordering:
+
+`#117` → `#121` → `#123` → `#125` → `#128` → `#131` → `#133` → `#135` →
+`#136`.
+
+Each PR has the previous WP branch as its base. If GitHub retargets a stacked
+PR when an earlier base is deleted, keep the same order and re-check the diff
+before merging; do not merge a later WP first.
+
+#### Checks
+
+Every WP was gated before push with:
+
+`npm run typecheck && npm run lint && npm test && npm run test:ts && npm run test:seo && npm run train:validate && npm run ml:golden:check && npm run ml:golden-v2:check && npm run build`,
+`python3 -m pytest tests/python -q`, and `ruff check` on touched Python (using
+`/Users/jisanjomadder/Library/Python/3.9/bin/ruff`).
+
+Final cumulative state: typecheck clean; lint clean; `npm test` 115 files /
+896 tests; `test:ts` 27 tests; `test:seo` 10 gates + 59 tests;
+`train:validate` in sync with 17 dataset cards; both golden checks pass
+(golden v2 remains `0/75` human-reviewed under `--allow-partial`); production
+build succeeds; Python `535 passed, 1 skipped`; touched-Python ruff clean.
+Per-WP counts are recorded in the sections above.
+
+#### Outcome data reality
+
+- Measured `OutcomeRecord`s: **0**. Neither `data/outcomes.jsonl` nor
+  `data/outcome-changes.jsonl` exists in this checkout.
+- No effect is reported: the 20-measured-change floor is not met, and any
+  filling after-window is `unavailable` with deltas removed.
+- `data/models/model_registry.json`: `readyTasks: []` for both entries; no
+  measured score and no promoted adapter.
+- `AI_ADAPTER_MODE` defaults to `off`; the WP2 learned ranker is off unless
+  `ML_LEARNED_RANKER=on` and remains order-only / `estimated`.
+- No consent decisions exist (`data/training-consent.jsonl` absent), so every
+  property defaults to `trainingConsent: false`.
+- No weights, embeddings, crawled HTML, outcomes, or tenant rows were added to
+  shared assets or commits. No live CMS write, model promotion, or deployment
+  was performed by the agent.
+
+#### Waiting on data or a human
+
+- Real measured outcomes plus raw Search Console before/after sides before any
+  effect view can leave `insufficient data`.
+- A time-ordered holdout that beats `judgeOutcomes` on sign/pairwise ranking
+  before the learned ranker may be enabled.
+- Explicit in-app per-property consent before any first-party row may enter a
+  training export or builder.
+- Human approval of exact review rows and exact model-generated patches; no
+  auto-pilot, bulk approval, or self-approval may substitute.
+- 75/75 human-reviewed golden v2 cases before the strict golden-v2 gate
+  passes.
+- A human-run GPU job on privately sourced, licence-clean data and a measured
+  promotion via `ml.serve.register` before any adapter serves traffic.
+- Durable mounted storage or a database for consent decisions in any
+  multi-instance deployment.
+
+#### Defaults that shipped
+
+- `trainingConsent: false` for every property; revocation wins over old grants.
+- `AI_ADAPTER_MODE=off`; `ML_LEARNED_RANKER=off`; `readyTasks` empty.
+- Effects are `estimated`; raw Search Console sides are `measured`; unavailable
+  or filling windows show no delta.
+- `geo-bench` and `httparchive` are eval-only and never train.
+- Model-origin patches are never auto-applied at any risk tier.
+- CMS writes require human approval, one shared `deployPatch()` path, and a
+  rollback entry before the first write; dry-run/queued patches write nothing.
+
+#### Human next actions
+
+1. Review and merge the PRs in the exact order above.
+2. Merge WP8 only after confirming the consent UI/API is reachable by the
+   intended operators and that the runtime data dir is durable.
+3. Grant consent per property in-app only for properties whose data may be
+   used; revoke at any time and confirm future exports exclude those rows.
+4. Produce real measured outcomes and wait for the 20-change floor and closed
+   after-windows before reading any effect.
+5. Have humans review golden v2 candidates, review-queue rows, and each model
+   patch; never approve your own generated fix.
+6. Pull licence-clean private sources, run the GPU job, and let a human promote
+   an adapter only after measured gates pass.
+7. Keep `AI_ADAPTER_MODE=off` until a promoted, measured `readyTask` exists.
+
+#### Out-of-scope problems noticed
+
+- Deployed topology (proxy-aware client keys, TLS termination, network
+  placement) still lacks a target environment; D-042 records when it can be
+  revisited.
+- The consent store is a runtime JSONL on `SEO_STUDIO_DATA_DIR`; without a
+  durable mount or a future database table, revocations are not shared across
+  serverless instances.
+- Several `generateClaudeText()` call sites still do not thread a property id
+  into shadow capture. They fail closed (`propertyId: null`, consent false),
+  but product plumbing is needed before consent grants can affect those rows.
+- `/api/review-queue` still checks only authentication where the consent API
+  also denies viewers; align role checks if reviewers need stricter RBAC.
+- Golden exports remain separate from training consent by design; if product
+  wants golden rows to train, a new licence/attribution decision is required.
+- No live-traffic impact dashboard exists; WP4's readiness classifier is the
+  single gate any future surface must call.
+
+PR: #136.
+
 ---
 
 # SEO-Studio AI SEO Model (v1) — Agent Log
