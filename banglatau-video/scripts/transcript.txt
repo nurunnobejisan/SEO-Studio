@@ -1,0 +1,19 @@
+Language: en
+Model: large-v3
+
+[0.00–4.63] Most AI agents are tested in English. Your customer don't test in English. In
+[4.63–10.24] Bangladesh, we mix Bangla, English, and Bangladeshis. It's called Banglish in
+[10.24–15.67] one sentence. And there was no executable benchmark that test agent one test.
+[15.67–20.32] So I built Bangla Taaho, an open source benchmark for Bangla and Banglish
+[20.32–26.36] customer service agents. Think 8, Chaho Bench, but I localized.
+[28.36–34.04] In four domains, a mobile wallet, a Facebook page shop, a bank, and a telecom.
+[34.04–41.38] While fictional, while full of real, word drafts. For pain, fail, get the cash
+[41.38–48.66] out, free wrongs, or by one checker, fail, cancel, and order. After dispatch, fail.
+[48.66–55.01] Sounding political, sounds polite, or nothing, an agent first, only if the
+[55.01–56.72] financial database set is correct.
+[56.72–63.58] The user get the requirement info, and nothing probable happen. Then we check
+[63.58–65.80] it does what every times.
+[65.80–71.35] Some tasks for languages settings. For pure languages, TOEFL, Bangla, policy,
+[71.35–75.60] and tools. We see exactly where language breaks your agents.
+[75.60–81.52] While 251 tasks are oracle verified. The leaderboard is in there. Bring your
+[81.52–85.08] model and be fast. Be the first one eat. Link in the comments.

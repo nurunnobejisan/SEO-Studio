@@ -1,0 +1,6 @@
+node_modules/
+whisper.cpp/
+tmp/
+public/voice-16k.wav
+transcription.log
+.DS_Store

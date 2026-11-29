@@ -6,9 +6,11 @@
     "studio": "remotion studio",
     "transcribe": "tsx scripts/transcribe.ts",
     "typecheck": "tsc --noEmit",
-    "render": "remotion render BanglaTauLinkedIn out/banglatau-linkedin.mp4 --codec h264 --crf 18",
-    "render:square": "remotion render BanglaTauSquare out/banglatau-square.mp4 --codec h264 --crf 18",
-    "still": "remotion still BanglaTauLinkedIn out/thumbnail.png --frame 2200"
+    "sync:music": "node scripts/check-music.mjs",
+    "srt": "tsx scripts/export-srt.ts",
+    "render": "npm run sync:music && remotion render BanglaTauLinkedIn out/banglatau-linkedin.mp4 --codec h264 --crf 18",
+    "render:square": "npm run sync:music && remotion render BanglaTauSquare out/banglatau-square.mp4 --codec h264 --crf 18",
+    "still": "npm run sync:music && remotion still BanglaTauLinkedIn out/thumbnail.png --frame 2200"
   },
   "dependencies": {
     "@remotion/cli": "4.0.547",
