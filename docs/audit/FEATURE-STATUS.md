@@ -47,6 +47,8 @@ Chrome Web Store submission or store assets.
 
 **Structured-data validation (issue #23):** `validateStructuredData()` in `src/tasks/schema-markup/validator.ts` validates JSON-LD against the canonical Schema.org type list (`schemas/known-schema-types.json`) and the required-property table in `healing/jsonld-linter.ts`, returning `errors`, `warnings` and an `estimated` rich-result eligibility mapping (`supported` / `partial` / `unsupported` / `unavailable`). It is called from the schema-markup task validator; see `src/tasks/schema-markup/schema-markup.test.ts`.
 
+**Canonical consistency (issue #22):** `assessCanonicalConsistency()` in `src/tasks/technical-audit/prompt.ts` compares the effective canonical with the normalised final URL using `validators/canonicalNormalizer.ts`. It adds a `measured` finding and reason only for 200 responses with a real mismatch; non-200 responses are `unavailable` (no score). Every finding remains grounded in a crawled URL; see `src/tasks/technical-audit/technical-audit.test.ts`.
+
 ---
 
 ## 2. 13-Agent AI Swarm Roster

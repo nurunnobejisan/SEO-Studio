@@ -35,6 +35,20 @@ export interface TechnicalFinding {
     | "performance";
   severity: "critical" | "high" | "medium" | "low";
   detail: string;
+  /** Additive provenance for checks that can distinguish measured data from unavailable data. */
+  provenance?: "measured" | "unavailable";
+  reason?: string;
+}
+
+export type CanonicalConsistencyStatus = "consistent" | "mismatch" | "unavailable";
+
+export interface CanonicalConsistencyAssessment {
+  url: string;
+  effectiveCanonical: string | null;
+  expectedCanonical: string | null;
+  status: CanonicalConsistencyStatus;
+  provenance: "measured" | "unavailable";
+  reason: string;
 }
 
 export interface TechnicalAuditRowDraft {
@@ -76,5 +90,8 @@ export interface TechnicalAuditSummary {
   noindexCount: number;
   missingFromSitemapCount: number;
   slowPagesCount: number;
+  /** Additive canonical-consistency counters (no existing counter is renamed). */
+  canonicalMismatchCount: number;
+  canonicalUnavailableCount: number;
 }
 
