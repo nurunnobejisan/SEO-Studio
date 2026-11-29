@@ -13,8 +13,8 @@ import {
   findBanglishEvidence,
   isValidLanguageTag,
   validateHreflangCluster,
-} from "../src/core/i18n-seo/index.ts";
-import type { HreflangClusterPage } from "../src/core/i18n-seo/index.ts";
+} from "../rules/multilingual/index.ts";
+import type { HreflangClusterPage } from "../rules/multilingual/index.ts";
 
 const EN_TEXT =
   "Welcome to the Grand Hotel. Our rooms feature king beds, free wifi, and a rooftop bar downtown.";

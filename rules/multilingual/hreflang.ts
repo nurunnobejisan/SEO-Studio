@@ -33,13 +33,27 @@ function validAlternates(page: HreflangClusterPage): HreflangAlternate[] {
   return page.hreflangAlternates ?? [];
 }
 
+export interface ValidateHreflangOptions {
+  /**
+   * Check that every alternate target is part of `pages` and links back
+   * (default true). Pass false when auditing a single page in isolation —
+   * reciprocity is a cluster property and cannot be judged from one page
+   * without false positives.
+   */
+  checkReciprocity?: boolean;
+}
+
 /**
  * Validate an hreflang cluster. Every page in `pages` participates in the
  * reciprocity graph, including pages with no declared alternates (their
  * absence is only an issue when another page points at them).
  */
-export function validateHreflangCluster(pages: HreflangClusterPage[]): HreflangIssue[] {
+export function validateHreflangCluster(
+  pages: HreflangClusterPage[],
+  options: ValidateHreflangOptions = {},
+): HreflangIssue[] {
   const issues: HreflangIssue[] = [];
+  const checkReciprocity = options.checkReciprocity ?? true;
 
   for (const page of pages) {
     const alternates = validAlternates(page);
@@ -72,8 +86,11 @@ export function validateHreflangCluster(pages: HreflangClusterPage[]): HreflangI
       }
 
       if (!isXDefault) {
-        // Reciprocity: the target must declare this page back. Unresolvable
-        // targets are checked as-is (relative URLs count as non-reciprocal).
+        // Reciprocity: the target must declare this page back. Only checkable
+        // when the whole cluster (or at least the targets) were audited.
+        if (!checkReciprocity) {
+          continue;
+        }
         const target = pages.find((candidate) => sameUrl(candidate.url, alternate.href));
         if (!target) {
           issues.push({
