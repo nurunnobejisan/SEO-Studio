@@ -16,7 +16,9 @@ if str(REPO_ROOT) not in sys.path:
 from ml.judgment.eval import evaluate  # noqa: E402
 from ml.judgment.features import (  # noqa: E402
     DeidentificationError,
+    SourceGateError,
     assert_deidentified,
+    assert_envelope_source,
     band_of,
     extract_features,
     net_clicks_of,
@@ -24,7 +26,7 @@ from ml.judgment.features import (  # noqa: E402
     split_rows,
 )
 from ml.judgment.predict import predict  # noqa: E402
-from ml.judgment.train import InsufficientDataError, train  # noqa: E402
+from ml.judgment.train import InsufficientDataError, load_rows, train  # noqa: E402
 
 
 def row(index: int, net_clicks: float, baseline: float | None = None) -> dict[str, Any]:
@@ -60,6 +62,32 @@ def test_forbidden_keys_are_refused_including_nested_payloads() -> None:
         )
     with pytest.raises(DeidentificationError, match="unknown"):
         assert_deidentified({**row(0, 10), "unexpected": 1})
+
+
+def test_eval_only_sources_never_enter_training() -> None:
+    for source in ("geo-bench", "httparchive"):
+        with pytest.raises(SourceGateError, match="eval_only"):
+            assert_deidentified({**row(0, 10), "source": source})
+        with pytest.raises(SourceGateError, match="eval_only"):
+            assert_envelope_source({"source": source, "rows": []})
+        with pytest.raises(SourceGateError, match="eval_only"):
+            train([{**item, "source": source} for item in varied_rows(-1)])
+    with pytest.raises(SourceGateError, match="not the 'outcomes' source"):
+        assert_deidentified({**row(0, 10), "source": "mystery-source"})
+
+
+def test_own_outcomes_source_is_allowed_and_recorded() -> None:
+    data = [{**item, "source": "outcomes"} for item in varied_rows(-1)]
+    model = train(data)
+    assert model["source"] == "outcomes"
+    assert extract_features(data[0])["magnitudeBand:small"] == 1.0
+
+
+def test_an_eval_only_export_envelope_is_refused_at_load(tmp_path: Path) -> None:
+    path = tmp_path / "bad-export.json"
+    path.write_text('{"source": "geo-bench", "rows": []}', encoding="utf-8")
+    with pytest.raises(SourceGateError, match="eval_only"):
+        load_rows(path)
 
 
 def test_features_are_categorical_only_and_effect_is_not_a_feature() -> None:

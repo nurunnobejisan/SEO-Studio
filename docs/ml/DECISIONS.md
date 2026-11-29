@@ -909,3 +909,43 @@ drifting in the UI.
 
 **Reverse.** A causal experiment with randomized assignment would need a new
 provenance label and a new D-number; do not upgrade these estimates to `measured`.
+
+---
+
+## 2026-11-29 — v3 WP5
+
+### D-055 — The judgment ranker trains only on `outcomes`
+
+**Decision.** A row or export envelope may carry `source: "outcomes"`; every
+other source is refused by `assert_trainable_source()`. Eval-only ids
+(`geo-bench`, `httparchive`) get an explicit `eval_only` refusal message.
+
+**Reason.** The v3 registry marks those sources eval-only, and the new WP2
+trainer originally had no source field at all. A hand-made or mistaken export
+could therefore feed benchmark rows into a control-adjusted effect model.
+
+**Reverse.** A new trainable source needs a registry change (`use: train`) and
+a new D-number; do not widen this allow-list for convenience.
+
+### D-056 — Envelope source is checked before rows are read
+
+**Decision.** `load_rows()` calls `assert_envelope_source(payload)` before
+extracting the `rows` array. A file labelled with an eval-only source is refused
+even if its rows omit a `source` field.
+
+**Reason.** Refusing only per-row metadata would let a mislabelled export
+bypass the gate by simply dropping the field.
+
+**Reverse.** Keep this check in the loader; do not move it to `main()` only,
+because `eval.py` also consumes `load_rows()`.
+
+### D-057 — Training manifests state their source
+
+**Decision.** `train()` writes `source: "outcomes"` into the exported model
+manifest alongside `deidentified: true` and `provenance: "estimated"`.
+
+**Reason.** An operator inspecting an export must be able to tell what data
+family produced it without reading the command line.
+
+**Reverse.** A new source requires an accompanied licence/attribution decision;
+never relabel an existing `outcomes` export retroactively.
