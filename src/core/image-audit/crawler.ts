@@ -3,8 +3,8 @@ import type {
   ImageAuditItem,
   ImageAuditOptions,
   ImageAuditSummary,
-  ImageIssueCode,
 } from "./types.ts";
+import { evaluateImageAltAttribute, isDecorativeImageAttributes } from "./alt-rules.ts";
 import { assertEgressAllowed, readTextCapped, safeFetch } from "../../lib/security/egress.ts";
 
 const CRAWLER_USER_AGENT =
@@ -341,21 +341,10 @@ function extractImagesFromHtml(html: string, pageUrl: string): RawExtractedImage
     const resolvedSrc = pickBestResolutionUrl(resolvedBase, srcsetCandidates);
 
     // Alt text analysis
-    let currentAlt: string | null = null;
-    let isDecorative = false;
-
-    if (hasAttr("alt")) {
-      currentAlt = getAttr("alt");
-      if (currentAlt === "") {
-        isDecorative = true;
-      }
-    }
-
+    const currentAlt = hasAttr("alt") ? getAttr("alt") : null;
     const role = getAttr("role");
     const ariaHidden = getAttr("aria-hidden");
-    if (role === "presentation" || role === "none" || ariaHidden === "true") {
-      isDecorative = true;
-    }
+    const isDecorative = isDecorativeImageAttributes(currentAlt, role, ariaHidden);
 
     // Dimensions
     const widthStr = getAttr("width");
@@ -1004,15 +993,11 @@ export async function crawlWebsiteImages(
       });
     }
 
-    if (raw.currentAlt === null && !raw.isDecorative) {
+    const altEval = evaluateImageAltAttribute(raw.currentAlt, raw.isDecorative);
+    if (altEval.issue) {
       missingAltCount++;
-      issues.push({
-        code: "missing-alt",
-        label: "Missing Alt Attribute",
-        description: "Image tag lacks an alt attribute, failing WCAG 2.1 AA accessibility guidelines.",
-        severity: "high",
-      });
-    } else if (raw.isDecorative) {
+      issues.push(altEval.issue);
+    } else if (altEval.decorative) {
       decorativeCount++;
     }
 

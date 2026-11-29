@@ -99,6 +99,23 @@ describe("0006_operator_v4.sql — every tenant table is RLS-isolated", () => {
     }
   });
 
+  it("declares a service-role-only atomic lease RPC for the signed tick", () => {
+    const fn = statementFor(
+      /create or replace function public\.operator_acquire_lease\([\s\S]*?\nend;\n\$\$;/,
+    );
+    expect(fn).not.toBeNull();
+    expect(fn!).toContain("security definer");
+    expect(fn!).toContain("on conflict (tenant_id, property_id, batch_id) do nothing");
+    expect(fn!).toContain("s.enabled");
+    expect(fn!).toContain("s.lease_until is null or s.lease_until <= now()");
+    expect(SQL).toMatch(
+      /grant execute on function public\.operator_acquire_lease\(uuid, uuid, uuid, text, text, timestamptz\)\s+to service_role;/,
+    );
+    expect(SQL).toMatch(
+      /revoke all on function public\.operator_acquire_lease\(uuid, uuid, uuid, text, text, timestamptz\)\s+from public, anon, authenticated;/,
+    );
+  });
+
   it("keeps the ADR §2.3 default autopilot policy", () => {
     expect(SQL).toContain('\'{"enabled":false,"maxRisk":"low"}\'::jsonb');
   });

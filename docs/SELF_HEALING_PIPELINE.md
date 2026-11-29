@@ -146,8 +146,58 @@ npx vitest run tests/healing-pipeline.test.ts tests/cms-integration.test.ts test
 # 101 passed
 ```
 
+## How to turn it on (v4 WS1)
+
+1. Apply `supabase/migrations/0006_operator_v4.sql`. It creates the tenant-scoped
+   operator tables, RLS policies, and the service-role-only atomic lease RPC.
+2. Map the signed-in principal's `organizationId` to a tenant by inserting a
+   `client_members` row (`organization_id` → `client_id`); mint a JWT carrying
+   that `client_id` as the `tenant_id` claim. Every app-facing query must also
+   filter by `property_id` and verify `properties.client_id = tenant_id`.
+3. Set `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `CRON_SECRET` and
+   `PLATFORM_SESSION_SECRET` in the deployment. Generate the secrets with
+   `openssl rand -hex 32`. `CRON_SECRET` is sent by Vercel Cron as a bearer token;
+   `/api/operator/tick` returns 503 when it is unset.
+4. Deploy with `vercel.json` (cron `0 3 * * *` → `/api/operator/tick` on the
+   current **Hobby** plan; Vercel rejects per-minute crons on Hobby, so after
+   upgrading to Pro change the expression to `* * * * *` for minute-level ticks).
+   Callers may optionally POST `{ "batchId": "...", "limit": 10 }`; they cannot
+   choose a tenant or property. Register a CMS connector for each target URL.
+5. Leave autopilot off. Only opt in per property via the schedule's
+   `autopilot_policy` (`{ "enabled": true, "maxRisk": "low" }`) after operator
+   approval; the default is `{ "enabled": false, "maxRisk": "low" }`.
+
+### PR 1b — signed tick, lease and resumable stages
+
+`POST|GET /api/operator/tick` is authenticated with a timing-safe
+`Authorization: Bearer <CRON_SECRET>` comparison (Vercel Cron uses GET).
+`runOperatorTick()` in `healing/operator-tick.ts` is framework-agnostic:
+
+1. `TickStore.dueSchedules()` enumerates enabled schedules — the single
+   cross-tenant read, reserved for this signed system path.
+2. Each schedule is matched against its own 5-field cron and minute bucket.
+3. `operator_acquire_lease` atomically claims the schedule and inserts the run.
+   The unique `(tenant_id, property_id, batch_id)` key means overlapping ticks
+   with the same batch create exactly one run.
+4. The run advances through `scan → triage → draft → deploy → verify → done`,
+   recording a `cursor` so a timed-out run is inspectable and resumable.
+5. A monotonic budget (default 55 s) stops claiming new work; with the default
+   limit of 10, ten due schedules complete within the assumed 60 s Vercel limit.
+   Leases are released in `finally` and all writes are awaited — no
+   `setInterval`, no unawaited promises in the route.
+
+Failures leave `last_run_at` unset so the schedule stays due for retry, while the
+derived batch key prevents a duplicate run for that minute. Tests in
+`tests/operator-tick.test.ts` cover auth, body scoping, overlap idempotency, the
+10-schedule budget, stage persistence and failure handling. PR 1c replaces the
+in-memory approval/event/rollback adapters used by the production runner with
+the durable `healing/supabase-adapters.ts` versions.
+
 ## Remaining Phase 4 items
 
+- Wire the durable `healing/supabase-adapters.ts` into the tick runner, create a
+  `healing_issue` on failed verification and capture a training triple on
+  reject/edit (WS1 PR 1c).
 - Host the scheduler worker (BullMQ / Cloud Scheduler) that drains due jobs and
   calls `runHealingPipeline`, wired to CMS publish webhooks.
 - Back `RollbackStore` with PostgreSQL/Redis instead of memory.

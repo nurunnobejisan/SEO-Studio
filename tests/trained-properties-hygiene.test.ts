@@ -21,6 +21,9 @@ describe("trained-properties.json hygiene", () => {
     const names = analyzeTrainedProperties(LIST).review.map((r) => r.name).sort();
     expect(names).toEqual(
       [
+        "AC Hotel Bozeman Downtown",
+        "Embassy Suites by Hilton Minneapolis Downtown",
+        "Renaissance Shoals Resort & Spa",
         "The Grand Hotel Golf Resort & Spa (PCH)",
       ].sort(),
     );

@@ -1,59 +1,181 @@
 import { afterEach, describe, expect, it } from "vitest";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { GET as aiTrainingGet } from "@/app/api/ai-training/route";
+import { GET as versionGet } from "@/app/api/version/route";
 import {
-  INITIAL_AI_STATUS,
-  aiStatusLabel,
-  deriveAiEngineStatus,
-  failedAiEngineStatus,
-} from "../src/components/shell/ai-status";
-import { GET } from "../src/app/api/ai-training/route";
+  fetchAiEngineStatus,
+  resolveAiStatusFromPayload,
+  type AiEngineStatus,
+} from "@/components/shell/ai-status";
+import {
+  formatShortCommitSha,
+  getAiStatusPresentation,
+  SidebarStatusFooter,
+} from "@/components/shell/SidebarStatusFooter";
 
-describe("shell AI engine status", () => {
-  it("counts active rules from activeRulesCount for public (non-operator) sessions", () => {
-    // Public responses withhold `rules`; before the fix this always showed 0.
-    const status = deriveAiEngineStatus({ provider: "Gemini (x) — free tier", activeRulesCount: 7 });
-    expect(status.activeRules).toBe(7);
-    expect(status.state).toBe("ready");
-    expect(status.loaded).toBe(true);
-  });
+const ENV_SNAPSHOT = { ...process.env };
 
-  it("falls back to counting the rules array for older responses", () => {
-    const status = deriveAiEngineStatus({
-      provider: "Claude (m)",
-      rules: [{ active: true }, { active: false }, { active: true }],
-    });
-    expect(status.activeRules).toBe(2);
-  });
+function restoreEnv() {
+  for (const key of Object.keys(process.env)) {
+    if (!(key in ENV_SNAPSHOT)) {
+      delete process.env[key];
+    }
+  }
+  Object.assign(process.env, ENV_SNAPSHOT);
+}
 
-  it("reports not_configured instead of an indefinite checking state", () => {
-    expect(deriveAiEngineStatus({ provider: "Not Configured", activeRulesCount: 0 }).state).toBe("not_configured");
-    expect(deriveAiEngineStatus({}).state).toBe("not_configured");
-    expect(aiStatusLabel(deriveAiEngineStatus({}))).toBe("AI: not configured");
-  });
-
-  it("settles to error on failure and keeps the last known rule count", () => {
-    const ready = deriveAiEngineStatus({ provider: "Claude (m)", activeRulesCount: 5 });
-    const failed = failedAiEngineStatus(ready);
-    expect(failed).toMatchObject({ state: "error", loaded: true, activeRules: 5 });
-    expect(aiStatusLabel(failed)).toBe("AI: offline");
-    expect(failedAiEngineStatus(INITIAL_AI_STATUS)).toMatchObject({ state: "error", loaded: true, provider: "" });
-  });
-});
-
-describe("GET /api/ai-training public response", () => {
-  const saved = { ...process.env };
+describe("A1 & A5 — /api/ai-training activeRulesCount and /api/version", () => {
   afterEach(() => {
-    process.env = { ...saved };
+    restoreEnv();
   });
 
-  it("exposes activeRulesCount but not rule text to non-operators", async () => {
-    delete process.env.SUPABASE_URL;
-    delete process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const res = await GET(new Request("http://localhost/api/ai-training"));
-    const json = (await res.json()) as Record<string, unknown>;
+  it("includes activeRulesCount in public GET /api/ai-training without exposing rule text", async () => {
+    delete process.env.SEO_STUDIO_API_BEARER_TOKEN;
+    const res = await aiTrainingGet(new Request("http://localhost:3000/api/ai-training"));
+    expect(res.status).toBe(200);
+    const json = (await res.json()) as {
+      authenticated: boolean;
+      rulesCount: number;
+      activeRulesCount: number;
+      rules?: unknown;
+    };
     expect(json.authenticated).toBe(false);
     expect(json.rules).toBeUndefined();
     expect(typeof json.activeRulesCount).toBe("number");
-    expect(json.activeRulesCount as number).toBeGreaterThan(0); // seed rules are active
-    expect(json.activeRulesCount as number).toBeLessThanOrEqual(json.rulesCount as number);
+    expect(json.activeRulesCount).toBeGreaterThan(0);
+    expect(json.activeRulesCount).toBeLessThanOrEqual(json.rulesCount);
+  });
+
+  it("includes matching activeRulesCount in authenticated GET /api/ai-training", async () => {
+    process.env.SEO_STUDIO_API_BEARER_TOKEN = "test-operator-token-for-unit-tests-1234";
+    const res = await aiTrainingGet(
+      new Request("http://localhost:3000/api/ai-training", {
+        headers: { authorization: "Bearer test-operator-token-for-unit-tests-1234" },
+      })
+    );
+    expect(res.status).toBe(200);
+    const json = (await res.json()) as {
+      authenticated: boolean;
+      activeRulesCount: number;
+      rules: Array<{ active: boolean }>;
+    };
+    expect(json.authenticated).toBe(true);
+    expect(json.activeRulesCount).toBe(json.rules.filter((r) => r.active).length);
+  });
+
+  it("GET /api/version returns commit and builtAt", async () => {
+    process.env.VERCEL_GIT_COMMIT_SHA = "abcdef1234567890";
+    const res = await versionGet();
+    expect(res.status).toBe(200);
+    const json = (await res.json()) as { commit: string; builtAt: string };
+    expect(json.commit).toBe("abcdef1234567890");
+    expect(Number.isNaN(Date.parse(json.builtAt))).toBe(false);
+
+    delete process.env.VERCEL_GIT_COMMIT_SHA;
+    const localRes = await versionGet();
+    const localJson = (await localRes.json()) as { commit: string };
+    expect(localJson.commit).toBe("local");
+  });
+});
+
+describe("A2 — AI engine status resolution and timeout handling", () => {
+  it("resolves activeRulesCount even when rules array is omitted (public visitor)", () => {
+    const status = resolveAiStatusFromPayload({
+      authenticated: false,
+      rulesCount: 19,
+      activeRulesCount: 18,
+      provider: "Gemini (gemini-3.8-flash) — free tier",
+      providerIsFreeOnline: false,
+    });
+    expect(status).toEqual({
+      state: "ready",
+      provider: "Gemini (gemini-3.8-flash) — free tier",
+      activeRules: 18,
+      providerIsFreeOnline: false,
+      loaded: true,
+    });
+  });
+
+  it("maps 'Not Configured' provider to state='not_configured'", () => {
+    const status = resolveAiStatusFromPayload({
+      provider: "Not Configured",
+      activeRulesCount: 19,
+      providerIsFreeOnline: false,
+    });
+    expect(status.state).toBe("not_configured");
+    expect(status.loaded).toBe(true);
+    expect(status.activeRules).toBe(19);
+  });
+
+  it("resolves to state='error' and loaded=true on non-OK response", async () => {
+    const mockFetch = async () => new Response("Internal Error", { status: 500 });
+    const status = await fetchAiEngineStatus(mockFetch as typeof fetch, 500);
+    expect(status.state).toBe("error");
+    expect(status.loaded).toBe(true);
+  });
+
+  it("resolves to state='error' and loaded=true when fetch aborts on timeout", async () => {
+    const slowFetch = (_input: RequestInfo | URL, init?: RequestInit) =>
+      new Promise<Response>((_resolve, reject) => {
+        init?.signal?.addEventListener("abort", () => {
+          reject(new DOMException("The operation was aborted", "AbortError"));
+        });
+      });
+
+    const status = await fetchAiEngineStatus(slowFetch as typeof fetch, 25);
+    expect(status.state).toBe("error");
+    expect(status.loaded).toBe(true);
+  });
+
+  it("renders short labels for every AI state without indefinite Checking...", () => {
+    const states: AiEngineStatus[] = [
+      { state: "loading", provider: "", activeRules: 0, providerIsFreeOnline: false, loaded: false },
+      {
+        state: "ready",
+        provider: "Groq (llama-3.3-70b)",
+        activeRules: 19,
+        providerIsFreeOnline: false,
+        loaded: true,
+      },
+      {
+        state: "not_configured",
+        provider: "Not Configured",
+        activeRules: 19,
+        providerIsFreeOnline: false,
+        loaded: true,
+      },
+      { state: "error", provider: "", activeRules: 0, providerIsFreeOnline: false, loaded: true },
+    ];
+
+    expect(getAiStatusPresentation(states[0]).label).toBe("AI: connecting");
+    expect(getAiStatusPresentation(states[1]).label).toBe("AI: Groq (llama-3.3-70b)");
+    expect(getAiStatusPresentation(states[2]).label).toBe("AI: not configured");
+    expect(getAiStatusPresentation(states[3]).label).toBe("AI: offline (retry)");
+
+    for (const s of states) {
+      const html = renderToStaticMarkup(
+        createElement(SidebarStatusFooter, {
+          aiStatus: s,
+          versionInfo: { commit: "1084211abcdef", builtAt: "2026-11-29T00:00:00.000Z" },
+          onRetry: () => {},
+        })
+      );
+      expect(html).not.toContain("Checking");
+      expect(html).toContain(`${s.activeRules} active`);
+      expect(html).toContain("1084211");
+    }
+
+    const errorHtml = renderToStaticMarkup(
+      createElement(SidebarStatusFooter, {
+        aiStatus: states[3],
+        versionInfo: null,
+        onRetry: () => {},
+      })
+    );
+    expect(errorHtml).toContain("<button");
+    expect(errorHtml).toContain("AI: offline (retry)");
+    expect(formatShortCommitSha("local")).toBe("local");
+    expect(formatShortCommitSha("1084211deadbeef")).toBe("1084211");
   });
 });
