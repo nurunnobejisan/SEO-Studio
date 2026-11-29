@@ -121,6 +121,15 @@ export function AuditOverviewClient() {
         />
       )}
 
+      {auditReport?.blocked && (
+        <InlineAlert
+          variant="warning"
+          title="Audit blocked — scores are unavailable"
+          description={`${auditReport.blocked.reason} Every dimension is reported as unavailable, not zero. Allow the crawler or use a staging URL.`}
+          onRetry={() => void runFullWebsiteAudit()}
+        />
+      )}
+
       {auditLoading && (
         <CrawlPulseScene
           active

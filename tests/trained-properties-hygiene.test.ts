@@ -15,18 +15,11 @@ describe("trained-properties.json hygiene", () => {
     expect(report.stubs.map((s) => s.name)).toEqual([]);
   });
 
-  it("keeps same-name properties that differ in url/category for human review only", () => {
-    // These are intentional or unresolved (vanity vs brand.com, conflicting
-    // codes). Changing this list should be a deliberate data decision.
+  it("has no same-name review groups left after the logged roster cleanup", () => {
+    // The #16 cleanup merged the prior vanity/brand.com and conflicting-code
+    // variants and recorded every merge in docs/roster-merge-log.md.
     const names = analyzeTrainedProperties(LIST).review.map((r) => r.name).sort();
-    expect(names).toEqual(
-      [
-        "AC Hotel Bozeman Downtown",
-        "Embassy Suites by Hilton Minneapolis Downtown",
-        "Renaissance Shoals Resort & Spa",
-        "The Grand Hotel Golf Resort & Spa (PCH)",
-      ].sort(),
-    );
+    expect(names).toEqual([]);
   });
 });
 

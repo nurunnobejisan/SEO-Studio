@@ -66,6 +66,13 @@ export function parseFullAuditPayload(payload: unknown): BatchAuditOutcome {
     return { ok: false, reason };
   }
 
+  const blocked = asRecord(report.blocked);
+  if (blocked) {
+    const status = finiteNumber(blocked.statusCode);
+    const reason = typeof blocked.reason === "string" && blocked.reason ? blocked.reason : "the page could not be read";
+    return { ok: false, reason: `Audit blocked (HTTP ${status ?? "unknown"}): ${reason}` };
+  }
+
   const scores = asRecord(report.scores);
   const overall = finiteNumber(report.overallScore);
   const onPage = finiteNumber(scores?.onPage);

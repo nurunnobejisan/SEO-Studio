@@ -140,7 +140,12 @@ describe("Signed operator sessions", () => {
       .toString("base64url");
 
     await expect(verifySessionToken(`${forgedPayload}.${signature}`)).resolves.toBeNull();
-    await expect(verifySessionToken(`${payload}.${signature?.slice(0, -2)}AA`)).resolves.toBeNull();
+    // Flip an actual signature byte. Replacing trailing base64url characters
+    // can decode to the same bytes (unused padding bits), making that check
+    // flaky depending on the token's expiry timestamp.
+    const signatureBytes = Buffer.from(signature ?? "", "base64url");
+    signatureBytes[0] ^= 0x01;
+    await expect(verifySessionToken(`${payload}.${signatureBytes.toString("base64url")}`)).resolves.toBeNull();
   });
 
   it("rejects an expired token", async () => {

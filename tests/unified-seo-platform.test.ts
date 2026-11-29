@@ -160,7 +160,7 @@ describe("SEO Studio Unified SEO Platform - Multi-Source Integration Suite", () 
 
       assert.ok(report);
       assert.equal(report.domain, "thenines.com");
-      assert.ok(report.overallScore > 0);
+      assert.ok(report.overallScore! > 0);
       assert.ok("statusCode" in report.technicalHealth);
       assert.ok("isIndexable" in report.crawlability);
       assert.ok("title" in report.onPage);
@@ -169,7 +169,7 @@ describe("SEO Studio Unified SEO Platform - Multi-Source Integration Suite", () 
       assert.ok("cannibalizationDetectedCount" in report.searchConsole);
       assert.ok("topOpportunities" in report.keywordsAndGaps);
       assert.ok("richSnippetEligible" in report.schemaValidation);
-      assert.ok("visibilityScore" in report.aiGeoVisibility);
+      assert.ok(report.aiGeoVisibility && "visibilityScore" in report.aiGeoVisibility);
       assert.ok("riskRating" in report.algorithmImpact);
       assert.ok(report.actionPlan.length > 0);
       assert.ok("priority" in report.actionPlan[0]);

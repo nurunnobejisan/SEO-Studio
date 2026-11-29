@@ -14,6 +14,8 @@ import {
   CommandShortcut,
 } from "@/components/ui/index";
 import { TASKS_CONFIG } from "@/tasks/tasks.config";
+import { commandFilter } from "@/lib/command-filter";
+import { useOperatorSignedIn } from "@/lib/client/use-operator-signed-in";
 import { useWorkspace, type ActiveProperty } from "./WorkspaceContext";
 
 const ROUTE_SHORTCUTS: Array<{ label: string; subtitle: string; href: string }> = [
@@ -57,12 +59,18 @@ export function AppCommandPalette() {
     selectProperty,
   } = useWorkspace();
 
+  const signedIn = useOperatorSignedIn();
   const [query, setQuery] = React.useState("");
   const [propertyHits, setPropertyHits] = React.useState<ActiveProperty[]>([]);
 
   React.useEffect(() => {
     if (!commandPaletteOpen) {
       setQuery("");
+      setPropertyHits([]);
+      return;
+    }
+    if (!signedIn || query.trim().length < 2) {
+      setPropertyHits([]);
       return;
     }
     let cancelled = false;
@@ -82,7 +90,7 @@ export function AppCommandPalette() {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [commandPaletteOpen, query]);
+  }, [commandPaletteOpen, query, signedIn]);
 
   const navigate = (href: string) => {
     setCommandPaletteOpen(false);
@@ -90,7 +98,11 @@ export function AppCommandPalette() {
   };
 
   return (
-    <CommandDialog open={commandPaletteOpen} onOpenChange={setCommandPaletteOpen}>
+    <CommandDialog
+      open={commandPaletteOpen}
+      onOpenChange={setCommandPaletteOpen}
+      filter={commandFilter}
+    >
       <CommandInput
         placeholder="Jump to route, run an action, or search properties..."
         value={query}
@@ -158,29 +170,42 @@ export function AppCommandPalette() {
           ))}
         </CommandGroup>
 
-        {propertyHits.length > 0 && (
-          <>
-            <CommandSeparator />
-            <CommandGroup heading="Properties">
-              {propertyHits.map((prop) => (
-                <CommandItem
-                  key={`cmd-prop-${prop.name}-${prop.url}`}
-                  value={`property ${prop.name} ${prop.city} ${prop.brand}`}
-                  onSelect={() => {
-                    selectProperty(prop);
-                    setCommandPaletteOpen(false);
-                  }}
-                >
-                  <span className="inline-flex min-w-0 items-center gap-2">
-                    <Building2 className="h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
-                    <span className="truncate">{prop.name}</span>
-                  </span>
-                  <CommandShortcut>{[prop.city, prop.state].filter(Boolean).join(", ")}</CommandShortcut>
-                </CommandItem>
-              ))}
-            </CommandGroup>
-          </>
-        )}
+        <CommandSeparator />
+        <CommandGroup heading="Properties">
+          {signedIn ? (
+            propertyHits.map((prop) => (
+              <CommandItem
+                key={`cmd-prop-${prop.name}-${prop.url}`}
+                value={`property ${prop.name} ${prop.city} ${prop.brand}`}
+                onSelect={() => {
+                  selectProperty(prop);
+                  setCommandPaletteOpen(false);
+                }}
+              >
+                <span className="inline-flex min-w-0 items-center gap-2">
+                  <Building2 className="h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
+                  <span className="truncate">{prop.name}</span>
+                </span>
+                <CommandShortcut>{[prop.city, prop.state].filter(Boolean).join(", ")}</CommandShortcut>
+              </CommandItem>
+            ))
+          ) : (
+            <>
+              <CommandItem value="add property by url" onSelect={() => navigate("/settings/property")}>
+                <span className="inline-flex items-center gap-2">
+                  <Building2 className="h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
+                  <span>Add property by URL</span>
+                </span>
+              </CommandItem>
+              <CommandItem
+                value="sign in to search trained properties"
+                onSelect={() => navigate("/platform")}
+              >
+                <span className="truncate">Sign in to search trained properties</span>
+              </CommandItem>
+            </>
+          )}
+        </CommandGroup>
       </CommandList>
     </CommandDialog>
   );

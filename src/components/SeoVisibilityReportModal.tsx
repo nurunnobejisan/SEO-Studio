@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { apiFetch } from "@/lib/api";
 import { downloadBlobWithCountdown } from "@/lib/download-manager";
+import { detectBrandHosted } from "@/lib/seo-visibility";
+import { useWorkspace } from "@/components/shell/WorkspaceContext";
 import { GenerationProgressModal } from "./GenerationProgressModal";
 import { SlideDeckPreview } from "./SlideDeckPreview";
 import { PanelCard as Card } from "@/components/data/index";
@@ -64,6 +66,7 @@ async function slimWorkbookIfNeeded(file: File): Promise<File> {
 }
 
 export function SeoVisibilityReportModal({ defaultProperty, onClose, onCompleted }: Props) {
+  const { activeProperty } = useWorkspace();
   const [templateFile, setTemplateFile] = useState<File | null>(null);
   const [xlsxFile, setXlsxFile] = useState<File | null>(null);
   const [pdfFile, setPdfFile] = useState<File | null>(null);
@@ -78,6 +81,11 @@ export function SeoVisibilityReportModal({ defaultProperty, onClose, onCompleted
   const [narrative, setNarrative] = useState<string | null>(null);
   const [flags, setFlags] = useState<Array<{ code: string; message: string; severity: string }>>([]);
   const [showPreview, setShowPreview] = useState(false);
+
+  const detectedBrandHosted = detectBrandHosted({
+    name: summary?.property_name || defaultProperty?.name,
+    url: crawlInfo?.target_url || targetUrl,
+  });
 
   useEffect(() => {
     if (defaultProperty?.url && !targetUrl) {
@@ -537,29 +545,47 @@ export function SeoVisibilityReportModal({ defaultProperty, onClose, onCompleted
           <span className="text-tiny text-slate-500">
             Slide 5 (SEO Errors) applies to independents &amp; soft brands with a vanity site:
           </span>
-          <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-0.5 text-tiny font-semibold">
-            {(
-              [
-                ["auto", "Auto-Detect"],
-                ["vanity", "Has Vanity Site (Keep Slide 5)"],
-                ["brand", "Brand-Hosted Only (Omit Slide 5)"],
-              ] as const
-            ).map(([mode, label]) => (
-              <button
-                key={mode}
-                type="button"
-                onClick={() => setVanityMode(mode)}
-                className={`rounded-lg px-2.5 py-1 transition ${
-                  vanityMode === mode
-                    ? "bg-slate-900 text-white"
-                    : "text-slate-600 hover:text-slate-900"
-                }`}
-              >
-                {label}
-              </button>
-            ))}
+          <div className="flex flex-wrap items-center gap-2">
+            <div
+              role="radiogroup"
+              aria-label="Slide 5 vanity-site mode"
+              className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-tiny font-semibold"
+            >
+              {(
+                [
+                  ["auto", "Auto-Detect"],
+                  ["vanity", "Has Vanity Site (Keep Slide 5)"],
+                  ["brand", "Brand-Hosted Only (Omit Slide 5)"],
+                ] as const
+              ).map(([mode, label]) => (
+                <button
+                  key={mode}
+                  type="button"
+                  role="radio"
+                  aria-checked={vanityMode === mode}
+                  title="Auto-Detect: keeps slide 5 when the property has its own vanity site (not a brand-hosted page)"
+                  onClick={() => setVanityMode(mode)}
+                  className={`rounded-lg px-2.5 py-1 transition ${
+                    vanityMode === mode
+                      ? "bg-slate-900 text-white"
+                      : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <span
+              data-testid="vanity-detection"
+              className="rounded-lg bg-slate-100 px-2 py-1 text-tiny font-semibold text-slate-700"
+            >
+              Detected: {detectedBrandHosted ? "brand-hosted" : "vanity site"}
+            </span>
           </div>
         </div>
+        <p className="mt-2 text-tiny text-slate-500">
+          Auto-Detect: keeps slide 5 when the property has its own vanity site (not a brand-hosted page)
+        </p>
       </div>
 
       {error && (
@@ -615,7 +641,9 @@ export function SeoVisibilityReportModal({ defaultProperty, onClose, onCompleted
       {showPreview && (
         <div className="mt-6 rounded-3xl border border-slate-200 bg-slate-50/60 p-4 dark:border-slate-800 dark:bg-slate-900/60">
           <SlideDeckPreview
-            propertyName={summary?.property_name || defaultProperty?.name}
+            propertyName={summary?.property_name || activeProperty.name || defaultProperty?.name}
+            propertyCity={activeProperty.city}
+            propertyState={activeProperty.state}
             matchedServices={crawlInfo?.matched_services}
             onDownloadPptx={handleGenerate}
           />

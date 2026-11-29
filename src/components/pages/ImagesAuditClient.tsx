@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { Download, Image as ImageIcon, Play } from "lucide-react";
-import { DataTable, FilterTabs, InlineAlert, KpiTile, PageHeader } from "@/components/data/index";
+import { DataTable, FilterTabs, InlineAlert, KpiTile, PageHeader, UnresolvedPagesAlert } from "@/components/data/index";
 import { CrawlPulseScene } from "@/components/motion/TelemetryScenes";
 import { useWorkspace } from "@/components/shell/WorkspaceContext";
 import {
@@ -218,6 +218,10 @@ export function ImagesAuditClient() {
           <KpiTile label="Oversized" value={result.summary.oversizedImagesCount} />
           <KpiTile label="Broken assets" value={result.summary.brokenImagesCount} />
         </div>
+      )}
+
+      {result && result.summary.unresolvedErrors.length > 0 && (
+        <UnresolvedPagesAlert errors={result.summary.unresolvedErrors} kind="pages" />
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-3">

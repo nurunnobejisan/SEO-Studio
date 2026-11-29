@@ -14,6 +14,8 @@ import {
 export type { AiEngineState, AiEngineStatus, AiTrainingStatusResponse };
 
 export interface ActiveProperty {
+  /** Server-generated roster id; absent for manually added properties. */
+  id?: string;
   name: string;
   brand: string;
   city: string;
@@ -37,7 +39,8 @@ export interface AppVersionInfo {
 
 export interface AuditHistoryEntry {
   date: string;
-  score: number;
+  /** null when the target was blocked — recorded as a gap, not a zero score. */
+  score: number | null;
   issues: number;
 }
 

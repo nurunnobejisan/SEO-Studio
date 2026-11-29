@@ -384,7 +384,13 @@ export async function crawlWebsiteHeadings(
     topFindings.push(`${emptyHeadingsCount} empty heading tags were detected.`);
   }
   if (topFindings.length === 0) {
-    topFindings.push("All audited pages exhibit clean, logical, and accessible heading structures.");
+    if (pageAudits.length === 0) {
+      topFindings.push("No pages could be audited — see errors below.");
+    } else if (errors.length > 0) {
+      topFindings.push(`${errors.length} page(s) could not be audited — see errors below.`);
+    } else {
+      topFindings.push("All audited pages exhibit clean, logical, and accessible heading structures.");
+    }
   }
 
   const summary: HeadingAuditSummary = {

@@ -177,15 +177,15 @@ export const auditReportSchema = z.object({
   domain: z.string(),
   createdAt: z.string(),
   durationMs: z.number(),
-  overallScore: z.number(),
+  overallScore: z.number().nullable(),
   scores: z.object({
-    technical: z.number(),
-    onPage: z.number(),
-    headings: z.number(),
-    images: z.number(),
-    schema: z.number(),
-    gsc: z.number(),
-    aiVisibility: z.number(),
+    technical: z.number().nullable(),
+    onPage: z.number().nullable(),
+    headings: z.number().nullable(),
+    images: z.number().nullable(),
+    schema: z.number().nullable(),
+    gsc: z.number().nullable(),
+    aiVisibility: z.number().nullable(),
   }),
   technicalHealth,
   crawlability,
@@ -195,9 +195,12 @@ export const auditReportSchema = z.object({
   searchConsole,
   keywordsAndGaps: keywords,
   schemaValidation,
-  aiGeoVisibility,
+  aiGeoVisibility: aiGeoVisibility.nullable(),
   algorithmImpact,
   actionPlan: z.array(actionItem),
+  blocked: z
+    .object({ statusCode: z.number(), reason: z.string(), server: z.string() })
+    .nullish(),
   dataProvenance,
 });
 

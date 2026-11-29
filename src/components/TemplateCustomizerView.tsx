@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Bookmark, Check, Copy, Download, Monitor, Printer, RotateCcw, Smartphone } from "lucide-react";
 import { toast } from "sonner";
+import { copyToClipboard } from "@/lib/clipboard";
 import { type SeoTemplate, type TemplateVariables } from "@/packs/hotel/templates";
 import {
   getMetaDescPixelStatus,
@@ -224,20 +225,22 @@ export function TemplateCustomizerView({ template, relatedTemplates }: Props) {
 
   const schemaString = useMemo(() => JSON.stringify(dynamicSchema, null, 2), [dynamicSchema]);
 
-  const handleCopyMarkdown = () => {
-    void navigator.clipboard.writeText(customizedMarkdown);
-    toast.success("Markdown copied to clipboard");
+  async function reportCopy(ok: boolean, label: string, fallback: string) {
+    if (ok) toast.success(`${label} copied to clipboard`);
+    else toast.error(`Couldn't copy. ${fallback}`);
+  }
+
+  const handleCopyMarkdown = async () => {
+    await reportCopy(await copyToClipboard(customizedMarkdown), "Markdown", "Use Download CSV instead.");
   };
 
-  const handleCopyHtml = () => {
+  const handleCopyHtml = async () => {
     const html = buildCustomizerExportHtml(customizedTitle, customizedDesc, customizedMarkdown);
-    void navigator.clipboard.writeText(html);
-    toast.success("Clean HTML copied to clipboard");
+    await reportCopy(await copyToClipboard(html), "Clean HTML", "Use Download CSV instead.");
   };
 
-  const handleCopySchema = () => {
-    void navigator.clipboard.writeText(schemaString);
-    toast.success("JSON-LD schema copied to clipboard");
+  const handleCopySchema = async () => {
+    await reportCopy(await copyToClipboard(schemaString), "JSON-LD schema", "Select the schema manually.");
   };
 
   const handleDownloadCsv = () => {

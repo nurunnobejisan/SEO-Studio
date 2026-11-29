@@ -119,6 +119,7 @@ export async function runBrain(request: BrainRequest): Promise<BrainResult> {
     targetUrl: audit.targetUrl,
     domain: audit.domain,
     overallScore: audit.overallScore,
+    blocked: audit.blocked ?? null,
     scores: audit.scores,
     provenance: audit.dataProvenance,
     geo: audit.geoAudit
@@ -210,7 +211,9 @@ export async function runBrain(request: BrainRequest): Promise<BrainResult> {
   }
   if (!provenance.ok) {
     // Last resort: emit only measured headline facts, then fail if still untraced.
-    interpretation = `Measured overall score: ${audit.overallScore}/100.`;
+    interpretation = audit.blocked
+      ? `Audit blocked (HTTP ${audit.blocked.statusCode}). No overall score was measured.`
+      : `Measured overall score: ${audit.overallScore}/100.`;
     provenance = verifyClaimProvenance(interpretation, audit, retrieved);
   }
   if (!provenance.ok) {
@@ -234,7 +237,9 @@ function deterministicInterpretation(audit: Awaited<ReturnType<typeof runFullWeb
   const lines: string[] = [];
   lines.push(`# Measured audit summary for ${audit.targetUrl ?? audit.domain}`);
   lines.push("");
-  lines.push(`- Overall score: ${audit.overallScore}/100`);
+  lines.push(audit.blocked
+    ? `- Overall score: Not measured — audit blocked (HTTP ${audit.blocked.statusCode}: ${audit.blocked.reason})`
+    : `- Overall score: ${audit.overallScore}/100`);
   lines.push(`- Action items: ${plan.length}`);
   if (audit.geoAudit) {
     const geo = audit.geoAudit;

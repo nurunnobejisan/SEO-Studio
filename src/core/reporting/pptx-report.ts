@@ -34,22 +34,25 @@ function truncate(value: string, max: number): string {
   return text.length > max ? `${text.slice(0, max - 1)}…` : text;
 }
 
-function scoreColor(score: number): string {
+function scoreColor(score: number | null): string {
+  if (score === null) return MUTED;
   if (score >= 80) return GOOD;
   if (score >= 60) return WARN;
   return BAD;
 }
 
+const scoreText = (score: number | null): string => (score === null ? "Not measured" : String(score));
+
 function scoreTable(report: FullWebsiteAuditReport): Cell[][] {
   return [
     ["Dimension", "Score"],
-    ["Technical health", report.scores.technical],
-    ["On-page SEO", report.scores.onPage],
-    ["Heading structure", report.scores.headings],
-    ["Images", report.scores.images],
-    ["Structured data", report.scores.schema],
-    ["Search Console", report.searchConsole.isConnected ? report.scores.gsc : "Not connected"],
-    ["AI / GEO readiness", report.scores.aiVisibility],
+    ["Technical health", scoreText(report.scores.technical)],
+    ["On-page SEO", scoreText(report.scores.onPage)],
+    ["Heading structure", scoreText(report.scores.headings)],
+    ["Images", scoreText(report.scores.images)],
+    ["Structured data", scoreText(report.scores.schema)],
+    ["Search Console", report.searchConsole.isConnected ? scoreText(report.scores.gsc) : "Not connected"],
+    ["AI / GEO readiness", scoreText(report.scores.aiVisibility)],
   ];
 }
 
@@ -112,6 +115,7 @@ function searchRows(r: FullWebsiteAuditReport): Cell[][] {
 
 function geoCells(r: FullWebsiteAuditReport): Cell[][] {
   const geo = r.aiGeoVisibility;
+  if (!geo) return [["GEO readiness", "Not available — the page was blocked"]];
   const rows: Cell[][] = [
     ["GEO readiness score", `${geo.visibilityScore}/100`],
     ["Brand entity clarity", `${geo.brandEntityClarity}/100`],
@@ -249,16 +253,16 @@ export async function buildAuditPptxReport(report: FullWebsiteAuditReport): Prom
     fill: { color: "FFFFFF" },
     line: { color: LINE, width: 1 },
   });
-  cover.addText(String(r.overallScore), {
+  cover.addText(r.overallScore === null ? "N/A" : String(r.overallScore), {
     x: MARGIN + 0.2,
     y: 3.08,
     w: 1.2,
     h: 0.75,
-    fontSize: 44,
+    fontSize: r.overallScore === null ? 28 : 44,
     bold: true,
     color: scoreColor(r.overallScore),
   });
-  cover.addText("/ 100 overall", {
+  cover.addText(r.overallScore === null ? "not measured" : "/ 100 overall", {
     x: MARGIN + 1.25,
     y: 3.34,
     w: 1.25,
@@ -276,9 +280,11 @@ export async function buildAuditPptxReport(report: FullWebsiteAuditReport): Prom
     lineSpacingMultiple: 1.3,
   });
   cover.addText(
-    r.dataProvenance.simulated
-      ? "WARNING: this deck includes simulated demo data (ALLOW_SIMULATED_DATA=1)."
-      : "All figures are measured from the live site or explicitly labelled as unavailable.",
+    r.blocked
+      ? `AUDIT BLOCKED — ${r.blocked.reason} No score was measured.`
+      : r.dataProvenance.simulated
+        ? "WARNING: this deck includes simulated demo data (ALLOW_SIMULATED_DATA=1)."
+        : "All figures are measured from the live site or explicitly labelled as unavailable.",
     {
       x: MARGIN,
       y: 4.85,
@@ -286,7 +292,7 @@ export async function buildAuditPptxReport(report: FullWebsiteAuditReport): Prom
       h: 0.3,
       fontSize: 9,
       italic: true,
-      color: r.dataProvenance.simulated ? BAD : MUTED,
+      color: r.blocked || r.dataProvenance.simulated ? BAD : MUTED,
     },
   );
 

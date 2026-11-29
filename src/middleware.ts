@@ -1,24 +1,11 @@
 /**
- * Global middleware: API operator authentication, CSRF origin checks, rate
- * limiting, and security headers.
+ * Global middleware: operator authentication, API rate limiting, CSRF origin
+ * checks and security headers.
  *
- * Operator-protected `/api/*` routes (via `requireOperator` in `lib/security/operator.ts`):
- *   1. All non-GET/HEAD/OPTIONS `/api/*` requests:
- *      `/api/ai-training`, `/api/audit-report`, `/api/brain`, `/api/bucket`,
- *      `/api/client-email`, `/api/content-similarity`, `/api/crawl-property`,
- *      `/api/daily-session`, `/api/daily-session/run`, `/api/drive-sync`,
- *      `/api/full-audit`, `/api/generate-hc`, `/api/generate-kr`,
- *      `/api/geo/check`, `/api/heading-audit`, `/api/image-audit`, `/api/ingest`,
- *      `/api/outcomes`, `/api/platform/*`, `/api/platform/session`,
- *      `/api/property-autofill`, `/api/runs`, `/api/select-kw`,
- *      `/api/semrush-pull`, `/api/seo-visibility-report`, `/api/sitemap-audit`,
- *      `/api/tasks/[taskId]/run`, `/api/tasks/site-crawl/run`,
- *      `/api/templates/inspect`, `/api/training-triples`,
- *      `/api/training-triples/review`, `/api/visibility`,
- *      `/api/visibility/gaps`, `/api/visibility-suite`.
- *   2. Costly / crawl / LLM GET routes (`PROTECTED_GET_ROUTE_PREFIXES`):
- *      `/api/brain`, `/api/full-audit`, `/api/heading-audit`,
- *      `/api/image-audit`, `/api/geo/check`.
+ * Protected routes: all writes to `/api/*` except `/api/platform/session`,
+ * plus the costly GET prefixes listed in `src/lib/security/operator.ts`
+ * (including `/api/gsc` and `/api/properties`). `/api/platform/health` stays
+ * public and read-only.
  *
  * Rate-limit state is per instance (see `lib/security/rate-limit.ts`); it is an
  * abuse brake, not a billing quota.

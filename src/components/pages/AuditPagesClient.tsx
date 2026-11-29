@@ -20,19 +20,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/index";
 import type { PageHeadingAudit } from "@/core/heading-audit/types";
-
-interface CrawledPageRow {
-  url: string;
-  statusCode: number;
-  title: string;
-  titleLength: number;
-  h1Count: number;
-  words: number;
-  loadTimeMs: number | null;
-  issuesCount: number;
-  issues: string[];
-  headingsSummary?: string;
-}
+import { buildCrawledPageRows, type CrawledPageRow } from "@/lib/crawl-page-rows";
 
 export function AuditPagesClient() {
   const searchParams = useSearchParams();
@@ -99,25 +87,13 @@ export function AuditPagesClient() {
         discovered: progress.discovered ?? 0,
       });
 
+      let headingPages: PageHeadingAudit[] = [];
       if (headingsRes.ok) {
         const headingJson = (await headingsRes.json()) as { pages?: PageHeadingAudit[] };
-        const mapped: CrawledPageRow[] = (headingJson.pages ?? []).map((p) => {
-          const words = p.headings.reduce((acc, h) => acc + h.originalText.split(/\s+/).filter(Boolean).length, 0);
-          return {
-            url: p.pageUrl,
-            statusCode: p.pageStatus || 200,
-            title: p.pageTitle || "—",
-            titleLength: (p.pageTitle || "").length,
-            h1Count: p.h1Count,
-            words,
-            loadTimeMs: null,
-            issuesCount: p.issues.length,
-            issues: p.issues,
-            headingsSummary: p.recommendationSummary,
-          };
-        });
-        setPages(mapped);
+        headingPages = headingJson.pages ?? [];
       }
+      // The crawl output is authoritative; blocked URLs are rows too.
+      setPages(buildCrawledPageRows(crawlJson.data?.pages ?? [], headingPages));
 
       await refreshRuns();
     } catch (err) {

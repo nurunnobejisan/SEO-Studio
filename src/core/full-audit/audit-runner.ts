@@ -237,6 +237,148 @@ function computeGeoReadiness(input: {
   return { score, strengths };
 }
 
+const NO_SECURITY_HEADERS = {
+  hasHsts: false,
+  hasCsp: false,
+  hasXFrameOptions: false,
+  hasXContentTypeOptions: false,
+};
+
+/**
+ * A page we could not read has no measurable scores. Return the normal report
+ * shape with every score null and an explicit `blocked` reason, so no consumer
+ * can mistake a bot-protection page for a scored audit.
+ */
+function buildBlockedReport(input: {
+  targetUrl: string;
+  statusCode: number;
+  server: string;
+  reason: string;
+  startTime: number;
+}): FullWebsiteAuditReport {
+  const { targetUrl, statusCode, server, reason, startTime } = input;
+  const urlObj = new URL(targetUrl);
+  const domain = urlObj.hostname;
+  return {
+    id: `audit-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
+    targetUrl,
+    domain,
+    createdAt: new Date().toISOString(),
+    durationMs: Date.now() - startTime,
+    overallScore: null,
+    scores: {
+      technical: null,
+      onPage: null,
+      headings: null,
+      images: null,
+      schema: null,
+      gsc: null,
+      aiVisibility: null,
+    },
+    technicalHealth: {
+      statusCode,
+      isHttps: targetUrl.startsWith("https://"),
+      sslValid: false,
+      responseTimeMs: 0,
+      server,
+      hasCompression: false,
+      securityHeaders: { ...NO_SECURITY_HEADERS },
+    },
+    crawlability: {
+      hasRobotsTxt: false,
+      robotsTxtUrl: `${urlObj.origin}/robots.txt`,
+      isIndexable: false,
+      hasNoindex: false,
+      hasNofollow: false,
+      canonicalUrl: null,
+      isCanonicalSelfReferencing: false,
+      discoveredSitemaps: [],
+      totalInternalLinksDiscovered: 0,
+      totalExternalLinksDiscovered: 0,
+    },
+    onPage: {
+      title: "",
+      titleLength: 0,
+      titlePixelWidth: 0,
+      isTitleBudgetCompliant: false,
+      metaDescription: "",
+      metaDescriptionLength: 0,
+      isMetaBudgetCompliant: false,
+      wordCount: 0,
+      readingTimeMinutes: 0,
+      primaryLanguage: "unknown",
+      hasViewportTag: false,
+    },
+    headings: {
+      totalHeadings: 0,
+      h1Count: 0,
+      h2Count: 0,
+      h3Count: 0,
+      h4Count: 0,
+      h5Count: 0,
+      h6Count: 0,
+      hierarchyValid: false,
+      issuesCount: 0,
+      sampleH1: "",
+    },
+    images: {
+      totalImages: 0,
+      missingAltCount: 0,
+      oversizedCount: 0,
+      legacyFormatCount: 0,
+      lazyLoadedCount: 0,
+      optimizationOpportunityBytes: 0,
+    },
+    searchConsole: {
+      isConnected: false,
+      siteUrl: `sc-domain:${domain}`,
+      periodDays: 0,
+      totalClicks: 0,
+      totalImpressions: 0,
+      averageCtr: 0,
+      averagePosition: 0,
+      cannibalizationDetectedCount: 0,
+      topQueries: [],
+    },
+    keywordsAndGaps: {
+      totalTargetKeywords: 0,
+      top10KeywordsCount: 0,
+      top3KeywordsCount: 0,
+      averageKeywordDifficulty: 0,
+      contentGapsIdentified: 0,
+      topOpportunities: [],
+    },
+    schemaValidation: {
+      schemasDetected: [],
+      isValidJsonLd: false,
+      validationErrorsCount: 0,
+      missingRecommendedSchemas: [],
+      richSnippetEligible: false,
+    },
+    aiGeoVisibility: null,
+    issues: [],
+    blocked: { statusCode, reason, server },
+    geoAudit: null,
+    algorithmImpact: {
+      potentiallyImpactedByRecentUpdates: false,
+      recentRelevantUpdates: [],
+      riskRating: "low",
+    },
+    actionPlan: [],
+    dataProvenance: {
+      measured: [],
+      estimated: [],
+      unavailable: [
+        "all scores (the crawler could not read the page)",
+        "onPage / headings / images / schema (no page HTML)",
+        "searchConsole / keywords / GEO (not queried for a blocked page)",
+      ],
+      simulated: false,
+      notes: [reason],
+    },
+  };
+}
+
 export async function runFullWebsiteAudit(
   options: AuditRunnerOptions
 ): Promise<FullWebsiteAuditReport> {
@@ -304,6 +446,18 @@ export async function runFullWebsiteAudit(
         html = "";
       }
     }
+  }
+
+  // A live fetch that failed or returned an error page is not an audit. Never
+  // score an empty/bot-protection response as if it were a real page.
+  if (!offline && (!fetchOk || statusCode === 0 || statusCode >= 400)) {
+    const reason =
+      statusCode === 403 || statusCode === 429
+        ? "The site blocked our crawler (bot protection / firewall)."
+        : statusCode === 0
+          ? "The site could not be reached (DNS, timeout or TLS error)."
+          : `The site returned HTTP ${statusCode}.`;
+    return buildBlockedReport({ targetUrl, statusCode, server, reason, startTime });
   }
 
   // 2. Normalized snapshot + real rules engine.

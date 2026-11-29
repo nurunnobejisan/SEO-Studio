@@ -67,9 +67,19 @@ def _links(path: Path) -> list[tuple[str, str]]:
     return result
 
 
+def _config_redirect_sources() -> set[str]:
+    """Routes served by next.config.mjs redirects have no page.tsx on disk."""
+    config = ROOT / "next.config.mjs"
+    if not config.is_file():
+        return set()
+    return set(re.findall(r"source:\s*['\"`]([^'\"`]+)['\"`]", config.read_text(encoding="utf-8")))
+
+
 def _app_route_exists(relative: str) -> bool:
     route = relative.strip("/")
     if not route:
+        return True
+    if "/" + route in _config_redirect_sources():
         return True
     candidates: list[Path] = [ROOT / "public" / route]
     for group in ("", "(app)", "(public)"):
@@ -129,7 +139,8 @@ def test_contributor_scaffolding_exists(relative_path: str) -> None:
     assert (ROOT / relative_path).is_file(), f"missing {relative_path}"
 
 
-def test_daily_session_route_is_documented_and_present() -> None:
-    """Guard the one root-absolute doc link against accidental route deletion."""
-    assert (ROOT / "src" / "app" / "daily-session" / "page.tsx").is_file()
+def test_daily_session_route_is_documented_and_redirects() -> None:
+    """Guard the one root-absolute doc link: it is a real 308, not a page."""
+    assert "/daily-session" in _config_redirect_sources()
+    assert not (ROOT / "src" / "app" / "daily-session" / "page.tsx").exists()
     assert "/daily-session" in (ROOT / "docs" / "DAILY_SESSION.md").read_text(encoding="utf-8")

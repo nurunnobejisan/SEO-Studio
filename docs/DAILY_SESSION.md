@@ -16,7 +16,7 @@ Open it at [`/daily-session`](/daily-session).
 ## Architecture
 
 ```text
-/daily-session (page)
+/daily-session (permanent 308 redirect to /)
         │  GET /  POST /  PATCH /  POST /run
         ▼
 ┌─────────────────────────────────────────────────────────┐

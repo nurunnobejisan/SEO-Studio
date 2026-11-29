@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { TaskExecutionError } from "@/tasks/keyword-research";
 import { resolveTaskRunner } from "@/tasks/registry";
+import { storageErrorResponse } from "@/lib/api/storage-errors";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -38,6 +39,8 @@ export async function POST(req: Request, context: { params: { taskId: string } }
       data: result.output,
     });
   } catch (e) {
+    const storageResponse = storageErrorResponse(e);
+    if (storageResponse) return storageResponse;
     if (e instanceof TaskExecutionError) {
       return NextResponse.json({ error: e.message, ...(e.details ?? {}) }, { status: e.statusCode });
     }

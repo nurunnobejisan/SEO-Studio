@@ -45,7 +45,7 @@ function base64UrlEncode(bytes: Uint8Array): string {
   return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
-function base64UrlDecode(value: string): Uint8Array {
+function base64UrlDecode(value: string): Uint8Array<ArrayBuffer> {
   const padded = value.replace(/-/g, "+").replace(/_/g, "/");
   const binary = atob(padded + "=".repeat((4 - (padded.length % 4)) % 4));
   const bytes = new Uint8Array(binary.length);
@@ -53,13 +53,6 @@ function base64UrlDecode(value: string): Uint8Array {
     bytes[i] = binary.charCodeAt(i);
   }
   return bytes;
-}
-
-/** Copies bytes into a plain ArrayBuffer for Web Crypto (TS lib.dom typing). */
-function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
-  const copy = new ArrayBuffer(bytes.byteLength);
-  new Uint8Array(copy).set(bytes);
-  return copy;
 }
 
 async function hmacKey(secret: string): Promise<CryptoKey> {
@@ -131,11 +124,15 @@ export async function verifySessionToken(token: string | null | undefined): Prom
 
   let valid = false;
   try {
+    // Pass Uint8Array views directly. The Edge runtime's Web Crypto rejects
+    // ArrayBuffers allocated in this realm ("not instance of ArrayBuffer"),
+    // which made signed sessions fail in middleware even though Node routes
+    // accepted the same cookie.
     valid = await crypto.subtle.verify(
       "HMAC",
       await hmacKey(secret),
-      toArrayBuffer(base64UrlDecode(signature)),
-      toArrayBuffer(new TextEncoder().encode(encoded)),
+      base64UrlDecode(signature),
+      new TextEncoder().encode(encoded),
     );
   } catch {
     return null;

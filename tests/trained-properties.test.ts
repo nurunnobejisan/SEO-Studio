@@ -34,11 +34,13 @@ describe("trained-properties.json dataset hygiene (A4)", () => {
     expect(dupes).toEqual([]);
   });
 
-  it("preserves intentional same-name variants with different category or url", () => {
+  it("has no remaining exact duplicates or same-name review groups", () => {
+    // The client-roster cleanup (fix #16) already merged the intentional
+    // variants and recorded every merge in docs/roster-merge-log.md.
     const result = dedupeTrainedProperties(rows);
     expect(result.removedPlaceholders).toHaveLength(0);
     expect(result.exactDuplicatesRemoved).toBe(0);
-    expect(result.reviewGroups.length).toBe(4);
+    expect(result.reviewGroups.length).toBe(0);
   });
 });
 

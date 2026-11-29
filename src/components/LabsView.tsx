@@ -10,6 +10,8 @@ import { GeoOverviewClient } from "@/components/pages/GeoOverviewClient";
 import { GeoCompsetClient } from "@/components/pages/GeoCompsetClient";
 import { InternalLinkLab } from "./InternalLinkLab";
 import dynamic from "next/dynamic";
+import { toast } from "@/components/ui/index";
+import { copyToClipboard } from "@/lib/clipboard";
 
 const TemplatesHubClient = dynamic(() =>
   import("./TemplatesHubClient").then((m) => m.TemplatesHubClient)
@@ -148,14 +150,20 @@ export function LabsView({
     }
   }, [schemaType, property]);
 
-  const handleCopySchema = () => {
-    navigator.clipboard?.writeText(generatedSchema);
+  const handleCopySchema = async () => {
+    if (!(await copyToClipboard(generatedSchema))) {
+      toast.error("Couldn't copy. Use the download option instead.");
+      return;
+    }
     setCopiedSchema(true);
     setTimeout(() => setCopiedSchema(false), 2000);
   };
 
-  const handleValidateWithGoogle = () => {
-    navigator.clipboard?.writeText(generatedSchema);
+  const handleValidateWithGoogle = async () => {
+    if (!(await copyToClipboard(generatedSchema))) {
+      toast.error("Couldn't copy the schema. Open the validator and paste it manually.");
+      return;
+    }
     setCopiedGoogleTest(true);
     const targetUrl = property?.url
       ? `https://search.google.com/test/rich-results?url=${encodeURIComponent(property.url)}`
@@ -241,8 +249,11 @@ export function LabsView({
     }
   }, [exportCms, property, generatedSchema]);
 
-  const handleCopyCms = () => {
-    navigator.clipboard?.writeText(exportedCmsCode);
+  const handleCopyCms = async () => {
+    if (!(await copyToClipboard(exportedCmsCode))) {
+      toast.error("Couldn't copy. Use the download option instead.");
+      return;
+    }
     setCopiedCms(true);
     setTimeout(() => setCopiedCms(false), 2000);
   };
@@ -369,20 +380,24 @@ export function LabsView({
     }
   }, [rawUrlInput, canonicalOpts]);
 
-  const handleCopyCanonical = () => {
-    if (normalizedResult.url) {
-      navigator.clipboard?.writeText(normalizedResult.url);
-      setCopiedCanonical(true);
-      setTimeout(() => setCopiedCanonical(false), 2000);
+  const handleCopyCanonical = async () => {
+    if (!normalizedResult.url) return;
+    if (!(await copyToClipboard(normalizedResult.url))) {
+      toast.error("Couldn't copy. Select and copy the URL manually.");
+      return;
     }
+    setCopiedCanonical(true);
+    setTimeout(() => setCopiedCanonical(false), 2000);
   };
 
-  const handleCopyTag = () => {
-    if (normalizedResult.tag) {
-      navigator.clipboard?.writeText(normalizedResult.tag);
-      setCopiedTag(true);
-      setTimeout(() => setCopiedTag(false), 2000);
+  const handleCopyTag = async () => {
+    if (!normalizedResult.tag) return;
+    if (!(await copyToClipboard(normalizedResult.tag))) {
+      toast.error("Couldn't copy. Select and copy the tag manually.");
+      return;
     }
+    setCopiedTag(true);
+    setTimeout(() => setCopiedTag(false), 2000);
   };
 
   return (

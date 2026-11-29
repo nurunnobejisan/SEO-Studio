@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { PageHeader } from "@/components/data/index";
 import { useWorkspace } from "@/components/shell/WorkspaceContext";
 import { Skeleton } from "@/components/ui/index";
+import { hasMatrixFor, matrixRowsFor } from "@/lib/keyword-deliverable";
 
 const Studio = dynamic(() => import("@/components/Studio"), {
   loading: () => <Skeleton className="h-96 w-full" />,
@@ -24,7 +25,11 @@ export function ContentStudioClient() {
         ]}
       />
 
-      <Studio initialStep={4} initialProperty={activeProperty} />
+      <Studio
+        initialStep={hasMatrixFor(activeProperty) ? 4 : 1}
+        initialMatrix={matrixRowsFor(activeProperty)}
+        initialProperty={activeProperty}
+      />
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
-import { storageDescriptor, type StorageDescriptor } from "@/core/storage";
+import { requireMemoryStore, storageDescriptor, type StorageDescriptor } from "@/core/storage";
 import type { CrawlPageRecord, CrawlRunRecord, CrawlRunStatus, CrawlQueueState, SiteCrawlSummary } from "./types";
 
 // Per-instance stores: without Supabase these vanish on every restart.
@@ -36,6 +36,7 @@ export async function createCrawlRun(opts: {
   };
 
   if (!isSupabaseConfigured()) {
+    requireMemoryStore();
     const rec: CrawlRunRecord = {
       id: randomUUID(),
       propertyId: opts.propertyId,
@@ -85,6 +86,7 @@ export async function createCrawlRun(opts: {
 
 export async function getCrawlRun(crawlRunId: string): Promise<CrawlRunRecord | null> {
   if (!isSupabaseConfigured()) {
+    requireMemoryStore();
     return memoryCrawlRuns.get(crawlRunId) ?? null;
   }
   const db = getSupabase();
@@ -95,6 +97,7 @@ export async function getCrawlRun(crawlRunId: string): Promise<CrawlRunRecord | 
 
 export async function getLatestCrawlRunForProperty(propertyId: string): Promise<CrawlRunRecord | null> {
   if (!isSupabaseConfigured()) {
+    requireMemoryStore();
     const runs = [...memoryCrawlRuns.values()]
       .filter((r) => r.propertyId === propertyId && r.status === "completed")
       .sort((a, b) => b.startedAt.localeCompare(a.startedAt));
@@ -117,6 +120,7 @@ export async function getLatestCrawlRunForProperty(propertyId: string): Promise<
 
 export async function listCrawlRuns(propertyId?: string): Promise<CrawlRunRecord[]> {
   if (!isSupabaseConfigured()) {
+    requireMemoryStore();
     return [...memoryCrawlRuns.values()]
       .filter((r) => !propertyId || r.propertyId === propertyId)
       .sort((a, b) => b.startedAt.localeCompare(a.startedAt));
@@ -142,6 +146,7 @@ export async function updateCrawlRunProgress(
   },
 ): Promise<CrawlRunRecord | null> {
   if (!isSupabaseConfigured()) {
+    requireMemoryStore();
     const existing = memoryCrawlRuns.get(crawlRunId);
     if (!existing) return null;
     const updated: CrawlRunRecord = {
@@ -180,6 +185,7 @@ export async function upsertCrawlPages(crawlRunId: string, pages: CrawlPageRecor
   if (pages.length === 0) return;
 
   if (!isSupabaseConfigured()) {
+    requireMemoryStore();
     const existing = memoryCrawlPages.get(crawlRunId) ?? [];
     const byUrl = new Map(existing.map((p) => [p.url, p]));
     for (const p of pages) byUrl.set(p.url, p);
@@ -222,6 +228,7 @@ export async function upsertCrawlPages(crawlRunId: string, pages: CrawlPageRecor
 
 export async function getCrawlPages(crawlRunId: string): Promise<CrawlPageRecord[]> {
   if (!isSupabaseConfigured()) {
+    requireMemoryStore();
     return memoryCrawlPages.get(crawlRunId) ?? [];
   }
 

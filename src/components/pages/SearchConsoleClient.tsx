@@ -5,10 +5,34 @@ import { Play, Search } from "lucide-react";
 import { DataTable, EmptyState, InlineAlert, KpiTile, PageHeader, TrendChart } from "@/components/data/index";
 import { useWorkspace } from "@/components/shell/WorkspaceContext";
 import { Badge, Button, Input } from "@/components/ui/index";
+import type { GscStatusReport } from "@/core/gsc/status";
 
 export function SearchConsoleClient() {
   const { activeProperty, auditReport, auditHistory, auditLoading, auditError, runFullWebsiteAudit } = useWorkspace();
   const [search, setSearch] = React.useState("");
+  const [connectionStatus, setConnectionStatus] = React.useState<GscStatusReport | null>(null);
+  const [checking, setChecking] = React.useState(false);
+
+  const checkConnection = React.useCallback(async () => {
+    setChecking(true);
+    try {
+      const params = activeProperty.url ? `?siteUrl=${encodeURIComponent(activeProperty.url)}` : "";
+      const res = await fetch(`/api/gsc/status${params}`);
+      if (!res.ok) throw new Error(`Status check failed (${res.status})`);
+      setConnectionStatus((await res.json()) as GscStatusReport);
+    } catch {
+      setConnectionStatus({
+        state: "invalid_credentials",
+        nextStep: "Could not reach the status endpoint. Retry, or check the deployment logs.",
+      });
+    } finally {
+      setChecking(false);
+    }
+  }, [activeProperty.url]);
+
+  React.useEffect(() => {
+    void checkConnection();
+  }, [checkConnection]);
 
   const gsc = auditReport?.searchConsole;
   const isConnected = Boolean(gsc?.isConnected);
@@ -46,6 +70,16 @@ export function SearchConsoleClient() {
         }
       />
 
+      {connectionStatus && (
+        <InlineAlert
+          variant={connectionStatus.state === "connected" ? "success" : "warning"}
+          title={`Search Console: ${connectionStatus.state.replace(/_/g, " ")}`}
+          description={checking ? "Checking connection…" : connectionStatus.nextStep}
+          onRetry={() => void checkConnection()}
+          retryLabel="Check connection"
+        />
+      )}
+
       {auditError && (
         <InlineAlert
           variant="error"
@@ -69,9 +103,12 @@ export function SearchConsoleClient() {
       ) : !isConnected ? (
         <InlineAlert
           variant="warning"
-          title="Google Search Console is not connected"
-          description="Configure GSC service-account credentials on the server to populate clicks, impressions, average position, and query cannibalization conflicts."
-          onRetry={() => void runFullWebsiteAudit()}
+          title="Search Console metrics are not available for this audit"
+          description={
+            connectionStatus?.nextStep ??
+            "Checking the service-account connection… use Check connection to see the exact state."
+          }
+          onRetry={() => void checkConnection()}
           retryLabel="Check connection"
         />
       ) : (

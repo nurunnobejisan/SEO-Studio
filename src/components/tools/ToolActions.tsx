@@ -3,6 +3,7 @@
 import * as React from "react";
 import { Check, Copy, Download } from "lucide-react";
 import { Button, toast } from "@/components/ui/index";
+import { copyToClipboard } from "@/lib/clipboard";
 
 export function downloadTextFile(
   content: string,
@@ -37,14 +38,13 @@ export function ToolOutputActions({
 
   async function handleCopy() {
     if (!content || disabled) return;
-    try {
-      await navigator.clipboard.writeText(content);
-      setCopied(true);
-      toast.success("Copied to clipboard");
-      setTimeout(() => setCopied(false), 1800);
-    } catch {
+    if (!(await copyToClipboard(content))) {
       toast.error("Clipboard access unavailable");
+      return;
     }
+    setCopied(true);
+    toast.success("Copied to clipboard");
+    setTimeout(() => setCopied(false), 1800);
   }
 
   function handleDownload() {

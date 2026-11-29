@@ -24,6 +24,7 @@ import {
   type CmsPlatform,
   type SessionStatus,
 } from "@/lib/platform/client";
+import { isEphemeralStorage, type PublicHealth } from "@/lib/platform/health";
 
 type Tab = "overview" | "approvals" | "history" | "audit" | "targets" | "heal" | "outcomes";
 
@@ -64,6 +65,24 @@ export function OperatorConsole() {
   const [session, setSession] = useState<SessionStatus | null>(null);
   const [tokenInput, setTokenInput] = useState("");
   const [signingIn, setSigningIn] = useState(false);
+  const [publicHealth, setPublicHealth] = useState<PublicHealth | null>(null);
+  const [healthChecked, setHealthChecked] = useState(false);
+
+  /* The public health probe needs no session, so fetch it regardless of auth. */
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/platform/health", { cache: "no-store" })
+      .then(async (res) => (res.ok ? ((await res.json()) as PublicHealth) : null))
+      .catch(() => null)
+      .then((status) => {
+        if (cancelled) return;
+        setPublicHealth(status);
+        setHealthChecked(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   /* Resolve the session (signed cookie) or fall back to dev auth. */
   useEffect(() => {
@@ -193,6 +212,12 @@ export function OperatorConsole() {
   }
 
   const role = actor.role;
+  const signedIn = Boolean(actor.id);
+  const focusSignIn = () => {
+    const input = document.getElementById("operator-token");
+    input?.scrollIntoView({ block: "center" });
+    (input as HTMLInputElement | null)?.focus();
+  };
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950">
@@ -216,9 +241,19 @@ export function OperatorConsole() {
 
           <div className="flex flex-wrap items-center gap-2">
             <span className="flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-tiny font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-              <span className={`h-1.5 w-1.5 rounded-full ${data.health?.ok ? "bg-emerald-500" : "bg-rose-500"}`} />
-              {data.health?.ok ? "online" : "offline"}
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${(publicHealth ?? data.health)?.ok ? "bg-emerald-500" : healthChecked ? "bg-rose-500" : "bg-amber-500"}`}
+              />
+              {(publicHealth ?? data.health)?.ok ? "online" : healthChecked ? "offline" : "checking…"}
             </span>
+            {isEphemeralStorage(publicHealth?.storage) && (
+              <span
+                title="Platform state is held in memory or /tmp and is lost on every Vercel cold start. Configure Supabase durable storage."
+                className="rounded-full bg-amber-100 px-2.5 py-1 text-tiny font-semibold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300"
+              >
+                ephemeral storage
+              </span>
+            )}
             {session?.devAuth ? (
               <select
                 aria-label="Acting role"
@@ -251,7 +286,7 @@ export function OperatorConsole() {
           </div>
         </div>
 
-        <nav className="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-4 pb-2 sm:px-6">
+        {signedIn && <nav className="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-4 pb-2 sm:px-6">
           {TABS.map((item) => {
             const active = tab === item.id;
             const pending = item.id === "approvals" ? data.approvals.filter((a) => a.status === "pending").length : 0;
@@ -273,7 +308,7 @@ export function OperatorConsole() {
               </button>
             );
           })}
-        </nav>
+        </nav>}
       </header>
 
       <main className="mx-auto max-w-7xl space-y-5 px-4 py-6 sm:px-6">
@@ -330,13 +365,38 @@ export function OperatorConsole() {
           </div>
         )}
 
-        {loading && !data.health ? (
+        {!signedIn ? (
+          <div className="rounded-2xl border border-slate-200 bg-white px-5 py-6 dark:border-slate-800 dark:bg-slate-900">
+            <p className="text-body font-semibold text-slate-800 dark:text-slate-100">
+              Sign in with the operator token to view runtime status.
+            </p>
+            <p className="mt-1 text-caption text-slate-500 dark:text-slate-400">
+              No protected request has been made, so no endpoint is reported as unreachable.
+              {publicHealth
+                ? ` Public health: online · storage: ${publicHealth.storage}.`
+                : healthChecked
+                  ? " Public health is unavailable; retry in a moment."
+                  : " Checking public health…"}
+            </p>
+            <Button size="sm" className="mt-3" onClick={focusSignIn}>
+              Sign in
+            </Button>
+          </div>
+        ) : loading && !data.health ? (
           <div className="flex items-center justify-center gap-3 py-24 text-body text-slate-400">
             <Spinner /> Loading platform runtime…
           </div>
         ) : (
           <>
-            {tab === "overview" && <OverviewPanel data={data} onRefresh={() => void load()} />}
+            {tab === "overview" && (
+              <OverviewPanel
+                data={data}
+                onRefresh={() => void load()}
+                publicHealth={publicHealth}
+                signedIn={signedIn}
+                onSignIn={focusSignIn}
+              />
+            )}
 
             {tab === "approvals" && (
               <ApprovalsPanel

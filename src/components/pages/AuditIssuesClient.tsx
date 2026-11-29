@@ -151,6 +151,15 @@ export function AuditIssuesClient() {
         />
       )}
 
+      {auditReport?.blocked && (
+        <InlineAlert
+          variant="warning"
+          title="No page issues were measured"
+          description={`${auditReport.blocked.reason} The only recorded issue is that the crawl was blocked; all other dimensions are unavailable.`}
+          onRetry={() => void runFullWebsiteAudit()}
+        />
+      )}
+
       {/* Filter bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
