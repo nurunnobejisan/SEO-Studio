@@ -774,3 +774,50 @@ interventions; pooling them would attribute one model's effect to the other.
 
 **Reverse.** Add a deliberately named `pooled` view that computes the union
 explicitly; never silently merge the two buckets.
+
+---
+
+## 2026-11-29 — v3 WP2
+
+### D-046 — The outcome ranker may only see de-identified categorical features
+
+**Decision.** `ml/judgment/features.py` accepts only `changeKind`, `pageType`,
+`pack`, `magnitudeBand`, a control-adjusted effect label, a de-identified
+baseline prediction, and `measuredAt`. `assert_deidentified()` walks nested
+values and refuses forbidden keys (text, URLs, queries, property/tenant ids,
+prompts, raw inputs/outputs, reviewer names) and unknown top-level fields. The
+effect is used as the label, never as an input feature.
+
+**Reason.** Client data must never enter shared weights. A model that can see
+page text or URLs could memorize a property; a model that sees its own label
+would learn nothing but leakage.
+
+**Reverse.** Add a key to `ALLOWED_KEYS` only with a written de-identification
+argument and a new D-number. Do not widen the list to make a dataset load.
+
+### D-047 — A learned ranker must beat `judgeOutcomes` on both sign and order
+
+**Decision.** `ml/judgment/eval.py` uses a time-ordered holdout (oldest rows
+train, newest test). The learned model replaces the baseline only when it wins
+both sign accuracy and pairwise ranking on non-tied measured pairs. Missing
+baseline predictions make the result `not_testable`, and the baseline wins by
+default. No shuffling, no random seed, no silent fallback to a better split.
+
+**Reason.** `judgeOutcomes` is the honest baseline already shipped. A model that
+only wins a convenient split would turn an estimate into a false impact claim.
+
+**Reverse.** Change the comparison only with new held-out evidence and a new
+D-number; never by editing the fixture expectations.
+
+### D-048 — The TS learned ranker is order-only and off by default
+
+**Decision.** `src/core/judgment/learned.ts` ports only `predict` from Python.
+It runs only when `ML_LEARNED_RANKER=on`, returns `provenance: "estimated"`,
+and reorders existing suggestions without hiding, dropping or re-scoring any
+rules finding. Exported model JSON is ignored by git.
+
+**Reason.** The app must remain useful with zero trained weights. Ordering is a
+safe seam to exercise the ranker without letting it become a gatekeeper.
+
+**Reverse.** Any use that suppresses a rules finding, changes a score, or is
+enabled by default needs a new D-number and a human promotion decision.

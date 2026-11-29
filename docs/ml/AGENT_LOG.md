@@ -38,6 +38,18 @@ data` / `after window filling` statuses and a 20-change floor, operator-only
 `/api/operator/fix-outcomes`, a settings page, Supabase migration `0007`, and
 tests. Decisions D-043–D-045 recorded. No outcomes were invented.
 
+### WP2 — Outcome ranker (`ml/v3-wp2-outcome-ranker`)
+
+Built a de-identified ranker under `ml/judgment/` (allow-listed categorical
+features only; recursive refusal of URLs, text, queries, property/tenant ids,
+prompts and raw outputs), a stdlib averaged-perceptron trainer, an honest
+time-ordered holdout comparison with `judgeOutcomes`, and a minimal TS parity
+port under `src/core/judgment/learned.ts`. The TS path is order-only,
+`estimated`, and off unless `ML_LEARNED_RANKER=on`; it never removes or
+re-scores a rules finding. Model exports are git-ignored. There are still **0**
+measured `OutcomeRecord`s, so no model was trained, promoted or deployed; the
+CLI refuses the tiny fixture sets. Decisions D-046–D-048 recorded.
+
 ---
 
 # SEO-Studio AI SEO Model (v1) — Agent Log
