@@ -34,6 +34,16 @@ export function apiErrorMessage(body: unknown): string | undefined {
   }
   return message || code || undefined;
 }
+/** True for 401/403 responses that require an operator sign-in (not rate limits). */
+export function isAuthErrorCode(status: number, body?: unknown): boolean {
+  if (status !== 401 && status !== 403) return false;
+  if (!body || typeof body !== "object") return true;
+  const error = (body as Record<string, unknown>).error;
+  if (!error || typeof error !== "object") return true;
+  const code = (error as Record<string, unknown>).code;
+  return typeof code !== "string" || !code.startsWith("rate_");
+}
+
 const EXTENSION_SYNC_CONFIG_KEY = "seo_studio_api_sync_config";
 
 /** Reads the operator bearer token saved in client config storage, if any. */

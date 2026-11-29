@@ -138,25 +138,23 @@ describe("WP3 — shared schema types and output gates", () => {
     expect(badRes.failures).toContain("missing_brand");
   });
 
-  it("retries once on the free chain when adapter fails its gate and never logs prompts or outputs", async () => {
+  it("falls back to deterministic (never a hosted chain) when the own model fails its gate", async () => {
     snapshotEnv();
     setEnv({
+      NODE_ENV: "test",
       CUSTOM_MODEL_ENDPOINT: SAFE_ENDPOINT,
-      CUSTOM_MODEL_ID: "seo-studio-tuned-v1",
+      CUSTOM_MODEL_ID: "own-v1",
       AI_ADAPTER_MODE: "on",
-      GROQ_API_KEY: "groq-test-key",
     });
 
     const secretPrompt = "SECRET_PROMPT_MARKER_DO_NOT_LOG";
-    const secretAdapterBad = '{"@context":"https://schema.org","@type":"InvalidHallucinatedType","note":"SECRET_ADAPTER_OUT"}';
-    const goodFallback = '{"@context":"https://schema.org","@type":"Hotel","name":"Grand Hotel"}';
+    const badOutput = '{"@context":"https://schema.org","@type":"InvalidHallucinatedType","note":"SECRET_OWN_OUT"}';
 
-    const fetchMock = vi.fn(async (url: unknown) => {
-      if (String(url) === SAFE_ENDPOINT) {
-        return jsonResponse({ choices: [{ message: { content: secretAdapterBad } }] });
-      }
-      return jsonResponse({ choices: [{ message: { content: goodFallback } }] });
-    });
+    const fetchMock = vi.fn(async (url: unknown) =>
+      String(url).includes("/health")
+        ? jsonResponse({ ok: true })
+        : jsonResponse({ choices: [{ message: { content: badOutput } }] }),
+    );
     vi.stubGlobal("fetch", fetchMock);
 
     const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
@@ -169,16 +167,14 @@ describe("WP3 — shared schema types and output gates", () => {
       task: "schema_generation",
     });
 
-    expect(out).toBe(goodFallback);
-    expect(fetchMock).toHaveBeenCalledTimes(2);
-    expect(String(fetchMock.mock.calls[0]?.[0])).toBe(SAFE_ENDPOINT);
-    expect(String(fetchMock.mock.calls[1]?.[0])).toContain("api.groq.com");
-
-    const counters = getAdapterGateCounters();
-    expect(counters["schema_generation|seo-studio-tuned:seo-studio-tuned-v1|fail"]).toBe(1);
-    expect(
-      counters["schema_generation|seo-studio-tuned:seo-studio-tuned-v1|code:unknown_schema_type:InvalidHallucinatedType"],
-    ).toBe(1);
+    expect(out).not.toBe(badOutput);
+    expect(out).not.toContain("InvalidHallucinatedType");
+    expect(out.length).toBeGreaterThan(0);
+    for (const call of fetchMock.mock.calls) {
+      const url = String(call[0]);
+      expect(url).toContain("example.com");
+      expect(url).not.toContain("api.groq.com");
+    }
 
     const allLogs = [
       ...logSpy.mock.calls.flat(),
@@ -186,14 +182,15 @@ describe("WP3 — shared schema types and output gates", () => {
       ...errSpy.mock.calls.flat(),
     ].join(" ");
     expect(allLogs).not.toContain(secretPrompt);
-    expect(allLogs).not.toContain("SECRET_ADAPTER_OUT");
+    expect(allLogs).not.toContain("SECRET_OWN_OUT");
   });
 
-  it("passes adapter output directly when gate succeeds", async () => {
+  it("returns own-model output unchanged when its gate succeeds", async () => {
     snapshotEnv();
     setEnv({
+      NODE_ENV: "test",
       CUSTOM_MODEL_ENDPOINT: SAFE_ENDPOINT,
-      CUSTOM_MODEL_ID: "seo-studio-tuned-v1",
+      CUSTOM_MODEL_ID: "own-v1",
       AI_ADAPTER_MODE: "on",
       GROQ_API_KEY: "groq-test-key",
     });
@@ -204,8 +201,10 @@ describe("WP3 — shared schema types and output gates", () => {
       name: "Ocean Resort",
     });
 
-    const fetchMock = vi.fn(async () =>
-      jsonResponse({ choices: [{ message: { content: validSchema } }] }),
+    const fetchMock = vi.fn(async (url: unknown) =>
+      String(url).includes("/health")
+        ? jsonResponse({ ok: true })
+        : jsonResponse({ choices: [{ message: { content: validSchema } }] }),
     );
     vi.stubGlobal("fetch", fetchMock);
 
@@ -215,8 +214,10 @@ describe("WP3 — shared schema types and output gates", () => {
       task: "schema_generation",
     });
     expect(out).toBe(validSchema);
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    for (const call of fetchMock.mock.calls) {
+      expect(String(call[0])).not.toContain("api.groq.com");
+    }
     const counters = getAdapterGateCounters();
-    expect(counters["schema_generation|seo-studio-tuned:seo-studio-tuned-v1|pass"]).toBe(1);
+    expect(counters["schema_generation|seo-studio-tuned:own-v1|pass"]).toBe(1);
   });
 });

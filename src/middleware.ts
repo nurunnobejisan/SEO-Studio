@@ -3,31 +3,32 @@
  * limiting, and security headers.
  *
  * Operator-protected `/api/*` routes (via `requireOperator` in `lib/security/operator.ts`):
- *   1. All non-GET/HEAD/OPTIONS `/api/*` requests:
- *      `/api/ai-training`, `/api/audit-report`, `/api/brain`, `/api/bucket`,
- *      `/api/client-email`, `/api/content-similarity`, `/api/crawl-property`,
- *      `/api/daily-session`, `/api/daily-session/run`, `/api/drive-sync`,
- *      `/api/full-audit`, `/api/generate-hc`, `/api/generate-kr`,
- *      `/api/geo/check`, `/api/heading-audit`, `/api/image-audit`, `/api/ingest`,
- *      `/api/outcomes`, `/api/platform/*` (except `/api/platform/session`,
- *      which performs its own token exchange), `/api/property-autofill`,
- *      `/api/runs`, `/api/select-kw`,
- *      `/api/semrush-pull`, `/api/seo-visibility-report`, `/api/sitemap-audit`,
- *      `/api/tasks/[taskId]/run`, `/api/tasks/site-crawl/run`,
- *      `/api/templates/inspect`, `/api/training-triples`,
- *      `/api/training-triples/review`, `/api/visibility`,
- *      `/api/visibility/gaps`, `/api/visibility-suite`.
- *   2. Costly / crawl / LLM GET routes (`PROTECTED_GET_ROUTE_PREFIXES`):
- *      `/api/brain`, `/api/full-audit`, `/api/heading-audit`,
- *      `/api/image-audit`, `/api/geo/check`.
+ *   1. All non-GET/HEAD/OPTIONS `/api/*` requests, except the deterministic
+ *      public audit endpoints when PUBLIC_AUDIT_MODE is on (default).
+ *   2. Costly / crawl / LLM GET routes (`PROTECTED_GET_ROUTE_PREFIXES`).
+ *
+ * Public audit mode opens `/api/full-audit` and `/api/tasks/site-crawl/run`
+ * only. Those endpoints run deterministic engines, never a model. Model-backed
+ * rewriting, CMS writes, platform APIs and Drive sync stay operator-only.
+ * Anonymous calls are capped at 5 audits / 10 minutes per IP.
  *
  * Rate-limit state is per instance (see `lib/security/rate-limit.ts`); it is an
  * abuse brake, not a billing quota.
  */
 
 import { NextResponse, type NextRequest } from "next/server";
-import { requireOperator, requiresOperatorAuth } from "./lib/security/operator";
-import { clientKey, consume, limitForRequest } from "./lib/security/rate-limit";
+import {
+  PUBLIC_AUDIT_HEADER,
+  isPublicDeterministicAuditRoute,
+  requireOperator,
+  requiresOperatorAuth,
+} from "./lib/security/operator";
+import {
+  RATE_LIMITS,
+  clientKey,
+  consume,
+  limitForRequest,
+} from "./lib/security/rate-limit";
 
 const SECURITY_HEADERS: Record<string, string> = {
   "X-Content-Type-Options": "nosniff",
@@ -96,20 +97,36 @@ export async function middleware(req: NextRequest): Promise<NextResponse> {
   // The sign-in route must be reachable without the bearer token it issues;
   // its own POST handler validates PLATFORM_OPERATOR_TOKEN. CSRF and rate
   // limiting above still apply.
-  if (pathname !== "/api/platform/session" && requiresOperatorAuth(pathname, req.method)) {
+  //
+  // The public marker is always stripped and only set by middleware itself,
+  // so a client cannot claim public status on protected routes. Route handlers
+  // use it to stay deterministic and to cap crawl depth.
+  const requestHeaders = new Headers(req.headers);
+  requestHeaders.delete(PUBLIC_AUDIT_HEADER);
+  const publicAudit = isPublicDeterministicAuditRoute(pathname, req.method);
+  if (publicAudit) {
+    requestHeaders.set(PUBLIC_AUDIT_HEADER, "1");
+  } else if (pathname !== "/api/platform/session" && requiresOperatorAuth(pathname, req.method)) {
     const auth = await requireOperator(req);
     if (!auth.ok) {
+      // Stable error shape for clients mapping `unauthorized` to a sign-in CTA.
       return jsonError(auth.status, auth.code, auth.message);
     }
   }
 
-  const rule = limitForRequest(pathname, req.method);
-  const result = consume(`api:${clientKey(req.headers)}:${pathname.split("/").slice(0, 3).join("/")}`, rule);
+  const ip = clientKey(req.headers);
+  const rule = publicAudit ? RATE_LIMITS.publicAudit : limitForRequest(pathname, req.method);
+  const key = publicAudit
+    ? `public-audit:${ip}`
+    : `api:${ip}:${pathname.split("/").slice(0, 3).join("/")}`;
+  const result = consume(key, rule);
   if (!result.allowed) {
     return jsonError(
       429,
       "rate_limited",
-      "Too many requests. Please retry shortly.",
+      publicAudit
+        ? "Anonymous audit limit reached. Sign in as operator for unlimited runs."
+        : "Too many requests. Please retry shortly.",
       {
         "Retry-After": String(result.retryAfter),
         "X-RateLimit-Limit": String(rule.limit),
@@ -119,7 +136,9 @@ export async function middleware(req: NextRequest): Promise<NextResponse> {
     );
   }
 
-  const response = NextResponse.next();
+  const response = publicAudit
+    ? NextResponse.next({ request: { headers: requestHeaders } })
+    : NextResponse.next();
   response.headers.set("X-RateLimit-Limit", String(rule.limit));
   response.headers.set("X-RateLimit-Remaining", String(result.remaining));
   response.headers.set("X-RateLimit-Reset", String(Math.ceil(result.resetAt / 1000)));

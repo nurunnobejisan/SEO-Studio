@@ -6,7 +6,8 @@
  * bigram/trigram model captures lexical-semantic overlap well enough for
  * retrieving the small, curated SEO knowledge base.
  *
- * Swap in a provider embedder (Voyage/OpenAI/Gemini) by implementing Embedder.
+ * `EMBEDDINGS_ENDPOINT` is only for the operator-owned `ml/serve/embed_server.py`
+ * service; hosted embedding APIs are never contacted.
  */
 
 import type { Embedder } from "../types.ts";
@@ -118,13 +119,28 @@ function isPrivateLiteralHost(hostname: string): boolean {
   return false;
 }
 
+export interface EndpointGuardOptions {
+  /**
+   * Dev-only exact-match loopback allowance. When set, a private literal host
+   * is accepted **only** if `raw.trim() === devLoopbackUrl.trim()` and
+   * `NODE_ENV !== "production"`. Production SSRF checks are never weakened.
+   */
+  devLoopbackUrl?: string;
+  env?: Record<string, string | undefined>;
+  /** Accept a public endpoint that is explicitly configured in `EMBEDDINGS_ENDPOINT`. */
+  allowConfiguredEndpoint?: boolean;
+}
+
 /**
- * Syntactic SSRF check for the embeddings endpoint: http(s) only, no
- * credentials, no private/internal literal hosts. DNS resolution is handled
- * per request by `safeFetch` (src/lib/security/egress.ts), which re-validates
- * every redirect hop.
+ * Syntactic SSRF check for an operator-owned endpoint: http(s) only, no
+ * credentials, no private/internal literal hosts (unless the dev-only exact
+ * loopback allowance applies). DNS resolution is re-checked per request by
+ * `safeFetch` (src/lib/security/egress.ts) on every redirect hop.
  */
-export function isSafeEmbeddingsEndpoint(raw: string): boolean {
+export function isSafeEmbeddingsEndpoint(
+  raw: string,
+  options: EndpointGuardOptions = {},
+): boolean {
   let url: URL;
   try {
     url = new URL(raw);
@@ -137,7 +153,35 @@ export function isSafeEmbeddingsEndpoint(raw: string): boolean {
   if (url.username || url.password) {
     return false;
   }
-  return !isPrivateLiteralHost(url.hostname);
+  const env = options.env ?? (typeof process !== "undefined" ? process.env : {});
+  const expected = options.devLoopbackUrl?.trim();
+  const devAllowed =
+    Boolean(expected) &&
+    raw.trim() === expected &&
+    (env.NODE_ENV ?? "").toLowerCase() !== "production" &&
+    ["localhost", "127.0.0.1", "0.0.0.0", "::1"].includes(
+      url.hostname.toLowerCase().replace(/^\[|\]$/g, ""),
+    );
+  return devAllowed || !isPrivateLiteralHost(url.hostname);
+}
+
+/**
+ * `EMBEDDINGS_ENDPOINT` must point at our own embed server (`/embed` route).
+ * This rejects hosted embedding APIs even if their URL passes the SSRF guard.
+ */
+export function isOwnEmbeddingsEndpoint(raw: string, options: EndpointGuardOptions = {}): boolean {
+  if (!isSafeEmbeddingsEndpoint(raw, options)) return false;
+  try {
+    const path = new URL(raw).pathname.replace(/\/+$/, "");
+    if (path === "/embed" || path.endsWith("/embed")) return true;
+    // A public URL is still our own service when the operator explicitly set it
+    // as EMBEDDINGS_ENDPOINT (the env-driven factory passes this flag).
+    if (!options.allowConfiguredEndpoint) return false;
+    const env = options.env ?? (typeof process !== "undefined" ? process.env : {});
+    return raw.trim() === env?.EMBEDDINGS_ENDPOINT?.trim();
+  } catch {
+    return false;
+  }
 }
 
 export interface HttpEmbedderOptions {
@@ -154,6 +198,11 @@ export interface HttpEmbedderOptions {
   fetchImpl?: typeof fetch;
   /** Response cap in bytes (default 8 MB — one vector batch is small). */
   maxResponseBytes?: number;
+  /** Dev-only exact-match loopback allowance (see `EndpointGuardOptions`). */
+  devLoopbackUrl?: string;
+  env?: Record<string, string | undefined>;
+  /** Accept the exact public URL configured in `EMBEDDINGS_ENDPOINT`. */
+  allowConfiguredEndpoint?: boolean;
 }
 
 /** How many distinct texts to keep vectors for (bounds memory). */
@@ -177,16 +226,20 @@ export function createHttpEmbedder(
   endpoint: string,
   options: HttpEmbedderOptions = {},
 ): HttpEmbedder {
-  if (!isSafeEmbeddingsEndpoint(endpoint)) {
+  const guardOptions = {
+    devLoopbackUrl: options.devLoopbackUrl,
+    env: options.env ?? process.env,
+  };
+  if (!isOwnEmbeddingsEndpoint(endpoint, guardOptions)) {
     throw new EmbeddingError(
-      `EMBEDDINGS_ENDPOINT failed the SSRF guard (https required, no private hosts): ${endpoint}`,
+      `EMBEDDINGS_ENDPOINT must be a self-hosted /embed endpoint with a safe URL: ${endpoint}`,
     );
   }
 
   const {
     timeoutMs = 10_000,
     apiKey,
-    dimensions: advisoryDimensions = 1536,
+    dimensions: advisoryDimensions = 256,
     fetchImpl,
     maxResponseBytes = 8_000_000,
   } = options;
@@ -239,11 +292,16 @@ export function createHttpEmbedder(
     } else {
       // Lazy: keeps `node:dns` out of any bundle that never constructs an
       // HttpEmbedder (ai/rag is imported by client-adjacent code paths).
-      const { safeFetch } = await import("../../src/lib/security/egress.ts");
-      const result = await safeFetch(
+      const { allowlistedFetch } = await import("../../src/lib/security/egress.ts");
+      const result = await allowlistedFetch(
         endpoint,
         { method: "POST", headers, body },
-        { timeoutMs, maxRedirects: 0 },
+        {
+          timeoutMs,
+          maxRedirects: 0,
+          allowDevLoopbackUrl: options.devLoopbackUrl,
+          env: guardOptions.env,
+        },
       );
       response = result.response;
     }
@@ -349,9 +407,11 @@ export interface EmbedderFromEnvOptions extends HttpEmbedderOptions {
  *
  * - `EMBEDDINGS_ENDPOINT` unset → deterministic offline hashing embedder
  *   (CI and the extension keep working with no network — the Phase 0 rule);
- * - set → SSRF-validated `HttpEmbedder`. Construction throws on an unsafe
- *   endpoint; there is no per-request fallback to hashing (D-018), because a
- *   silent fallback would mix vector spaces.
+ * - set → SSRF-validated `HttpEmbedder` for our own `/embed` server.
+ *   Construction throws on an unsafe or non-own endpoint; there is no
+ *   per-request fallback to hashing (D-018), because a silent fallback would
+ *   mix vector spaces. In development only, an exact loopback URL equal to
+ *   `EMBEDDINGS_ENDPOINT` is accepted for the local dev loopback.
  */
 export function createEmbedderFromEnv(options: EmbedderFromEnvOptions = {}): Embedder {
   const env =
@@ -361,5 +421,9 @@ export function createEmbedderFromEnv(options: EmbedderFromEnvOptions = {}): Emb
     return createHashingEmbedder(options.dimensions ?? 256);
   }
   const { env: _env, ...httpOptions } = options;
-  return createHttpEmbedder(endpoint, httpOptions);
+  return createHttpEmbedder(endpoint, {
+    ...httpOptions,
+    env,
+    devLoopbackUrl: endpoint,
+  });
 }

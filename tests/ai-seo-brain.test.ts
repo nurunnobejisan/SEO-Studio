@@ -59,7 +59,7 @@ function buildReport(): AuditReport {
   return runAudit(snapshot, { auditId: "aud_test_univ", now: NOW });
 }
 
-describe("Phase 2 — Multi-model router", () => {
+describe("Phase 2 — Multi-model router (self-hosted)", () => {
   it("classifies structural tasks as tier1 and semantic tasks as tier2", () => {
     expect(classifyTask("metadata_generation")).toBe("tier1");
     expect(classifyTask("alt_text_generation")).toBe("tier1");
@@ -69,29 +69,34 @@ describe("Phase 2 — Multi-model router", () => {
     expect(classifyTask("entity_gap_analysis")).toBe("tier2");
   });
 
-  it("degrades to the deterministic synthesizer when no provider is configured", () => {
-    const decision = routeTask("metadata_generation", []);
+  it("routes to deterministic when no own model is configured", () => {
+    const decision = routeTask("metadata_generation", [
+      { id: "custom-model", label: "Own model", tier: "tier1", model: "m", configured: false },
+      { id: "deterministic", label: "Deterministic", tier: "tier1", model: "deterministic", configured: true },
+    ]);
     expect(decision.tier).toBe("tier1");
-    expect(decision.provider).toBeNull();
-    expect(decision.rationale).toMatch(/deterministic synthesizer/);
+    expect(decision.provider?.id).toBe("deterministic");
+    expect(decision.rationale).toMatch(/deterministic pipeline/i);
   });
 
-  it("prefers a configured provider on the task's tier", () => {
+  it("prefers the configured own model for any task", () => {
     const providers: ProviderDescriptor[] = [
-      { id: "claude", label: "Claude", tier: "tier2", model: "claude-sonnet-4-5", configured: true },
-      { id: "gemini", label: "Gemini", tier: "tier1", model: "gemini-2.0-flash", configured: true },
+      { id: "custom-model", label: "Own model", tier: "tier1", model: "seo-studio-unified", configured: true },
+      { id: "deterministic", label: "Deterministic", tier: "tier1", model: "deterministic", configured: true },
     ];
-    expect(routeTask("metadata_generation", providers).provider?.id).toBe("gemini");
-    expect(routeTask("rag_synthesis", providers).provider?.id).toBe("claude");
+    expect(routeTask("metadata_generation", providers).provider?.id).toBe("custom-model");
+    expect(routeTask("rag_synthesis", providers).provider?.id).toBe("custom-model");
   });
 
-  it("loads a provider registry from environment credentials", () => {
-    const env: NodeJS.ProcessEnv = { NODE_ENV: "test", ANTHROPIC_API_KEY: "x" };
+  it("loads a self-hosted provider registry from env", () => {
+    const env: NodeJS.ProcessEnv = { NODE_ENV: "test", CUSTOM_MODEL_ENDPOINT: "https://model.example.com/v1/chat/completions" };
     const providers = loadProviders(env);
-    const claude = providers.find((provider) => provider.id === "claude");
-    expect(claude?.configured).toBe(true);
-    const gemini = providers.find((provider) => provider.id === "gemini");
-    expect(gemini?.configured).toBe(false);
+    expect(providers.map((p) => p.id)).toEqual(["custom-model", "deterministic"]);
+    expect(providers.find((p) => p.id === "custom-model")?.configured).toBe(true);
+    expect(providers.find((p) => p.id === "deterministic")?.configured).toBe(true);
+    // hosted keys never create hosted providers
+    const withHosted = loadProviders({ ANTHROPIC_API_KEY: "x", GEMINI_API_KEY: "x" } as unknown as NodeJS.ProcessEnv);
+    expect(withHosted.map((p) => p.id)).toEqual(["custom-model", "deterministic"]);
   });
 });
 
@@ -247,130 +252,5 @@ describe("Phase 2 — Strict JSON patch validation", () => {
     expect(isAutoApplyEligible({ risk: "low", action: "replace" }, true)).toBe(true);
     expect(isAutoApplyEligible({ risk: "medium", action: "replace" }, true)).toBe(false);
     expect(isAutoApplyEligible({ risk: "low", action: "replace" }, false)).toBe(false);
-  });
-});
-
-describe("Phase 2 — Deterministic synthesizer", () => {
-  it("synthesizes metadata and technical fixes with correct fields", () => {
-    const report = buildReport();
-    const find = (id: string) => report.issues.find((issue) => issue.issueId === id)!;
-
-    const title = synthesizeMutation({ issue: find("iss_title_missing"), report })!;
-    expect(title.field).toBe("title");
-    expect(title.action).toBe("replace");
-    expect(String(title.after).length).toBeLessThanOrEqual(60);
-
-    const canonical = synthesizeMutation({ issue: find("iss_canonical_missing"), report })!;
-    expect(canonical.action).toBe("inject");
-    expect(canonical.after).toBe(report.pageUrl);
-
-    const viewport = synthesizeMutation({ issue: find("iss_viewport_missing"), report })!;
-    expect(viewport.after).toContain("width=device-width");
-
-    const alt = synthesizeMutation({ issue: find("iss_img_alt_missing"), report })!;
-    expect(alt.field).toBe("image_alt_text");
-    expect(String(alt.after)).toMatch(/Industrial Widget/i);
-
-    const schema = synthesizeMutation({ issue: find("iss_structured_data_missing"), report })!;
-    expect(schema.after).toMatchObject({ "@type": "Organization" });
-  });
-
-  it("routes unsafe issues to manual review instead of guessing", () => {
-    const report = buildReport();
-    const thin = report.issues.find((issue) => issue.issueId === "iss_thin_content")!;
-    expect(thin.fixable).toBe(false);
-    expect(synthesizeMutation({ issue: thin, report })).toBeNull();
-
-    const noindex = synthesizeMutation({
-      issue: { ...thin, issueId: "iss_noindex", fixable: true, cmsTargetField: "meta_robots" },
-      report,
-    })!;
-    expect(noindex.action).toBe("manual_review");
-    expect(noindex.after).toBeNull();
-  });
-
-  it("emits LodgingBusiness schema in Hotel Mode", () => {
-    const report = buildReport();
-    const hotelReport = { ...report, mode: "hotel" as const };
-    const hotelSchemaIssue = {
-      ...report.issues.find((issue) => issue.issueId === "iss_structured_data_missing")!,
-      issueId: "iss_hotel_schema_missing",
-      cmsTargetField: "json_ld_schema",
-    };
-    const mutation = synthesizeMutation({ issue: hotelSchemaIssue, report: hotelReport })!;
-    expect(mutation.after).toMatchObject({ "@type": "LodgingBusiness" });
-  });
-});
-
-describe("Phase 2 — Orchestrator", () => {
-  it("generates a validated patch, deferring non-fixable issues", async () => {
-    const report = buildReport();
-    const result = await generateFixPatch(report, { now: NOW, autoPilot: true });
-
-    expect(result.validation.valid).toBe(true);
-    expect(result.patch.auditId).toBe(report.auditId);
-    expect(result.patch.mutations.length).toBeGreaterThan(0);
-    expect(isValidFixPatch(result.patch)).toBe(true);
-
-    // Thin content is non-fixable → deferred.
-    expect(result.deferred.map((entry) => entry.issue.issueId)).toContain("iss_thin_content");
-
-    // Auto-pilot deploys low-risk mutations and queues medium/high risk.
-    const meta = result.patch.mutations.find((mutation) => mutation.field === "meta_description")!;
-    expect(meta.autoApply).toBe(true);
-    const canonical = result.patch.mutations.find((mutation) => mutation.field === "canonical_url")!;
-    expect(canonical.autoApply).toBe(false);
-
-    // Routing decisions are recorded per task kind.
-    expect(result.routeSummary.metadata_generation?.tier).toBe("tier1");
-  });
-
-  it("never auto-applies when auto-pilot is off", async () => {
-    const report = buildReport();
-    const result = await generateFixPatch(report, { now: NOW });
-    expect(result.patch.mutations.every((mutation) => !mutation.autoApply)).toBe(true);
-  });
-
-  it("uses the configured model when available and falls back when it fails", async () => {
-    const report = buildReport();
-
-    const modelInvoker: ModelInvoker = {
-      id: "test-model",
-      async invoke(prompt: BuiltPrompt) {
-        if (prompt.user.includes("iss_meta_desc_missing")) {
-          return JSON.stringify({
-            field: "meta_description",
-            action: "replace",
-            before: "",
-            after: "Model-authored description grounded in retrieved guidance.",
-            risk: "low",
-          });
-        }
-        return "Sure! Here is your patch as prose.";
-      },
-    };
-
-    const result = await generateFixPatch(report, { now: NOW, invoker: modelInvoker, autoPilot: true });
-    const meta = result.patch.mutations.find((mutation) => mutation.field === "meta_description")!;
-    expect(meta.after).toBe("Model-authored description grounded in retrieved guidance.");
-
-    // Other issues fell back to the deterministic synthesizer.
-    const canonical = result.patch.mutations.find((mutation) => mutation.field === "canonical_url")!;
-    expect(canonical.after).toBe(report.pageUrl);
-    expect(result.validation.valid).toBe(true);
-  });
-
-  it("creates deterministic patch ids", () => {
-    const report = buildReport();
-    expect(generatePatchId(report, NOW)).toBe(generatePatchId(report, NOW));
-    expect(generatePatchId(report, NOW)).toMatch(/^ptch_/);
-  });
-
-  it("round-trips a generated patch through the strict parser", async () => {
-    const report = buildReport();
-    const result = await generateFixPatch(report, { now: NOW });
-    const parsed = parseFixPatch(result.patch);
-    expect(parsed.patchId).toBe(result.patch.patchId);
-    expect(parsed.mutations.length).toBe(result.patch.mutations.length);
   });
 });

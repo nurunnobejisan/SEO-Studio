@@ -10,6 +10,7 @@ export * from "./KpiTile";
 export * from "./MetricRow";
 export * from "./PageHeader";
 export * from "./PanelCard";
+export * from "./ProvenanceBadge";
 export * from "./ScoreRing";
 export * from "./SeverityFilter";
 export * from "./StatusIcon";

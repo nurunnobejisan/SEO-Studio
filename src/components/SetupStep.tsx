@@ -284,10 +284,6 @@ export function PropertySetup({
 export function Dropzone({
   files,
   onChange,
-  onDriveSync,
-  onSemrushPull,
-  syncing,
-  canPullSemrush,
 }: {
   files: File[];
   onChange: (f: File[]) => void;
@@ -297,11 +293,9 @@ export function Dropzone({
   canPullSemrush?: boolean;
 }) {
   const [over, setOver] = useState(false);
-  const [showDrive, setShowDrive] = useState(false);
   const [showPaste, setShowPaste] = useState(false);
   const [pasteBucket, setPasteBucket] = useState("");
   const [pasteText, setPasteText] = useState("");
-  const [driveFolder, setDriveFolder] = useState("");
   const max = DEFAULT_RULES.maxFiles;
 
   const addFiles = (list: FileList | null) => {
@@ -325,28 +319,12 @@ export function Dropzone({
   return (
     <Card
       title="Keyword Data Sources"
-      subtitle={`Drop up to ${max} CSV/XLSX/TSV/TXT/JSON files, paste raw keywords, sync Google Drive, or pull Semrush API.`}
+      subtitle={`Drop up to ${max} CSV/XLSX/TSV/TXT/JSON files, or paste raw keywords. Local file upload is the default self-hosted path.`}
       actions={
         <div className="flex flex-wrap gap-2">
-          <Button variant="secondary" className="px-3 py-1.5 text-caption" onClick={() => setShowPaste((v) => !v)}>
+          <Button variant="secondary" className="min-h-11 px-3 py-2 text-caption" onClick={() => setShowPaste((v) => !v)}>
             Paste Data
           </Button>
-          {onDriveSync && (
-            <Button variant="secondary" className="px-3 py-1.5 text-caption" onClick={() => setShowDrive((v) => !v)}>
-              Sync Google Drive
-            </Button>
-          )}
-          {onSemrushPull && (
-            <Button
-              variant="secondary"
-              className="px-3 py-1.5 text-caption"
-              disabled={!canPullSemrush || syncing}
-              onClick={onSemrushPull}
-              title="Pull keywords directly via SEMRUSH_API_KEY"
-            >
-              Pull Semrush API
-            </Button>
-          )}
         </div>
       }
     >
@@ -371,23 +349,7 @@ export function Dropzone({
           </div>
         </div>
       )}
-      {showDrive && onDriveSync && (
-        <div className="mb-4 flex gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
-          <input
-            className="input py-1.5 text-caption"
-            value={driveFolder}
-            onChange={(e) => setDriveFolder(e.target.value)}
-            placeholder="Paste Google Drive folder URL or ID (reads 01-semrush/ automatically)…"
-          />
-          <Button
-            className="shrink-0 px-3 py-1.5 text-caption"
-            disabled={!driveFolder.trim() || syncing}
-            onClick={() => onDriveSync(driveFolder)}
-          >
-            {syncing ? "Syncing…" : "Sync"}
-          </Button>
-        </div>
-      )}
+
       <label
         onDragOver={(e) => {
           e.preventDefault();

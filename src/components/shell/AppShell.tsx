@@ -63,6 +63,7 @@ import {
 } from "./nav-config";
 import { PropertySwitcher } from "./PropertySwitcher";
 import { getAiStatusPresentation, SidebarStatusFooter } from "./SidebarStatusFooter";
+import { signInHref } from "./SignInRequired";
 import { WorkspaceProvider, useWorkspace } from "./WorkspaceContext";
 
 const AutoPilotModal = dynamic(
@@ -153,12 +154,15 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
     toggleTheme,
     autoPilotOpen,
     setAutoPilotOpen,
+    operatorSession,
     setCommandPaletteOpen,
     refreshRuns,
     aiStatus,
     versionInfo,
   } = useWorkspace();
   const aiPresentation = getAiStatusPresentation(aiStatus);
+  const currentPath = pathname + (searchParams.toString() ? `?${searchParams.toString()}` : "");
+  const isAuthenticated = operatorSession.authenticated;
 
   const activeSectionId = resolveSectionFromPath(pathname);
   const [selectedSectionId, setSelectedSectionId] = React.useState<NavSectionId>(activeSectionId);
@@ -347,7 +351,7 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
                   title={aiPresentation.label}
                 >
                   <SignalPulse tone={aiPresentation.tone} active={aiPresentation.pulseActive} />
-                  v3.0
+                  {`v${process.env.NEXT_PUBLIC_APP_VERSION ?? "3.2.0"}`}
                 </span>
               </div>
               <PropertySwitcher inverted />
@@ -506,11 +510,31 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
               </DropdownMenuContent>
             </DropdownMenu>
 
-            <Link href="/settings/property" aria-label="Property profile and settings" className="shrink-0">
-              <Avatar className="h-8 w-8">
-                <AvatarFallback>OP</AvatarFallback>
-              </Avatar>
-            </Link>
+            {operatorSession.authenticated ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button type="button" aria-label="Operator account" className="shrink-0 rounded-full">
+                    <Avatar className="h-8 w-8">
+                      <AvatarFallback>OP</AvatarFallback>
+                    </Avatar>
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-48">
+                  <DropdownMenuLabel>Operator session</DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem asChild>
+                    <Link href="/settings/property">Settings</Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href={signInHref(currentPath)}>Manage session</Link>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : (
+              <Button asChild variant="secondary" size="sm">
+                <Link href={signInHref(currentPath)}>Sign in</Link>
+              </Button>
+            )}
           </div>
         </header>
 
@@ -550,7 +574,7 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
             <SidebarStatusFooter
               aiStatus={aiStatus}
               versionInfo={versionInfo}
-              onRetry={() => void refreshRuns()}
+              onRetry={() => void refreshRuns(true)}
             />
           </div>
         </SheetContent>
@@ -562,22 +586,21 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
           <SheetHeader>
             <SheetTitle>Full Audit Pipeline</SheetTitle>
             <SheetDescription>
-              Run crawl, technical diagnostics, schema, title/meta, and heading audits sequentially.
+              Crawl and audit the active property. Deterministic crawl/full audit works without sign-in; other pipeline steps require an operator session.
             </SheetDescription>
           </SheetHeader>
           <div className="p-5">
             {autoPilotOpen && (
               <AutoPilotModal
                 activeProperty={activeProperty}
-                onClose={() => setAutoPilotOpen(false)}
-                onCompleted={() => void refreshRuns()}
+                onCompleted={() => void refreshRuns(true)}
                 onOpenStudio={() => {
                   setAutoPilotOpen(false);
                   router.push("/keywords/matrix");
                 }}
                 onOpenVisibilityDeck={() => {
                   setAutoPilotOpen(false);
-                  router.push("/reports/pptx");
+                  router.push("/reports");
                 }}
               />
             )}

@@ -60,6 +60,8 @@ export interface AuditRunnerOptions {
   enableSubdomains?: boolean;
   includeGsc?: boolean;
   includeGeo?: boolean;
+  /** Overrides ALLOW_SIMULATED_DATA for a single run (public audits force false). */
+  allowSimulated?: boolean;
 }
 
 function collectSchemaTypes(jsonLd: Array<{ "@type"?: string | string[] }>): string[] {
@@ -260,7 +262,7 @@ export async function runFullWebsiteAudit(
   const urlObj = new URL(targetUrl);
   const domain = urlObj.hostname;
 
-  const simulated = isSimulatedDataAllowed();
+  const simulated = options.allowSimulated ?? isSimulatedDataAllowed();
   const isTestEnv =
     process.env.NODE_ENV === "test" ||
     Boolean(process.env.NODE_TEST_CONTEXT) ||
