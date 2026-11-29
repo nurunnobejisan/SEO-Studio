@@ -117,7 +117,7 @@ export const S1: React.FC = () => {
           paddingBottom: 0,
         }}
       >
-        <div style={{position: 'absolute', top: box.top, left: box.left, right: box.right, opacity: problemOpacity}}>
+        <div style={{position: 'absolute', top: box.top, left: box.left, right: 80, opacity: problemOpacity}}>
           <Reveal delay={4} y={26}>
             <Headline size={66}>Your customers don&apos;t test in English.</Headline>
           </Reveal>
@@ -151,7 +151,7 @@ export const S1: React.FC = () => {
             position: 'absolute',
             top: box.top + (box.portrait ? 120 : 80),
             left: box.left,
-            right: box.right,
+            right: 80,
             opacity: introOpacity,
           }}
         >

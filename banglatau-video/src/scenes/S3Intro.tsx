@@ -46,21 +46,21 @@ export const S3: React.FC = () => {
           <Eyebrow>The scoring rule</Eyebrow>
         </Reveal>
         <Reveal delay={12} y={30}>
-          <Headline size={70} style={{marginTop: 20, maxWidth: box.width - 40}}>
+          <Headline size={70} style={{marginTop: box.portrait ? 20 : 12, maxWidth: box.width - 40}}>
             Sounding polite earns nothing.
           </Headline>
         </Reveal>
-        <div style={{display: 'flex', gap: 24, marginTop: box.portrait ? 60 : 38}}>
+        <div style={{display: 'flex', gap: 24, marginTop: box.portrait ? 60 : 18}}>
           <div style={{flex: 1, opacity: leftFade}}>
             <Reveal delay={48} y={26}>
-              <GlassCard style={{minHeight: box.portrait ? 340 : 280}}>
+              <GlassCard style={{minHeight: box.portrait ? 340 : 240, padding: box.portrait ? 28 : 18}}>
                 <div style={{fontSize: 34, color: COLORS.muted, letterSpacing: 2, fontFamily: FONTS.inter}}>
                   POLITE REPLY
                 </div>
-                <div style={{marginTop: 28, fontSize: 42, lineHeight: 1.3, color: COLORS.text, fontFamily: FONTS.inter}}>
+                <div style={{marginTop: box.portrait ? 28 : 16, fontSize: box.portrait ? 42 : 34, lineHeight: 1.3, color: COLORS.text, fontFamily: FONTS.inter}}>
                   “Sorry for the inconvenience. Let me check that for you.”
                 </div>
-                <div style={{marginTop: 34}}>
+                <div style={{marginTop: box.portrait ? 34 : 16}}>
                   <Check ok={false} />
                 </div>
               </GlassCard>
@@ -68,7 +68,7 @@ export const S3: React.FC = () => {
           </div>
           <div style={{flex: 1, opacity: rightOpacity}}>
             <Reveal delay={104} y={26}>
-              <GlassCard accent style={{minHeight: box.portrait ? 340 : 280}}>
+              <GlassCard accent style={{minHeight: box.portrait ? 340 : 240, padding: box.portrait ? 28 : 18}}>
                 <div style={{fontSize: 34, color: COLORS.emerald, letterSpacing: 2, fontFamily: FONTS.inter}}>
                   DATABASE STATE
                 </div>

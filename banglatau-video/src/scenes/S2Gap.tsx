@@ -48,6 +48,7 @@ const DomainCard: React.FC<{
 }> = ({title, subtitle, kind, delay}) => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
+  const {portrait} = useContentBox();
   const progress = spring({
     frame: frame - delay,
     fps,
@@ -57,7 +58,7 @@ const DomainCard: React.FC<{
   return (
     <div style={{perspective: 1000, opacity: progress}}>
       <div style={{transform: `rotateY(${(1 - progress) * 68}deg)`}}>
-        <GlassCard style={{height: boxHeight(), display: 'flex', gap: 20, alignItems: 'center'}}>
+        <GlassCard style={{height: boxHeight(portrait), display: 'flex', gap: 20, alignItems: 'center'}}>
           <Icon kind={kind} />
           <div>
             <div style={{fontFamily: FONTS.inter, fontSize: 42, fontWeight: 700, color: COLORS.white}}>{title}</div>
@@ -69,10 +70,11 @@ const DomainCard: React.FC<{
   );
 };
 
-const boxHeight = () => 156;
+const boxHeight = (portrait: boolean) => (portrait ? 156 : 120);
 
 const FailureChip: React.FC<{text: string; delay: number}> = ({text, delay}) => {
   const frame = useCurrentFrame();
+  const {portrait} = useContentBox();
   const opacity = interpolate(frame, [delay, delay + 16], [0, 1], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
@@ -81,12 +83,12 @@ const FailureChip: React.FC<{text: string; delay: number}> = ({text, delay}) => 
     <div
       style={{
         opacity,
-        padding: '12px 20px',
+        padding: portrait ? '12px 20px' : '8px 12px',
         borderRadius: 999,
         border: `1px solid rgba(244,42,65,0.5)`,
         background: 'rgba(244,42,65,0.09)',
         color: '#FFD6DC',
-        fontSize: 36,
+        fontSize: portrait ? 36 : 34,
         fontFamily: FONTS.inter,
         whiteSpace: 'nowrap',
       }}
@@ -137,11 +139,11 @@ export const S2: React.FC = () => {
         <Reveal delay={110} y={14} style={{marginTop: 20}}>
           <Body size={34} color={COLORS.gold}>All brands are synthetic and fictional.</Body>
         </Reveal>
-        <div style={{position: 'absolute', left: box.left, right: box.right, top: box.portrait ? 790 : 700, opacity: failuresOpacity}}>
+        <div style={{position: 'absolute', left: box.left, right: 80, top: box.portrait ? 790 : 610, opacity: failuresOpacity}}>
           <Reveal delay={190} y={20}>
-            <Body size={40} style={{marginBottom: 20}}>What has to work, every time:</Body>
+            <Body size={box.portrait ? 40 : 34} style={{marginBottom: box.portrait ? 20 : 10}}>What has to work, every time:</Body>
           </Reveal>
-          <div style={{display: 'flex', gap: 16, flexWrap: 'wrap', maxWidth: box.width}}>
+          <div style={{display: 'flex', gap: box.portrait ? 16 : 10, flexWrap: box.portrait ? 'wrap' : 'nowrap', maxWidth: box.width}}>
             <FailureChip text="Get the cash out — fail" delay={206} />
             <FailureChip text="Wrong number — fail" delay={222} />
             <FailureChip text="Cancel after dispatch — fail" delay={238} />
