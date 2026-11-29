@@ -451,9 +451,12 @@ export async function runFullWebsiteAudit(
   // A live fetch that failed or returned an error page is not an audit. Never
   // score an empty/bot-protection response as if it were a real page.
   if (!offline && (!fetchOk || statusCode === 0 || statusCode >= 400)) {
-    const reason = !fetchOk
-      ? "The crawler could not fetch the page (network error, timeout, or blocked redirect)."
-      : `The server returned HTTP ${statusCode}${server ? ` from ${server}` : ""}.`;
+    const reason =
+      statusCode === 403 || statusCode === 429
+        ? "The site blocked our crawler (bot protection / firewall)."
+        : statusCode === 0
+          ? "The site could not be reached (DNS, timeout or TLS error)."
+          : `The site returned HTTP ${statusCode}.`;
     return buildBlockedReport({ targetUrl, statusCode, server, reason, startTime });
   }
 

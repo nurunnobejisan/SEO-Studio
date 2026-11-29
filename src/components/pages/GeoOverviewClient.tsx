@@ -144,8 +144,8 @@ export function GeoOverviewClient() {
       {blocked && (
         <InlineAlert
           variant="warning"
-          title="GEO signals not measured"
-          description={auditReport?.blocked?.reason ?? "The page could not be read."}
+          title={`${auditReport?.domain} blocked our crawler (HTTP ${auditReport?.blocked?.statusCode}). Scores can't be measured.`}
+          description={`${auditReport?.blocked?.reason ?? "The page could not be read."} Whitelist the user-agent SEO StudioSeoBot/3.0, test the URL directly, or use the Chrome extension. GEO scores show “—”.`}
           onRetry={() => void runFullWebsiteAudit()}
         />
       )}

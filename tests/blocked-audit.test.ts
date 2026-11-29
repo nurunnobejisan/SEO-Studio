@@ -49,7 +49,7 @@ describe("blocked full audit", () => {
     expect(report.blocked).toEqual({
       statusCode: 403,
       server: "WAF",
-      reason: expect.stringContaining("HTTP 403"),
+      reason: expect.stringContaining("blocked our crawler"),
     });
     expect(report.overallScore).toBeNull();
     expect(Object.values(report.scores)).toEqual([null, null, null, null, null, null, null]);
@@ -61,12 +61,26 @@ describe("blocked full audit", () => {
     expect(JSON.stringify(report)).not.toMatch(/"overallScore":0|"technical":0/);
   });
 
+  it.each([
+    [429, "blocked our crawler"],
+    [500, "returned HTTP 500"],
+  ])("returns no numeric score for HTTP %i", async (status, reason) => {
+    fetchMock.mockImplementation(async (url: string) => respond(url === TARGET ? status : 404));
+    const report = await runFullWebsiteAudit({ targetUrl: TARGET, includeGsc: false, includeGeo: false });
+
+    expect(report.blocked?.statusCode).toBe(status);
+    expect(report.blocked?.reason).toContain(reason);
+    expect(report.overallScore).toBeNull();
+    for (const score of Object.values(report.scores)) expect(score).toBeNull();
+    expect(report.aiGeoVisibility).toBeNull();
+  });
+
   it("reports a failed fetch as blocked (no response) instead of a scored page", async () => {
     fetchMock.mockRejectedValue(new Error("connection refused"));
     const report = await runFullWebsiteAudit({ targetUrl: TARGET, includeGsc: false, includeGeo: false });
 
     expect(report.blocked?.statusCode).toBe(0);
-    expect(report.blocked?.reason).toMatch(/could not fetch/i);
+    expect(report.blocked?.reason).toBe("The site could not be reached (DNS, timeout or TLS error).");
     expect(report.overallScore).toBeNull();
     expect(report.scores.technical).toBeNull();
   });
@@ -92,7 +106,7 @@ describe("blocked full audit", () => {
 
     expect(parseFullAuditPayload({ success: true, report })).toEqual({
       ok: false,
-      reason: expect.stringContaining("HTTP 403"),
+      reason: expect.stringContaining("blocked our crawler"),
     });
   });
 

@@ -79,8 +79,14 @@ this task):
   "audit blocked" issue and no fabricated HTTPS/sitemap/title/TTFB findings;
   history/trend points accept `null` as a gap; brain prose and extension parser
   report the blocked reason; `/api/full-audit` mirrors `blocked` at top level.
-- Tests: `tests/blocked-audit.test.ts` (403, failed fetch, no fabricated
-  issues/vitals/exports, 200 still scores) and
+- Follow-up: exact reason strings from the spec — 403/429 "The site blocked our
+  crawler (bot protection / firewall).", 0 "The site could not be reached (DNS,
+  timeout or TLS error).", other statuses "The site returned HTTP N." Dashboard
+  and /geo alerts name the domain and status ("… blocked our crawler (HTTP 403).
+  Scores can't be measured.") and list the three tips (whitelist
+  SEO StudioSeoBot/3.0, test the URL directly, use the Chrome extension).
+- Tests: `tests/blocked-audit.test.ts` (403, 429, 500, network error, no
+  fabricated issues/vitals/exports, 200 still scores) and
   `tests/full-audit-blocked-route.test.ts` (API response shape).
 
 ## #19 — Copy actions report failure

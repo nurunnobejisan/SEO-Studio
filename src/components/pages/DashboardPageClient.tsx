@@ -241,8 +241,8 @@ export function DashboardPageClient() {
       {auditReport?.blocked && (
         <InlineAlert
           variant="warning"
-          title="Audit blocked — no score measured"
-          description={`${auditReport.blocked.reason} Add an allow-list entry for SEO StudioSeoBot/3.0 or audit a staging URL, then run again.`}
+          title={`${auditReport.domain} blocked our crawler (HTTP ${auditReport.blocked.statusCode}). Scores can't be measured.`}
+          description={`${auditReport.blocked.reason} Whitelist the user-agent SEO StudioSeoBot/3.0, test the URL directly, or use the Chrome extension. Scores below show “—”, not a guess.`}
           onRetry={() => void runFullWebsiteAudit()}
         />
       )}
