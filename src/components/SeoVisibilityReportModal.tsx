@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { apiFetch } from "@/lib/api";
+import { apiErrorMessage, apiFetch } from "@/lib/api";
 import { downloadBlobWithCountdown } from "@/lib/download-manager";
 import { GenerationProgressModal } from "./GenerationProgressModal";
 import { SlideDeckPreview } from "./SlideDeckPreview";
@@ -119,7 +119,7 @@ export function SeoVisibilityReportModal({ defaultProperty, onClose, onCompleted
         );
       }
       const json = await res.json();
-      if (!res.ok) throw new Error(json.error || "Website inspection failed.");
+      if (!res.ok) throw new Error(apiErrorMessage(json, "Website inspection failed."));
       setCrawlInfo(json as CrawlPreview);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Website inspection failed.");
@@ -158,7 +158,7 @@ export function SeoVisibilityReportModal({ defaultProperty, onClose, onCompleted
       }
       if (!res.ok) {
         const errJson = await res.json().catch(() => ({}));
-        throw new Error(errJson.error || `Report generation failed (${res.status}).`);
+        throw new Error(apiErrorMessage(errJson, `Report generation failed (${res.status}).`));
       }
 
       const summaryHeader = res.headers.get("X-Report-Summary");

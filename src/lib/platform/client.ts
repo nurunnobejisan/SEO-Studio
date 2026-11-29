@@ -19,7 +19,7 @@ import type { CmsPlatform, CmsTarget, DeploymentResult } from "../../../cms/inde
 import type { AuditLogEntry, DeploymentHistoryEntry, HealthResponse, Role } from "../../../platform/index.ts";
 import type { ChangeEvent, OutcomeRecord } from "../../core/outcomes/types.ts";
 import type { JudgmentReport } from "../../core/judgment/types.ts";
-import { operatorAuthHeaders } from "../api.ts";
+import { apiErrorMessage, operatorAuthHeaders } from "../api.ts";
 
 export const PLATFORM_API_BASE = "/api/platform/v1";
 /** Outcome logging lives on its own route, not under the platform gateway. */
@@ -68,7 +68,7 @@ export class PlatformApiError extends Error {
   readonly details?: unknown;
 
   constructor(status: number, body: PlatformApiErrorBody) {
-    super(body.error?.message ?? `request failed with status ${status}`);
+    super(apiErrorMessage(body, `request failed with status ${status}`));
     this.name = "PlatformApiError";
     this.status = status;
     this.code = body.error?.code ?? "unknown";
