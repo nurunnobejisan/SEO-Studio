@@ -278,3 +278,36 @@ entry records the correct mapping for the final PR table.
 - Tests: `tests/clipboard.test.ts` (rejection, missing API, success, and a
   source scan that fails on any remaining unguarded write).
 
+## Manual click-through (production build)
+
+Run with `npm run build && npm start` on `http://localhost:3100` with
+`ALLOW_EPHEMERAL_STORAGE=true`, `PLATFORM_OPERATOR_TOKEN` and
+`PLATFORM_SESSION_SECRET` set. A second instance on `:3101` had the same token
+and secret but **no** `ALLOW_EPHEMERAL_STORAGE`, to exercise the production
+storage failure. `https://www.example.com/` was used for crawlable cases and
+`https://httpbin.org/status/403` as the public, test-only 403 fixture (the SSRF
+guard correctly refuses loopback fixtures). No hotel site was used as a blocked
+fixture. One auto-pilot smoke run did crawl the active Marriott property (50
+pages) through the normal UI; no further live hotel crawls were performed.
+
+| # | Result | What was observed |
+|---|--------|-------------------|
+| 1 | PASS | `POST /api/tasks/site-crawl/run` on `:3101` with bearer auth returned HTTP 503 `{code:"storage_not_configured"}` with the exact `docs/SETUP_FREE_STACK.md` message; without auth it returned 401. |
+| 2 | PASS | `/search-console` showed "Search Console: missing credentials" with the `GOOGLE_SERVICE_ACCOUNT_B64` + Restricted-user next step; `GET /api/gsc/status` was 401 signed out and 200 `missing_credentials` signed in. |
+| 3 | PASS | Signed-out `/platform` showed "Sign in with the operator token to view runtime status" and no "unreachable" claim. After sign-in the Runtime status panel showed version, uptime, status and storage. `GET /api/platform/health` returned 200 with no session. |
+| 4 | PASS | Auto-pilot showed step 1 "Completed (50 pages crawled)" and steps 2–7 honest `ANTHROPIC_API_KEY is not configured.` errors at 100% complete — no step left "Running". The `:3101` POST proved the storage failure path never starts dependent steps. |
+| 5, 6 | PASS | Dashboard showed "Crawl blocked (HTTP 403) — no score measured", the blocked alert with whitelist/direct-test/Chrome-extension tips and "— / 100". `/geo` showed the same alert and "Not measured". `POST /api/full-audit` on the 403 fixture returned `overallScore: null`, all seven dimension scores `null`, `issues: []`, `geo: null` with reason "The site blocked our crawler (bot protection / firewall)." |
+| 7 | PASS | `/audit/headings` on the 403 fixture showed "0" pages audited, "1 pages could not be audited / https://httpbin.org/status/403 (HTTP 403)" and no false "clean heading structures" message. On `example.com` it showed 1 page with a Missing H1 finding. |
+| 8 | PASS | `/audit/pages` on the 403 fixture showed 1 row with real status 403; counters "200 OK 0 / With issues 1". The crawl API returned the blocked page with issue "Blocked by site (HTTP 403)". |
+| 9 | PASS | Curtis Denver → "No keyword research yet for Curtis Denver" with "Build it in Keyword Matrix" and a sample selector. Switching to Springhill Suites Panama City Beach showed its own matrix (score 90, 30,700 monthly demand). |
+| 10 | PASS | Curtis Denver (no matrix) opened Content Studio at step 1 "Property Setup", not a blank step 4; step 4 is disabled and its guarded callout is covered by the regression test. Springhill (with matrix) opened directly into the step 4 editor. |
+| 11 | PASS | Signed out, the switcher and palette showed only "Add property by URL" + "Sign in to search trained properties"; search and GSC returned 401. After sign-in, "Curtis" in the palette returned only two Curtis property items and search returned results. Manual testing exposed that Edge middleware rejected signed sessions because `verifySessionToken` passed `ArrayBuffer`s to Web Crypto; fixed in two follow-up `fix(#11)` commits, after which the signed cookie returned 200. |
+| 12 | PASS | `/content` template field is blank with the `GOOGLE_TEMPLATE_DOC_ID_A` hint. Source/test scan confirms the old Doc id is gone from `src/`, `chrome-extension/` and `.env.example`. |
+| 13 | PASS | `Reports → SEO Visibility Deck (PPTX) → Generate` showed `role="radiogroup"` with three `role="radio"` options (Auto-Detect checked), "Detected: brand-hosted", and the helper "Auto-Detect: keeps slide 5 when the property has its own vanity site (not a brand-hosted page)". |
+| 14 | PASS | `Reports → Slide Deck Preview → Generate` cover showed "Springhill Suites Panama City Beach - PFNSH" and "Panama City Beach, FL" instead of "Property location not set". |
+| 15 | PASS | "Sample: Arrive" filled the input with `https://www.arrivehotels.com/sitemap.xml` and started "Fetching sitemap index… / Elapsed 0s · maximum 55s (Vercel Hobby limit) / Cancel". |
+| 16 | PASS | `/api/properties/search?q=curtis` returned the cleaned roster (277 rows); Boulder hotels report "Boulder", and `docs/roster-merge-log.md` lists all 32 merges. |
+| 17 | PASS | Palette "audit" returned only audit routes/tasks; "Curtis" returned only the two Curtis property items — no "System Architecture" subsequence match. |
+| 18 | PASS | `GET /daily-session` returned HTTP 308 with `Location: /` on both instances. |
+| 19 | PASS | On `/keywords`, with `navigator.clipboard.writeText` stubbed to reject, "Copy TSV" showed "Couldn't copy. Use Export CSV instead." and never showed the false success toast. |
+
