@@ -3,7 +3,7 @@
 One button — **Start Daily Session** — runs a focused 60-minute routine:
 **Learn 15m → Build 40m → Community 5m**.
 
-Open it at [`/daily-session`](/daily-session).
+The legacy `/daily-session` route now redirects to the [Studio dashboard](/); there is no standalone daily-session page in this build.
 
 ## What it does
 
