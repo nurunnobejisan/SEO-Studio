@@ -705,3 +705,10 @@ the test-generated `data/ai/gate-metrics.jsonl` from git and added a test-only
 in-memory metrics sink (D-048) so CI can no longer dirty a tracked file.
 Also modernised the touched classifier annotations/imports so `ruff check` is
 clean on every Python file changed by this stacked chain (no behaviour change).
+
+## CI follow-up — orphan gate for the dormant classifier (`ml/v2-wp5-orphan-gate-fix`)
+
+PR #130's Node CI failed the orphan-module gate because the predict-only
+classifier port is intentionally not imported (D-044). Added a narrow, tested
+allow-list entry in `scripts/find-orphans.py` (D-049); no app routing changed
+and no additional dormant modules are permitted implicitly. Merge after PR #130.
