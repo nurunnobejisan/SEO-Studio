@@ -743,3 +743,10 @@ accepts the unreviewed candidate shape emitted by `propose_golden_v2.py`
 without auto-approving it. Added migration `0008` for schema parity (not
 applied). No golden row was approved or fabricated; golden-v2 remains at 0
 human-reviewed rows. Merge after PR #141.
+
+## Third follow-up pass — chain status docs (`ml/v2-wp10-chain-status-refresh`)
+
+Added phases 28–33 to `docs/ml/PROGRESS.md` for PRs #130, #137, #138, #140,
+#141 and #143 with a truthful no-score log row. No behaviour changed, no PR
+merged and no review row approved; golden v2 is still empty of human-reviewed
+cases.

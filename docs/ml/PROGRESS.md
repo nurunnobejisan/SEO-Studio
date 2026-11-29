@@ -33,6 +33,12 @@ Status values: `not started` · `in progress` · `done`.
 | 25 | v2: durable metrics + measured breaker trips (`WP6`, second pass) | in progress | [#124](https://github.com/nurunnobejisan/SEO-Studio/pull/124) |
 | 26 | v2: production serving + deploy artifacts (`WP7`, second pass) | in progress | [#127](https://github.com/nurunnobejisan/SEO-Studio/pull/127) |
 | 27 | v2: extension source-scan guard (`WP8`, second pass) | in progress | [#129](https://github.com/nurunnobejisan/SEO-Studio/pull/129) |
+| 28 | v2: docs refresh + CI telemetry hygiene (`WP10`, second pass) | in progress | [#130](https://github.com/nurunnobejisan/SEO-Studio/pull/130) |
+| 29 | v2: narrow orphan-gate exception for dormant classifier | in progress | [#137](https://github.com/nurunnobejisan/SEO-Studio/pull/137) |
+| 30 | v2: weekly workflow build-and-PR guard (`WP9`, second pass) | in progress | [#138](https://github.com/nurunnobejisan/SEO-Studio/pull/138) |
+| 31 | v2: truthful operator provider status (`WP1`, third pass) | in progress | [#140](https://github.com/nurunnobejisan/SEO-Studio/pull/140) |
+| 32 | v2: operator-visible circuit breaker (`WP6`, third pass) | in progress | [#141](https://github.com/nurunnobejisan/SEO-Studio/pull/141) |
+| 33 | v2: golden export preserves review evidence (`WP9`, third pass) | in progress | [#143](https://github.com/nurunnobejisan/SEO-Studio/pull/143) |
 
 ---
 
@@ -459,3 +465,4 @@ was not produced by `ml/eval/run_eval.py`.
 | 2026-11-27 | 5 | (runbook + promotion + endpoint eval shipped, no model run yet) | — | — | — | — | — | score log stays untouched until a real `run_eval` report exists |
 | 2026-11-28 | 6–10 | (v1 readiness code & docs on `ml/wp1`..`ml/wp11`, no GPU run yet) | — | — | — | — | — | v1 golden frozen (`52` cases); golden v2 awaiting `75/75` human review; no scores until `run_eval.py` executes |
 | 2026-11-29 | 13–27 | (all v2 PRs open, no GPU run yet) | — | — | — | — | — | second follow-up pass added Tier 2 coverage gates, a 0.85 classifier gate, durable metrics, fail-closed serving and an extension source scan; golden v2 still has 0 human-reviewed rows, so no score exists |
+| 2026-11-29 | 28–33 | (all v2 follow-up PRs open, no GPU run yet) | — | — | — | — | — | third pass added CI/workflow guards, truthful operator status, breaker visibility and provenance-preserving golden export; D-049–D-053 recorded; golden v2 still has 0 human-reviewed rows, so no score exists |
