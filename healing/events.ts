@@ -14,6 +14,8 @@ export interface EmitInput {
   level?: HealingEvent["level"];
   patchId?: string;
   targetUrl?: string;
+  /** Set by the pipeline so a shared/durable bus can attribute events to a run. */
+  runId?: string;
   at?: string;
   data?: Record<string, unknown>;
 }
@@ -26,7 +28,16 @@ export interface HealingEventBus {
   subscribe(listener: (event: HealingEvent) => void): () => void;
 }
 
-const ALERT_TYPES: HealingEventType[] = ["alert", "rolled_back", "rejected"];
+/** Pipeline-facing contract; the Supabase event bus implements it asynchronously. */
+export interface AsyncHealingEventBus {
+  emit(input: EmitInput): import("./types.ts").MaybePromise<HealingEvent>;
+  all(): import("./types.ts").MaybePromise<HealingEvent[]>;
+  byType(type: HealingEventType): import("./types.ts").MaybePromise<HealingEvent[]>;
+  alerts(): import("./types.ts").MaybePromise<HealingEvent[]>;
+  subscribe(listener: (event: HealingEvent) => void): () => void;
+}
+
+const ALERT_TYPES: HealingEventType[] = ["alert", "rolled_back", "rejected", "edited"];
 
 let counter = 0;
 
@@ -48,6 +59,7 @@ export function createHealingEventBus(now: () => string = () => new Date().toISO
         message: input.message,
         patchId: input.patchId,
         targetUrl: input.targetUrl,
+        runId: input.runId,
         at: input.at ?? now(),
         data: input.data,
       };

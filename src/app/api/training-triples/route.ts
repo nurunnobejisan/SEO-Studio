@@ -13,6 +13,9 @@ import {
   type TrainingTriple,
 } from "@/core/training/dataset";
 import { seoStudioDataFile } from "@/lib/platform/data-dir";
+import { isSupabaseConfigured } from "@/lib/supabase";
+import { resolveOperatorScope } from "@/lib/operator/decision";
+import { tenantIdsForPrincipal, visibleToTenants } from "@/lib/operator/scope";
 
 export const dynamic = "force-dynamic";
 
@@ -71,6 +74,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   try {
+    const allowedTenants = new Set(await tenantIdsForPrincipal(principal));
     const body = await req.json().catch(() => ({}));
     const url = typeof body.url === "string" ? body.url.trim() : "";
     if (!url) return NextResponse.json({ error: "url is required" }, { status: 400 });
@@ -89,6 +93,26 @@ export async function POST(req: NextRequest) {
     const allowed = await robotsAllowed(url);
     if (!allowed) return NextResponse.json({ error: "robots.txt disallows capture" }, { status: 403 });
 
+    // Tenant/property are server-derived. A client-supplied tenantId is
+    // ignored; a propertyId is only stored after the client_members check.
+    let propertyId: string | undefined;
+    if (typeof body.propertyId === "string" && body.propertyId.trim()) {
+      if (!isSupabaseConfigured()) {
+        return NextResponse.json(
+          { error: "property-scoped capture requires Supabase" },
+          { status: 400 },
+        );
+      }
+      const { getSupabase } = await import("@/lib/supabase");
+      const scope = await resolveOperatorScope(
+        getSupabase() as unknown as Parameters<typeof resolveOperatorScope>[0],
+        principal,
+        body.propertyId.trim(),
+      );
+      if (!scope) return NextResponse.json({ error: "property not found" }, { status: 404 });
+      propertyId = scope.propertyId;
+    }
+
     const cleanAudit = stripPii(body.audit ?? null);
     const cleanFix = stripPii(body.expertFix ?? null);
     const hash = contentHash(cleanAudit, cleanFix);
@@ -96,7 +120,7 @@ export async function POST(req: NextRequest) {
     // Dedupe on the audit+fix content: the same page may be re-captured with a
     // different reviewed fix (iterative expert edits), but identical content is
     // still rejected.
-    if (hasDuplicateContent(all, hash)) {
+    if (hasDuplicateContent(all.filter((triple) => visibleToTenants(triple, allowedTenants)), hash)) {
       return NextResponse.json({ error: "duplicate content" }, { status: 409 });
     }
 
@@ -110,6 +134,7 @@ export async function POST(req: NextRequest) {
       contentHash: hash,
       consent: true,
       tenantId: principal.organizationId,
+      ...(propertyId ? { propertyId, source: "studio" as const, humanReviewed: false } : {}),
       provenance,
       pack,
       pageType,
@@ -135,7 +160,8 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   try {
-    const all = await readAll();
+    const allowedTenants = new Set(await tenantIdsForPrincipal(principal));
+    const all = (await readAll()).filter((triple) => visibleToTenants(triple, allowedTenants));
     const counts: Record<string, number> = { raw: 0, reviewed: 0, gold: 0 };
     for (const triple of all) {
       const tier = triple.quality ?? "raw";

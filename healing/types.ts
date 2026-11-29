@@ -14,6 +14,12 @@ import type { CmsConnector, CmsPlatform, DeploymentResult, PatchDiffEntry } from
 
 export type RiskTier = "low" | "medium" | "high";
 
+/**
+ * Adapters may be in-memory (sync) or Supabase-backed (async). The pipeline
+ * awaits every call, so both satisfy the same contract (WS1 PR 1c).
+ */
+export type MaybePromise<T> = T | Promise<T>;
+
 /** Per-issue triage classification (roadmap step 2). */
 export interface IssueTriage {
   issueId: string;
@@ -32,7 +38,7 @@ export interface PatchTriage {
   issues: IssueTriage[];
 }
 
-export type ApprovalStatus = "pending" | "approved" | "rejected" | "auto_approved";
+export type ApprovalStatus = "pending" | "approved" | "rejected" | "edited" | "auto_approved";
 
 export interface ApprovalRequest {
   id: string;
@@ -108,6 +114,7 @@ export type HealingEventType =
   | "awaiting_approval"
   | "auto_approved"
   | "rejected"
+  | "edited"
   | "deployment_started"
   | "deployed"
   | "verified"
@@ -121,6 +128,9 @@ export interface HealingEvent {
   message: string;
   patchId?: string;
   targetUrl?: string;
+  /** Pipeline run id, set on every emitted event so shared/durable buses can
+   *  return only this run's events without relying on array offsets. */
+  runId?: string;
   at: string;
   data?: Record<string, unknown>;
 }
@@ -165,16 +175,16 @@ export interface HealingRunOptions {
   report: AuditReport;
   connector: CmsConnector;
   policy?: AutoPilotPolicy;
-  queue?: import("./approval.ts").ApprovalQueue;
-  rollbackStore?: import("./rollback-store.ts").RollbackStore;
-  events?: import("./events.ts").HealingEventBus;
+  queue?: import("./approval.ts").AsyncApprovalQueue;
+  rollbackStore?: import("./rollback-store.ts").AsyncRollbackStore;
+  events?: import("./events.ts").AsyncHealingEventBus;
   /** Options forwarded to the AI patch generator (invoker, providers...). */
   patchOptions?: import("../ai/types.ts").FixPatchOptions;
   fetchImpl?: import("../cms/types.ts").FetchLike;
   /** Operator override: deploy every non-review mutation regardless of policy. */
   approveAll?: boolean;
   /** Called with the synthesized patch so callers can persist it for approval. */
-  onPatch?: (patch: FixPatch) => void;
+  onPatch?: (patch: FixPatch) => MaybePromise<void>;
   /** Delay before live verification. Default 0. */
   settleMs?: number;
   sleep?: (ms: number) => Promise<void>;

@@ -4,6 +4,7 @@ import path from "node:path";
 import { isAuthenticatedPrincipal, principalFromRequest } from "@/lib/platform/auth";
 import { isTrainingEligible, type TrainingTriple, type TripleTier } from "@/core/training/dataset";
 import { seoStudioDataFile } from "@/lib/platform/data-dir";
+import { tenantIdsForPrincipal, visibleToTenants } from "@/lib/operator/scope";
 
 export const dynamic = "force-dynamic";
 
@@ -30,7 +31,8 @@ export async function GET(req: NextRequest) {
   const quality = searchParams.get("quality");
   const eligibleOnly = searchParams.get("eligible") === "true";
   try {
-    const triples = await readAll();
+    const allowed = new Set(await tenantIdsForPrincipal(principal));
+    const triples = (await readAll()).filter((triple) => visibleToTenants(triple, allowed));
     const filtered = triples.filter((triple) => {
       if (eligibleOnly && !isTrainingEligible(triple.quality)) return false;
       if (quality && triple.quality !== quality) return false;
@@ -64,13 +66,18 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "id and valid quality (raw|reviewed|gold) required" }, { status: 400 });
     }
 
+    const allowed = new Set(await tenantIdsForPrincipal(principal));
     const triples = await readAll();
-    const target = triples.find((triple) => triple.id === id);
+    const target = triples.find(
+      (triple) => triple.id === id && visibleToTenants(triple, allowed),
+    );
+    // 404 rather than 403-with-data: a foreign tenant cannot probe ids.
     if (!target) return NextResponse.json({ error: "not found" }, { status: 404 });
 
     target.quality = quality;
     target.reviewedBy = principal.id;
     target.reviewedAt = new Date().toISOString();
+    target.humanReviewed = true;
 
     await fs.mkdir(path.dirname(tripleFile()), { recursive: true });
     await fs.writeFile(tripleFile(), `${triples.map((triple) => JSON.stringify(triple)).join("\n")}\n`, "utf8");

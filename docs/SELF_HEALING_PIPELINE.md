@@ -166,6 +166,12 @@ npx vitest run tests/healing-pipeline.test.ts tests/cms-integration.test.ts test
 5. Leave autopilot off. Only opt in per property via the schedule's
    `autopilot_policy` (`{ "enabled": true, "maxRisk": "low" }`) after operator
    approval; the default is `{ "enabled": false, "maxRisk": "low" }`.
+6. Route human review through `POST /api/operator/approvals/:id/decide` with a
+   signed-in principal and `{ "propertyId", "decision": "approved"|"rejected"|"edited",
+   "note"?, "editedDiff"? }`. The property is verified against `client_members`;
+   client-supplied tenant ids are ignored. Reject/edit appends exactly one raw,
+   `provenance: "estimated"`, `humanReviewed: false` training triple — no training
+   happens automatically.
 
 ### PR 1b — signed tick, lease and resumable stages
 
@@ -189,15 +195,40 @@ npx vitest run tests/healing-pipeline.test.ts tests/cms-integration.test.ts test
 Failures leave `last_run_at` unset so the schedule stays due for retry, while the
 derived batch key prevents a duplicate run for that minute. Tests in
 `tests/operator-tick.test.ts` cover auth, body scoping, overlap idempotency, the
-10-schedule budget, stage persistence and failure handling. PR 1c replaces the
-in-memory approval/event/rollback adapters used by the production runner with
-the durable `healing/supabase-adapters.ts` versions.
+10-schedule budget, stage persistence and failure handling.
+
+### PR 1c — durable pipeline wiring, failed-verify issues and learning
+
+`src/lib/operator/runtime.ts` now builds the approval queue, event bus, rollback
+store and issue sink from the claimed job's `context.scope` (`tenant_id` +
+`property_id` from the schedule row, never from a request body). All adapter
+calls are awaited: the pipeline accepts `MaybePromise` adapters, so the same
+`runHealingPipeline` works with in-memory stores in tests and Supabase-backed
+stores in production. Every emitted event carries the pipeline `runId`, so a
+shared durable bus never mixes events between runs; the awaited `onResult` sink
+ensures side effects land before the tick records completion.
+
+- **Failed verification** rolls back the exact pre-deploy snapshot and opens (or
+  reopens) a `healing_issues` row keyed by `issue_key` derived from the failed
+  checks. Evidence records the run id, status, patch id, snapshot id and errors —
+  no free text becomes an id, and a failed verification is never reported as a
+  success.
+- **Reject / edit** records the approval decision and appends exactly one
+  training triple per `(tenant, property, proposal, decision)`. Triples are
+  `quality: "raw"`, `provenance: "estimated"`, `human_reviewed: false`, PII is
+  stripped, and the unique `idempotency_key` makes retries deduplicate. No model
+  trains automatically: export still requires the existing review gate and the
+  2,000-pair minimum.
+- The shared JSONL training API is tenant-scoped on `GET`, `POST` dedupe and
+  `review`; a foreign tenant's triple returns 404 and a client-supplied
+  `tenantId` is ignored.
+
+`tests/operator-pipeline-wiring.test.ts`, `tests/operator-learning.test.ts`,
+`tests/training-triples-isolation.test.ts` and `tests/operator-e2e.test.ts` cover
+these paths, including the two-tenant `watch → … → learn` loop.
 
 ## Remaining Phase 4 items
 
-- Wire the durable `healing/supabase-adapters.ts` into the tick runner, create a
-  `healing_issue` on failed verification and capture a training triple on
-  reject/edit (WS1 PR 1c).
 - Host the scheduler worker (BullMQ / Cloud Scheduler) that drains due jobs and
   calls `runHealingPipeline`, wired to CMS publish webhooks.
 - Back `RollbackStore` with PostgreSQL/Redis instead of memory.

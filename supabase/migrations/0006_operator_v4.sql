@@ -205,6 +205,48 @@ create policy tenant_isolation on public.approvals
     select 1 from public.properties p
     where p.id = approvals.property_id and p.client_id = approvals.tenant_id));
 
+-- --------------------------------------------------------- training triples
+-- WS1 PR 1c. Reject/edit decisions append exactly one raw, estimated triple per
+-- (proposal, decision). Studio JSONL captures stay in the existing store; this
+-- table is the durable, tenant-scoped path for operator learning.
+create table if not exists public.training_triples (
+  id uuid primary key default gen_random_uuid(),
+  tenant_id uuid not null references public.clients(id) on delete cascade,
+  property_id uuid not null references public.properties(id) on delete cascade,
+  run_id uuid references public.operator_runs(id) on delete set null,
+  proposal_id uuid references public.fix_proposals(id) on delete set null,
+  issue_id uuid references public.healing_issues(id) on delete set null,
+  idempotency_key text not null default '',
+  source text not null default 'operator' check (source in ('operator', 'studio')),
+  decision text check (decision in ('rejected', 'edited', 'approved')),
+  url text not null default '',
+  audit jsonb not null default '{}'::jsonb,
+  expert_fix jsonb not null default '{}'::jsonb,
+  quality text not null default 'raw' check (quality in ('raw', 'reviewed', 'gold')),
+  provenance text not null default 'estimated' check (provenance in ('measured', 'estimated', 'unavailable', 'simulated')),
+  consent boolean not null default true,
+  human_reviewed boolean not null default false,
+  content_hash text not null default '',
+  pack text not null default '',
+  page_type text not null default '',
+  captured_at timestamptz not null default now(),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (tenant_id, property_id, proposal_id, decision),
+  unique (tenant_id, property_id, idempotency_key)
+);
+create index if not exists training_triples_scope_idx
+  on public.training_triples(tenant_id, property_id, captured_at desc);
+alter table public.training_triples enable row level security;
+create policy tenant_isolation on public.training_triples
+  for all to authenticated
+  using (tenant_id = public.jwt_tenant_id() and exists (
+    select 1 from public.properties p
+    where p.id = training_triples.property_id and p.client_id = training_triples.tenant_id))
+  with check (tenant_id = public.jwt_tenant_id() and exists (
+    select 1 from public.properties p
+    where p.id = training_triples.property_id and p.client_id = training_triples.tenant_id));
+
 -- -------------------------------------------------------- rollback snapshots
 create table if not exists public.rollback_snapshots (
   id uuid primary key default gen_random_uuid(),
@@ -336,7 +378,7 @@ declare
 begin
   foreach tbl in array array[
     'operator_schedules', 'operator_runs', 'healing_issues',
-    'fix_proposals', 'deployments'
+    'fix_proposals', 'training_triples', 'deployments'
   ]
   loop
     execute format(

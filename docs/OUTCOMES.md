@@ -67,6 +67,20 @@ Storage honours `SEO_STUDIO_DATA_DIR` (see `src/lib/platform/data-dir.ts`): repo
 
 Both require an authenticated principal.
 
+## Operator loop boundary (v4 WS1)
+
+The v4 operator loop produces two neighbouring signals that are **not** outcomes:
+
+- A failed post-deploy verification opens a `healing_issues` row (PR 1c). That is
+  a defect signal with evidence about a single run — it does not become a
+  measured change until a later successful deploy is recorded as a `ChangeEvent`.
+- A human rejection/edit captures a raw training triple (PR 1c). It is labelled
+  `provenance: "estimated"` and `humanReviewed: false` by design, so it can never
+  be mistaken for a measured performance result.
+
+Both records are tenant/property scoped. Outcome measurement remains on the
+Search Console path described above, with `unavailable` whenever no real rows exist.
+
 ## Not yet done
 
 - **Auto-measurement cadence.** Measuring is on-demand (or "Measure all" in the
