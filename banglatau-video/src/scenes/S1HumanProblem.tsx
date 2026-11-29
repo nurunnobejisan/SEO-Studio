@@ -88,7 +88,6 @@ const ToneMarkers: React.FC<{opacity: number}> = ({opacity}) => {
 
 export const S1: React.FC = () => {
   const frame = useCurrentFrame();
-  const {width} = useVideoConfig();
   const box = useContentBox();
 
   const problemOpacity = interpolate(frame, [330, 390], [1, 0], {

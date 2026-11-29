@@ -4,7 +4,7 @@ import {GlassCard, SceneShell} from '../components/SceneShell';
 import {Reveal} from '../components/Reveal';
 import {Body, Eyebrow, Headline} from '../components/Typography';
 import {useContentBox} from '../layout';
-import {COLORS, GRADIENT} from '../theme';
+import {COLORS, FONTS, GRADIENT} from '../theme';
 
 const Icon: React.FC<{kind: 'wallet' | 'shop' | 'bank' | 'telecom'}> = ({kind}) => {
   const base: React.CSSProperties = {position: 'relative', width: 62, height: 62};
@@ -60,8 +60,8 @@ const DomainCard: React.FC<{
         <GlassCard style={{height: boxHeight(), display: 'flex', gap: 20, alignItems: 'center'}}>
           <Icon kind={kind} />
           <div>
-            <div style={{fontFamily: 'Inter', fontSize: 42, fontWeight: 700, color: COLORS.white}}>{title}</div>
-            <div style={{fontFamily: 'Inter', fontSize: 34, color: COLORS.muted, marginTop: 6}}>{subtitle}</div>
+            <div style={{fontFamily: FONTS.inter, fontSize: 42, fontWeight: 700, color: COLORS.white}}>{title}</div>
+            <div style={{fontFamily: FONTS.inter, fontSize: 34, color: COLORS.muted, marginTop: 6}}>{subtitle}</div>
           </div>
         </GlassCard>
       </div>
@@ -87,7 +87,7 @@ const FailureChip: React.FC<{text: string; delay: number}> = ({text, delay}) => 
         background: 'rgba(244,42,65,0.09)',
         color: '#FFD6DC',
         fontSize: 36,
-        fontFamily: 'Inter',
+        fontFamily: FONTS.inter,
         whiteSpace: 'nowrap',
       }}
     >
@@ -137,7 +137,7 @@ export const S2: React.FC = () => {
         <Reveal delay={110} y={14} style={{marginTop: 20}}>
           <Body size={34} color={COLORS.gold}>All brands are synthetic and fictional.</Body>
         </Reveal>
-        <div style={{position: 'absolute', left: box.left, right: box.right, top: box.portrait ? 690 : 555, opacity: failuresOpacity}}>
+        <div style={{position: 'absolute', left: box.left, right: box.right, top: box.portrait ? 790 : 700, opacity: failuresOpacity}}>
           <Reveal delay={190} y={20}>
             <Body size={40} style={{marginBottom: 20}}>What has to work, every time:</Body>
           </Reveal>
