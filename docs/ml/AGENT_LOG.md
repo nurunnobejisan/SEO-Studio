@@ -410,6 +410,36 @@ about WP4 being "not started" applied only up to `ml/v2-wp10-model-card`.
   (WP10's Common Crawl proposal decision) was also recorded — WP10 created
   the proposal file but never appended the decision itself.
 
+## WP5 — Page-type classifier training discipline (branch `ml/v2-wp5-classifier`, follow-up pass)
+
+The v1 classifier (`ml/retrieve/classifier.py`: features, logistic
+regression, macro-F1) already existed; what was missing was *training
+discipline* — one file in, no split, so a train-set score could pass for a
+real one. This WP adds that discipline without touching v1 behaviour:
+
+- `ml/train/build_classifier.py` (D-040):
+  - `build` — gates labelled `MlExample` rows (explicit source allowlist —
+    `commoncrawl` excluded per D-038, `repo-synthetic` excluded per rule 6
+    with no review exception), dedupes, strips PII from the input subtree,
+    excludes golden hosts, and host-splits into
+    `data/build/classifier-train.jsonl` / `classifier-eval.jsonl` +
+    `classifier-split.report.json`.
+  - `fit` — trains on the train split only, scores on the eval split only,
+    and writes `classifier-fit.report.json` with macro-F1, per-class
+    precision/recall/F1 and the confusion matrix. When a score cannot be
+    computed honestly (eval split too small, one true label, train/eval
+    overlap, no trainable rows) the report records `macroF1: null` with a
+    reason — never an invented number. Weights go to gitignored
+    `data/build/` only (rule 4; a test asserts the default path is
+    gitignored).
+- Tests: `tests/python/test_ml_build_classifier.py` — 22 tests (gating incl.
+  D-038/rule-6 refusals, deterministic host split + leakage guard, dedupe,
+  truthful zero states, score refusal reasons, CLI end-to-end, gitignored
+  weights).
+- Data reality is unchanged and honest: no labelled classifier source rows
+  exist in the repo, so a build today keeps 0 rows and a fit reports
+  `macroF1: null`. Nothing was fabricated.
+
 ## Status table
 
 | WP | Title | Branch | PR | Status |
@@ -418,7 +448,7 @@ about WP4 being "not started" applied only up to `ml/v2-wp10-model-card`.
 | WP2 | DPO pair builder + feedback loop | `ml/v2-wp2-dpo-builder` | [#82](https://github.com/nurunnobejisan/SEO-Studio/pull/82) | **built** |
 | WP3 | Per-task measured readiness (`readyTasks`) | `ml/v2-wp3-readytasks` | [#84](https://github.com/nurunnobejisan/SEO-Studio/pull/84) | **built** |
 | WP4 | Tier 2 training slices | `ml/v2-wp4-tier2-slices` | stacked on WP10 | **built (follow-up pass)** |
-| WP5 | Page-type classifier training | — | — | **not started** (see below) |
+| WP5 | Page-type classifier training | `ml/v2-wp5-classifier` | stacked on WP4 | **built (follow-up pass)** |
 | WP6 | Monitoring dashboards + circuit breaker | — | — | **not started** (see below) |
 | WP7 | Serving hardening | — | — | **not started** (see below) |
 | WP8 | Extension inference guard | `ml/v2-wp8-extension-guard` | [#85](https://github.com/nurunnobejisan/SEO-Studio/pull/85) | **built** |
@@ -426,8 +456,22 @@ about WP4 being "not started" applied only up to `ml/v2-wp10-model-card`.
 | WP10 | Model card + CC proposal + docs | `ml/v2-wp10-model-card` | stacked on #86 | **built** |
 
 Branches are stacked in merge order: #79 → #82 → #84 → #85 → #86 → WP10 →
-WP4 (`ml/v2-wp4-tier2-slices`).
+WP4 (`ml/v2-wp4-tier2-slices`) → WP5 (`ml/v2-wp5-classifier`).
 None was merged by the agent — merging is a human action.
+
+## Check results (WP5 follow-up, on `ml/v2-wp5-classifier`)
+
+- `npm run typecheck` — clean
+- `npm run lint` — no warnings/errors
+- `npx vitest run` — **853 tests passed**
+- `npm run test:ts` — green
+- `npm run test:seo` — green
+- `npm run train:validate` — golden v2 + sources + 17 dataset cards in sync
+- `npm run ml:golden:check` — golden set matches frozen hash
+- `python3 -m pytest tests/python -q` — **510 passed, 1 skipped** (+22 classifier discipline tests)
+- `python3 -m ruff check ml/train/build_classifier.py tests/python/test_ml_build_classifier.py` — clean
+- `npm run build` — production build succeeds
+- Chrome extension `tsc` — clean
 
 ## Check results (WP4 follow-up, on `ml/v2-wp4-tier2-slices`)
 
@@ -469,16 +513,17 @@ None was merged by the agent — merging is a human action.
 - Golden v2 candidates remain `humanReviewed: false`; no review row was
   approved by the agent (hard limit).
 
-## Why WP5–WP7 were not started
+## Why WP6–WP7 were not started
 
-(WP4 was deferred at v2 end but subsequently built in the follow-up pass —
-see its section above. These three remain deferred.)
+(WP4 and WP5 were deferred at v2 end but subsequently built in the
+follow-up pass — see their sections above. These two remain deferred.)
 
 - **WP4 (Tier 2 slices):** ~~deferred~~ **built** in the follow-up pass;
   the builder is gated and truthful at 0 rows until human-reviewed source
   data exists.
-- **WP5 (classifier training):** needs an actual training run + labelled
-  data; the eval-side classifier reporting already exists in `run_eval.py`.
+- **WP5 (classifier training):** ~~deferred~~ **built** in the follow-up
+  pass as training discipline (split + honest fit report, D-040); the actual
+  weights still need the human GPU/label run.
 - **WP6 (monitoring + circuit breaker):** the gate counters and shadow
   latency metrics from v1 already exist and are now also fed by the extension
   proxy; a breaker that can only *drop* to shadow (never raise) needs live

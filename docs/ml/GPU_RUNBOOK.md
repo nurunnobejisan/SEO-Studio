@@ -102,6 +102,25 @@ report records every refusal — that zero state is truthful, not a failure.
 Tier 2 adapters graduate to `readyTasks` only through the measured D-036
 path (`ml.serve.register --ready-task`), same as Tier 1.
 
+---
+
+## Step 1d — Build classifier train/eval splits + fit report (v2 WP5, D-040)
+
+Gates, dedupes, PII-strips and host-splits labelled `MlExample` rows
+(`source` + `input` + `output.pageType`) into gitignored
+`data/build/classifier-train.jsonl` / `classifier-eval.jsonl`, then trains on
+the train split only and scores on the eval split only. Sources allowed:
+`CLASSIFIER_ALLOWED_SOURCES` — `commoncrawl` excluded (D-038), synthetic rows
+never allowed (rule 6). When the eval split is too small to score honestly
+the report records `macroF1: null` with a reason — never a number.
+
+```bash
+python3 -m ml.train.build_classifier build \
+  --in data/raw/classifier-labels.jsonl=wdc-2024
+python3 -m ml.train.build_classifier fit
+npm run train:validate          # governance + golden gates still green
+```
+
 **DPO ship gate (same chain as Step 5):** the DPO adapter must **beat the SFT
 adapter on the golden set** (at temperature 0, same endpoint protocol) and
 **no golden gate may regress** (`jsonld_valid >= 95%`, `invented_metrics = 0`,
