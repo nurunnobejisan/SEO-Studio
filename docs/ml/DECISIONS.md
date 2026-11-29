@@ -883,3 +883,26 @@ both guarantees.
 **Reverse.** When a human promotes a measured model, remove this allow-list
 entry and wire the port in the same PR; adding any other dormant module needs
 its own decision.
+### D-050 — A static guard pins the weekly job to build-and-PR only
+
+**Date.** 2026-11-29 (v2 WP9 follow-up).
+
+**Decision.** `tests/python/test_ml_weekly_workflow.py` parses
+`.github/workflows/ml-weekly-dataset-refresh.yml` and asserts: only
+`schedule`/`workflow_dispatch` triggers; least-privilege permissions
+(`contents: read`, `pull-requests: write`); secrets limited to the dataset
+credentials and `GITHUB_TOKEN`; no executable step that trains, runs
+`run_eval.py`, serves, calls `ml.serve.register`, touches Vercel, merges a PR,
+sets a secret, force-pushes, pushes to `main`, or writes adapter-mode/serving
+env vars; dataset builders write only to gitignored `data/build/`; git stages
+only `ml/reports/weekly/` after row keys are stripped; and the PR is
+reports-only with human next steps. Heredoc bodies (the PR text) are excluded
+from the executable-command scan so mentioning `ml.serve.register` as a human
+decision is allowed.
+
+**Reason.** The workflow already behaves correctly, but a scheduled job with
+write credentials is exactly where a future "small" change could violate the
+hard limits. The guard makes the boundary CI-enforced without changing the job.
+
+**Reverse.** Extending the scheduled job's authority requires a new decision
+and an explicit test update; a one-off exception is not permitted.
