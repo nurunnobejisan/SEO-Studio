@@ -38,6 +38,7 @@ function goodUniversalSnapshot(overrides: Partial<PageSnapshot> = {}): PageSnaps
     title: GOOD_TITLE,
     metaDescription: GOOD_DESCRIPTION,
     canonical: "https://example.com/products/widgets",
+    language: "en",
     headings: [{ level: 1, text: "Industrial Widgets" }],
     images: [],
     links: [],

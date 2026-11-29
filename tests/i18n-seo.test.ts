@@ -7,6 +7,8 @@
 
 import { describe, expect, it } from "vitest";
 import { buildSnapshotFromHtml, createSnapshot } from "../rules/html-snapshot.ts";
+import type { PageSnapshot } from "../rules/types.ts";
+import { htmlLangPresenceRule, htmlLangValidityRule, hreflangHygieneRule } from "../rules/universal/index.ts";
 import {
   classifyScript,
   detectLanguage,
@@ -294,6 +296,74 @@ describe("validateHreflangCluster", () => {
         hreflangAlternates: [{ lang: "en", href: `${EN}#top` }],
       }),
     ]);
+    expect(issues).toEqual([]);
+  });
+});
+
+describe("universal multilingual rules", () => {
+  const NOW = "2026-03-01T12:00:00.000Z";
+
+  function runRules(snapshotOverrides: Partial<PageSnapshot>) {
+    const snapshot = createSnapshot({
+      url: "https://example.com/",
+      title: "Hotel",
+      textContent: EN_TEXT,
+      ...snapshotOverrides,
+    });
+    return [htmlLangPresenceRule, htmlLangValidityRule, hreflangHygieneRule].flatMap((rule) =>
+      rule.evaluate({ snapshot, mode: "universal", now: NOW }),
+    );
+  }
+
+  it("stays silent on a clean English page with valid hreflang", () => {
+    const issues = runRules({
+      language: "en",
+      canonical: "https://example.com/",
+      hreflangAlternates: [{ lang: "en", href: "https://example.com/" }],
+    });
+    expect(issues).toEqual([]);
+  });
+
+  it("flags a missing <html lang> with the detected language in the action", () => {
+    const issues = runRules({ language: null });
+    expect(issues).toHaveLength(1);
+    expect(issues[0]?.issueId).toBe("missing_html_lang");
+    expect(issues[0]?.severity).toBe("low");
+    expect(issues[0]?.context.recommendedAction).toContain("en");
+  });
+
+  it("flags a malformed declared lang as medium", () => {
+    const issues = runRules({ language: "english!" });
+    expect(issues.map((issue) => issue.issueId)).toContain("invalid_html_lang");
+    const issue = issues.find((i) => i.issueId === "invalid_html_lang");
+    expect(issue?.severity).toBe("medium");
+    expect(issue?.context.currentValue).toBe("english!");
+  });
+
+  it("flags declared-vs-script mismatch as low", () => {
+    const issues = runRules({ language: "en", textContent: BN_TEXT });
+    expect(issues.map((issue) => issue.issueId)).toContain("html_lang_script_mismatch");
+  });
+
+  it("surfaces per-page hreflang defects with severity mapping", () => {
+    const issues = runRules({
+      language: "en",
+      canonical: "https://cdn.example.com/elsewhere",
+      hreflangAlternates: [
+        { lang: "english", href: "https://example.com/en/" },
+        { lang: "en", href: "https://example.com/en/" }, // self-reference absent: page is /, not /en/
+      ],
+    });
+    const ids = issues.map((issue) => issue.issueId);
+    expect(ids).toContain("hreflang_invalid_lang_tag");
+    expect(ids).toContain("hreflang_hreflang_canonical_conflict");
+    expect(ids).toContain("hreflang_missing_self_reference");
+    // Reciprocity is never judged from a single page.
+    expect(ids).not.toContain("hreflang_missing_reciprocal");
+  });
+
+  it("is silent when no hreflang alternates are declared", () => {
+    const issues = runRules({ language: "en", hreflangAlternates: null });
     expect(issues).toEqual([]);
   });
 });
