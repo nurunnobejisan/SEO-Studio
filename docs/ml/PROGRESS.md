@@ -430,6 +430,37 @@ files clean; `run_eval`'s three pre-existing SIM/C416 hits unchanged).
 
 ---
 
+## Phase 13 — WS3 PR 3a: golden_v2 review queue (`blocked on review`)
+
+**Goal.** Finish the Golden v2 tooling needed for operator review without
+pretending the reviewed benchmark exists. No model, serving or traffic change
+is included.
+
+- [x] `scripts/check-golden-v2.ts` fails closed under `--strict` when the train
+      exclusion file is missing/unreadable/malformed, and requires a complete
+      operator signature (`humanReviewed`, `reviewedBy`, `reviewedAt`,
+      `reviewStatus: approved`) before promotion.
+- [x] `ml/eval/propose_golden_v2.py` fails closed on a missing train file or
+      frozen v1 set, caps candidates at 75/task and keeps one case per held-out
+      host.
+- [x] `scripts/promote-golden-v2.ts` promotes only explicitly listed candidate
+      ids with explicit operator id, timestamp and per-case review notes; it
+      refuses implicit promotion and non-empty output overwrites without
+      `--force`.
+- [x] `ml/eval/golden_v2/README.md` documents the operator-only review queue
+      workflow and the strict gate.
+- [ ] Operator supplies a held-out input file and a real
+      `data/build/sft-v2.jsonl`.
+- [ ] Operator reviews/promotes 75 `schema_generation` + 75
+      `metadata_generation` cases.
+- [ ] `npm run ml:golden-v2:strict` passes at 75/75.
+- [ ] WS3 PR 3b evidence report starts only after the strict gate is green.
+
+**Status:** blocked on operator review by design. `ml/eval/golden_v2/cases.jsonl`
+stays empty and no row is marked `humanReviewed: true`.
+
+---
+
 ## Score log
 
 Filled in from Phase 2 onward. Golden-set numbers only — never a number that

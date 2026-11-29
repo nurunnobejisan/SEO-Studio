@@ -94,3 +94,58 @@ def test_propose_candidates_excludes_train_and_golden_hosts_and_marks_unreviewed
     assert all(row["reviewStatus"] == "pending_human_review" for row in emitted)
     urls = {row["input"]["url"] for row in emitted}
     assert urls == {"https://clean-heldout-1.example/", "https://clean-heldout-2.example/"}
+
+
+def test_missing_train_file_fails_closed(tmp_path: Path) -> None:
+    in_path = tmp_path / "heldout.jsonl"
+    in_path.write_text(
+        json.dumps(
+            {
+                "task": "schema_generation",
+                "source": "wdc-2024",
+                "split": "eval",
+                "input": {"url": "https://heldout.example/"},
+                "output": {"@context": "https://schema.org", "@type": "Hotel", "name": "Held out"},
+            }
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+
+    rc = propose_golden_v2.main(
+        [
+            "--in",
+            str(in_path),
+            "--out",
+            str(tmp_path / "candidates.jsonl"),
+            "--train-file",
+            str(tmp_path / "does-not-exist.jsonl"),
+        ]
+    )
+    assert rc == 1
+    assert not (tmp_path / "candidates.jsonl").exists()
+
+
+def test_proposer_caps_per_task_and_keeps_one_case_per_host(tmp_path: Path) -> None:
+    train_path = tmp_path / "sft-v2.jsonl"
+    train_path.write_text("", encoding="utf-8")
+    rows = []
+    for i in range(4):
+        rows.append(
+            {
+                "task": "schema_generation",
+                "source": "wdc-2024",
+                "split": "eval",
+                "input": {"url": f"https://heldout-{i}.example/room-{i}"},
+                "output": {
+                    "@context": "https://schema.org",
+                    "@type": "Hotel",
+                    "name": f"Held out {i}",
+                },
+            }
+        )
+    candidates = propose_golden_v2.propose_candidates(
+        rows, train_path=train_path, max_per_task=2
+    )
+    assert len(candidates) == 2
+    assert len({row["input"]["url"].split("/")[2] for row in candidates}) == 2

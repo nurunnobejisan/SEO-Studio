@@ -66,10 +66,11 @@ def _extract_input_output(row: Mapping[str, Any]) -> Tuple[Dict[str, Any], Any, 
 
 
 def _load_train_hosts(path: Optional[Path]) -> Tuple[set, set]:
+    """Load train exclusions; a missing file is a hard error for proposals."""
     hosts: set = set()
     hashes: set = set()
     if path is None or not path.is_file():
-        return hosts, hashes
+        raise FileNotFoundError(f"train exclusion file not found: {path}")
     for line in path.read_text(encoding="utf-8").splitlines():
         line = line.strip()
         if not line:
@@ -98,12 +99,15 @@ def propose_candidates(
     max_per_task: int = TARGET_PER_TASK,
 ) -> List[Dict[str, Any]]:
     """Build unreviewed Golden v2 candidates strictly disjoint from train & frozen golden."""
+    if not frozen_golden_path.is_file():
+        raise FileNotFoundError(f"frozen golden v1 file not found: {frozen_golden_path}")
     registry = load_registry()
     golden_hosts, golden_hashes = load_golden_hosts(frozen_golden_path)
     train_hosts, train_hashes = _load_train_hosts(train_path)
 
     counts = {task: 0 for task in V1_TASKS}
     seen_ids: set = set()
+    seen_hosts: set = set()
     candidates: List[Dict[str, Any]] = []
     now_iso = datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
 
@@ -136,6 +140,9 @@ def propose_candidates(
             continue
         if reg_host in train_hosts or domain_hash in train_hashes:
             continue
+        host_key = reg_host or domain_hash
+        if host_key in seen_hosts:
+            continue
 
         if task == "schema_generation":
             status, _ = check_jsonld_valid(output)
@@ -166,6 +173,7 @@ def propose_candidates(
         if case_id in seen_ids:
             continue
         seen_ids.add(case_id)
+        seen_hosts.add(host_key)
 
         candidates.append(
             {
@@ -182,7 +190,10 @@ def propose_candidates(
                 "checks": checks,
                 "humanReviewed": False,
                 "reviewStatus": "pending_human_review",
-                "note": "UNREVIEWED CANDIDATE — verify grounding, schema types, and budgets before promoting with humanReviewed=true.",
+                "note": (
+                    "UNREVIEWED CANDIDATE — verify grounding, schema types and budgets; "
+                    "promotion requires operator reviewedBy, reviewedAt and an explicit note."
+                ),
             }
         )
         counts[task] += 1
@@ -194,7 +205,12 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = argparse.ArgumentParser(description="Propose held-out Golden v2 candidate cases")
     parser.add_argument("--in", dest="input_path", type=Path, required=True)
     parser.add_argument("--out", type=Path, default=DEFAULT_CANDIDATES_OUT)
-    parser.add_argument("--train-file", type=Path, default=DEFAULT_SFT_V2)
+    parser.add_argument(
+        "--train-file",
+        type=Path,
+        default=DEFAULT_SFT_V2,
+        help="Required train split used for leakage exclusion; missing file is an error.",
+    )
     parser.add_argument("--golden", type=Path, default=DEFAULT_GOLDEN)
     parser.add_argument("--max-per-task", type=int, default=TARGET_PER_TASK)
     args = parser.parse_args(list(argv) if argv is not None else None)
@@ -208,12 +224,16 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         for line in args.input_path.read_text(encoding="utf-8").splitlines()
         if line.strip()
     ]
-    candidates = propose_candidates(
-        rows,
-        train_path=args.train_file,
-        frozen_golden_path=args.golden,
-        max_per_task=args.max_per_task,
-    )
+    try:
+        candidates = propose_candidates(
+            rows,
+            train_path=args.train_file,
+            frozen_golden_path=args.golden,
+            max_per_task=args.max_per_task,
+        )
+    except (FileNotFoundError, json.JSONDecodeError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
 
     args.out.parent.mkdir(parents=True, exist_ok=True)
     payload = "\n".join(json.dumps(c, ensure_ascii=False, sort_keys=True) for c in candidates)
