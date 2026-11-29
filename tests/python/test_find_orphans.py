@@ -27,7 +27,9 @@ def test_dormant_classifier_port_is_allowlisted() -> None:
 
 
 def test_allowlist_stays_narrow() -> None:
-    active = REPO_ROOT / "src" / "core" / "ai" / "metrics-summary.ts"
+    # Use a file present on every branch of the stack — WP6's metrics-summary
+    # does not exist yet on the earliest branch that carries this test.
+    active = REPO_ROOT / "src" / "core" / "claude.ts"
     assert active.is_file()
     assert find_orphans.allowlisted(active) is False
 
