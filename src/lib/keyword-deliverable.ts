@@ -2,6 +2,7 @@ import {
   TRAINED_KEYWORD_DELIVERABLES,
   type TrainedKeywordDeliverable,
 } from "@/data/trained-keyword-matrices";
+import type { KeywordRef, MatrixRow } from "@/lib/types";
 
 /** Strip management tags and punctuation so names can be matched reliably. */
 export function normalize(value: string): string {
@@ -35,4 +36,49 @@ export function findDeliverable(property: {
       : undefined) ??
     null
   );
+}
+
+export function hasMatrixFor(property: {
+  name?: string | null;
+  url?: string | null;
+}): boolean {
+  return (findDeliverable(property)?.matrix.length ?? 0) > 0;
+}
+
+/** Convert a trained deliverable into the Studio's approval-matrix shape. */
+export function matrixRowsFor(property: {
+  name?: string | null;
+  url?: string | null;
+}): MatrixRow[] {
+  const deliverable = findDeliverable(property);
+  if (!deliverable) return [];
+  const byPage = new Map<string, MatrixRow>();
+  deliverable.matrix.forEach((row, index) => {
+    const key = `${row.pageId}|${row.path}`;
+    let target = byPage.get(key);
+    if (!target) {
+      target = {
+        pageId: row.pageId,
+        path: row.path,
+        title: row.pageName,
+        primary: null,
+        secondary: null,
+        alternatives: [],
+        exceptionCandidate: null,
+        flags: [],
+        status: "approved",
+      };
+      byPage.set(key, target);
+    }
+    const ref: KeywordRef = {
+      id: `${deliverable.id}-${index}`,
+      keyword: row.keyword,
+      volume: row.volume,
+      kd: row.kd,
+    };
+    if (!target.primary) target.primary = ref;
+    else if (!target.secondary) target.secondary = ref;
+    else target.alternatives.push(ref);
+  });
+  return [...byPage.values()];
 }

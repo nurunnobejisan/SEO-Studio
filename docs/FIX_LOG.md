@@ -63,6 +63,18 @@ this task):
 - Tests: `tests/platform-health.test.ts` (200 without a session, no secrets,
   ephemeral storage mapping, signed-out message, warning badge).
 
+## #10 — Content Studio never opens blank
+
+- Added `hasMatrixFor()` / `matrixRowsFor()` to `src/lib/keyword-deliverable.ts`;
+  `/content` passes `initialStep={hasMatrixFor(property) ? 4 : 1}` and supplies
+  the trained matrix rows to `Studio`.
+- `Studio` initialises its matrix state from `initialMatrix`, guards step 4 with
+  a "Content Studio needs a keyword matrix first" callout (buttons to step 1 and
+  `/keywords/matrix`) when no matrix exists, and gives step 3 its own fallback
+  panel. Every `step === n` branch now renders something.
+- Tests: `tests/content-studio-no-blank.test.ts` (callout vs editor, step 3
+  fallback, /content step selection per property).
+
 ## #9 — Keyword Research follows the selected property
 
 - New `src/lib/keyword-deliverable.ts` normalizes names (strips `(Sage)`-style

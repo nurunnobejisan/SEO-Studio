@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import sitemap from "@/config/sitemap.json";
 import { postFormData, postJson } from "@/lib/api";
 import { analyzeGeoSeo } from "@/lib/engine/geo-seo";
@@ -54,9 +55,12 @@ const EMPTY_PROPERTY: Property = {
 export default function Studio({
   initialStep = 1,
   initialProperty,
+  initialMatrix,
 }: {
   initialStep?: Step;
   initialProperty?: Partial<Pick<Property, "name" | "url" | "brand" | "city" | "state">>;
+  /** A trained matrix for this property, so /content can open on step 4. */
+  initialMatrix?: MatrixRow[];
 }) {
   const [step, setStep] = useState<Step>(initialStep);
   const [property, setProperty] = useState<Property>(() => ({
@@ -108,7 +112,19 @@ export default function Studio({
   const [ingest, setIngest] = useState<IngestResult | null>(null);
   const [bucketed, setBucketed] = useState<KeywordRecord[]>([]);
   const [summary, setSummary] = useState<BucketSummary[]>([]);
-  const [state, setState] = useState<MatrixState | null>(null);
+  const [state, setState] = useState<MatrixState | null>(() =>
+    initialMatrix && initialMatrix.length > 0
+      ? {
+          matrix: initialMatrix,
+          allocation: {
+            pool: [],
+            reserve: [],
+            quota: initialMatrix.length,
+            filled: initialMatrix.length,
+          },
+        }
+      : null,
+  );
   const [builtFor, setBuiltFor] = useState<{ template: TemplateId; pagesKey: string } | null>(null);
   // The allocator's original proposal, kept so operator edits are detectable at capture time.
   const [originalMatrix, setOriginalMatrix] = useState<MatrixRow[] | null>(null);
@@ -728,14 +744,39 @@ export default function Studio({
           </>
         )}
 
-        {step === 4 && state && (
-          <ContentStudio
-            property={property}
-            onPropertyChange={setProperty}
-            matrix={state.matrix}
-            runId={savedRunId}
-          />
+        {step === 3 && !(state && ingest) && (
+          <div role="status" className="rounded-lg border border-slate-300 bg-slate-50 px-4 py-6 text-body">
+            <p className="font-semibold">No keyword matrix is loaded yet.</p>
+            <p className="mt-1 text-slate-600">Build a pool in step 1 and continue through the template step.</p>
+            <div className="mt-4 flex gap-2">
+              <Button variant="secondary" onClick={() => setStep(1)}>← Property &amp; Files</Button>
+              <Button asChild><Link href="/keywords/matrix">Open Keyword Matrix</Link></Button>
+            </div>
+          </div>
         )}
+
+        {step === 4 &&
+          (state && state.matrix.length > 0 ? (
+            <ContentStudio
+              property={property}
+              onPropertyChange={setProperty}
+              matrix={state.matrix}
+              runId={savedRunId}
+            />
+          ) : (
+            <div
+              role="alert"
+              data-testid="matrix-required-callout"
+              className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-6 text-body text-amber-900"
+            >
+              <p className="font-semibold">Content Studio needs a keyword matrix first.</p>
+              <p className="mt-1">Build one before drafting copy — no blank editor is shown.</p>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <Button variant="secondary" onClick={() => setStep(1)}>Go to Property &amp; Files</Button>
+                <Button asChild><Link href="/keywords/matrix">Open Keyword Matrix</Link></Button>
+              </div>
+            </div>
+          ))}
       </main>
 
       <GenerationProgressModal
