@@ -53,6 +53,8 @@ Chrome Web Store submission or store assets.
 
 **Opt-in hotel audit template (issue #26):** `src/packs/hotel/templates.ts` exports `HOTEL_BOOKING_FLOW_LOCAL_SEO_TEMPLATE` outside `TEMPLATES_DATA`, covering booking flow, NAP and Hotel/HotelRoom/LodgingBusiness schema with rows derived from `src/packs/hotel/schema-rules.ts`. It is previewable by explicit ID via `TemplateProcessor.OPT_IN_TEMPLATE_FILES`; default catalog, checklist, six packs and the 12-template batch are unchanged. The flagged unsubstantiated brand-policy claims in three root hotel templates were corrected without adding new facts. See `docs/PACKS.md`, `tests/hotel-booking-flow-template.test.ts` and `tests/python/test_hotel_engine.py`.
 
+**Audit export hardening (issue #27):** `/api/audit-report` still serves HTML, PDF, CSV and PPTX with unchanged validation, rate limiting and filenames; the audit overview adds additive HTML/PPTX buttons. All four writers share one provenance legend from `src/core/reporting/provenance.ts`, the PPTX cover no longer claims every figure is measured, CSV emits an explicit simulated-data warning row, the PDF has a branded header/footer from `src/config/brand.ts`, and the optional `geoAudit` section is validated and exported with per-row provenance. See `docs/REPORTING.md` and `tests/reporting.test.ts`.
+
 ---
 
 ## 2. 13-Agent AI Swarm Roster

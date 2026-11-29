@@ -64,7 +64,7 @@ export function AuditOverviewClient() {
   const [exporting, setExporting] = React.useState(false);
   const [exportError, setExportError] = React.useState<string | null>(null);
 
-  async function handleExport(format: "csv" | "html" | "pdf") {
+  async function handleExport(format: "csv" | "html" | "pdf" | "pptx") {
     if (!auditReport) return;
     setExporting(true);
     setExportError(null);
@@ -107,6 +107,8 @@ export function AuditOverviewClient() {
           { label: "Issue Report", href: "/audit/issues" },
           { label: "Export CSV", onClick: () => void handleExport("csv"), disabled: !auditReport || exporting },
           { label: "Export PDF", onClick: () => void handleExport("pdf"), disabled: !auditReport || exporting },
+          { label: "Export HTML", onClick: () => void handleExport("html"), disabled: !auditReport || exporting },
+          { label: "Export PPTX", onClick: () => void handleExport("pptx"), disabled: !auditReport || exporting },
         ]}
         primaryAction={
           <Button

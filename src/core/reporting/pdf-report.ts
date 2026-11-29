@@ -7,7 +7,10 @@
  * HTML report and the browser's "Save as PDF".
  */
 
+import { PDF_EXPORT_FOOTER, PDF_EXPORT_HEADER } from "../../config/brand.ts";
 import type { FullWebsiteAuditReport } from "../full-audit/types.ts";
+import { buildGeoAuditSummary } from "./geo-audit-summary.ts";
+import { PROVENANCE_LEGEND_LINE } from "./provenance.ts";
 
 type Font = "regular" | "bold";
 
@@ -149,6 +152,9 @@ function buildLines(report: FullWebsiteAuditReport): Line[] {
   for (const rec of r.aiGeoVisibility.recommendations.slice(0, 6)) {
     push(`- ${rec}`);
   }
+  for (const row of buildGeoAuditSummary(r)) {
+    push(`${row.label}: ${row.value} [${row.provenance}]`, "regular", 9);
+  }
 
   heading("Prioritized action plan");
   const actions = [...r.actionPlan].sort((a, b) => a.priority.localeCompare(b.priority)).slice(0, 20);
@@ -162,6 +168,7 @@ function buildLines(report: FullWebsiteAuditReport): Line[] {
   }
 
   heading("Data provenance");
+  push(PROVENANCE_LEGEND_LINE, "regular", 8, 4);
   push(`Measured: ${r.dataProvenance.measured.join("; ") || "none"}`);
   push(`Estimated: ${r.dataProvenance.estimated.join("; ") || "none"}`);
   push(`Unavailable: ${r.dataProvenance.unavailable.join("; ") || "none"}`);
@@ -203,7 +210,15 @@ function paginate(lines: Line[]): PagePlan[] {
 }
 
 function contentStream(page: PagePlan): string {
+  // Branded header/footer are drawn inside the existing text block so the PDF
+  // object layout (and therefore the xref offsets) remains unchanged.
   const parts: string[] = ["BT"];
+  parts.push("/F2 8 Tf");
+  parts.push(`1 0 0 1 ${MARGIN} ${PAGE_HEIGHT - 28} Tm`);
+  parts.push(`(${escapePdf(PDF_EXPORT_HEADER)}) Tj`);
+  parts.push("/F1 8 Tf");
+  parts.push(`1 0 0 1 ${MARGIN} 28 Tm`);
+  parts.push(`(${escapePdf(PDF_EXPORT_FOOTER)}) Tj`);
   for (const { line, y } of page.lines) {
     const size = line.size ?? 10;
     const font = line.font === "bold" ? "/F2" : "/F1";

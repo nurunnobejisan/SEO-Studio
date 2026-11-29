@@ -1,7 +1,7 @@
+import { OWNER_CREDIT, PRODUCT_NAME } from "@/config/brand";
 import { cn } from "@/lib/utils";
 
-export const PRODUCT_NAME = "SEO & GEO Studio";
-export const OWNER_CREDIT = "Nurunnobe Jisan";
+export { OWNER_CREDIT, PRODUCT_NAME } from "@/config/brand";
 
 /**
  * Unified telemetry mark and optional wordmark used across the app shell,

@@ -8,6 +8,8 @@
 
 import PptxGenJS from "pptxgenjs";
 import type { FullWebsiteAuditReport } from "../full-audit/types.ts";
+import { buildGeoAuditSummary } from "./geo-audit-summary.ts";
+import { PROVENANCE_LEGEND_LINE, SIMULATED_WARNING } from "./provenance.ts";
 
 const INK = "0F172A";
 const MUTED = "64748B";
@@ -134,6 +136,9 @@ function geoCells(r: FullWebsiteAuditReport): Cell[][] {
   }
   for (const rec of geo.recommendations.slice(0, 3)) {
     rows.push(["Recommendation", truncate(rec, 130)]);
+  }
+  for (const row of buildGeoAuditSummary(r)) {
+    rows.push([`${row.label} (${row.provenance})`, truncate(row.value, 130)]);
   }
   return rows;
 }
@@ -282,15 +287,13 @@ export async function buildAuditPptxReport(report: FullWebsiteAuditReport): Prom
     lineSpacingMultiple: 1.3,
   });
   cover.addText(
-    r.dataProvenance.simulated
-      ? "WARNING: this deck includes simulated demo data (ALLOW_SIMULATED_DATA=1)."
-      : "All figures are measured from the live site or explicitly labelled as unavailable.",
+    r.dataProvenance.simulated ? `${SIMULATED_WARNING} ${PROVENANCE_LEGEND_LINE}` : PROVENANCE_LEGEND_LINE,
     {
       x: MARGIN,
-      y: 4.85,
+      y: 4.75,
       w: CONTENT_W,
-      h: 0.3,
-      fontSize: 9,
+      h: 0.55,
+      fontSize: 8.5,
       italic: true,
       color: r.dataProvenance.simulated ? BAD : MUTED,
     },
@@ -373,6 +376,8 @@ export async function buildAuditPptxReport(report: FullWebsiteAuditReport): Prom
     ["Measured", r.dataProvenance.measured.join("; ") || "None"],
     ["Estimated", r.dataProvenance.estimated.join("; ") || "None"],
     ["Unavailable", r.dataProvenance.unavailable.join("; ") || "None"],
+    ["Simulated", r.dataProvenance.simulated ? "Yes - synthetic demo data" : "No"],
+    ["Legend", PROVENANCE_LEGEND_LINE],
   ];
   prov.addTable(toTableRows(provRows), {
     x: MARGIN,
