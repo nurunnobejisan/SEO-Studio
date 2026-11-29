@@ -3,7 +3,7 @@
   "crons": [
     {
       "path": "/api/operator/tick",
-      "schedule": "* * * * *"
+      "schedule": "0 3 * * *"
     }
   ]
 }

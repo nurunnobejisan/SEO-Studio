@@ -92,9 +92,12 @@ must finish inside it. `/api/operator/tick` therefore:
   rather than restarting.
 
 **DECISION APPLIED IN WS1 PR 1b (recommended default, operator sign-off on `maxDuration`
-pending):** Vercel Cron (`vercel.json`, every minute) with a `CRON_SECRET`-signed
+pending):** Vercel Cron (`vercel.json`) with a `CRON_SECRET`-signed
 `POST|GET /api/operator/tick`; GitHub Actions cron remains the failover if the team prefers not
 to expose a Vercel Cron endpoint. The endpoint fails closed when `CRON_SECRET` is unset.
+**Verified during PR 1b CI:** the project is on Vercel **Hobby**, which rejects the recommended
+`* * * * *` expression ("Hobby accounts are limited to daily cron jobs"). The committed schedule
+is therefore `0 3 * * *`; change it to `* * * * *` when the project is upgraded to Pro.
 
 ### 2.2 Tenant and property identity
 

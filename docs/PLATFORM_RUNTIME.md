@@ -225,7 +225,9 @@ worker.start();        // or poll on an interval
 
 `start()` is for a standalone long-running worker only — **never** call it from
 a serverless API route. The v4 operator instead calls the signed
-`/api/operator/tick` endpoint (ADR-v4-00 §2.1, `vercel.json` cron every minute).
+`/api/operator/tick` endpoint (ADR-v4-00 §2.1). `vercel.json` currently uses the
+Hobby-safe daily cron `0 3 * * *`; switch it to `* * * * *` after upgrading the
+Vercel project to Pro.
 That endpoint resolves connectors from `platform.gateway.connectors` and audits
 a target by fetching it and running `runAudit(buildSnapshotFromHtml(...))`.
 The service-role client is confined to `src/lib/operator/runtime.ts` and is used

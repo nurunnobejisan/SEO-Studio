@@ -158,9 +158,11 @@ npx vitest run tests/healing-pipeline.test.ts tests/cms-integration.test.ts test
    `PLATFORM_SESSION_SECRET` in the deployment. Generate the secrets with
    `openssl rand -hex 32`. `CRON_SECRET` is sent by Vercel Cron as a bearer token;
    `/api/operator/tick` returns 503 when it is unset.
-4. Deploy with `vercel.json` (cron `* * * * *` → `/api/operator/tick`). Callers may
-   optionally POST `{ "batchId": "...", "limit": 10 }`; they cannot choose a
-   tenant or property. Register a CMS connector for each target URL.
+4. Deploy with `vercel.json` (cron `0 3 * * *` → `/api/operator/tick` on the
+   current **Hobby** plan; Vercel rejects per-minute crons on Hobby, so after
+   upgrading to Pro change the expression to `* * * * *` for minute-level ticks).
+   Callers may optionally POST `{ "batchId": "...", "limit": 10 }`; they cannot
+   choose a tenant or property. Register a CMS connector for each target URL.
 5. Leave autopilot off. Only opt in per property via the schedule's
    `autopilot_policy` (`{ "enabled": true, "maxRisk": "low" }`) after operator
    approval; the default is `{ "enabled": false, "maxRisk": "low" }`.
