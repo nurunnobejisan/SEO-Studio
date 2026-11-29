@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { APP_VERSION_LABEL } from "@/lib/app-version";
 import { BrandMark, OWNER_CREDIT, PRODUCT_NAME } from "./BrandMark";
 
 export function SiteFooter() {
@@ -45,7 +46,7 @@ export function SiteFooter() {
             </a>{" "}
             &amp; Contributors. MIT License.
           </p>
-          <span>v3.0.0</span>
+          <span>{APP_VERSION_LABEL}</span>
         </div>
       </div>
     </footer>

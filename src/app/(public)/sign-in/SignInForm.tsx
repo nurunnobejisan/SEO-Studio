@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Input } from "@/components/ui/index";
 import { apiErrorMessage } from "@/lib/api";
@@ -54,6 +54,16 @@ export function SignInForm() {
     router.replace(next);
     router.refresh();
   }, [next, router]);
+
+  // A visitor sent here by a 401 CTA expects to land back on the page they
+  // were using; do not make them press "Continue" a second time.
+  const redirected = useRef(false);
+  useEffect(() => {
+    if (status?.authenticated && searchParams.get("next") && !redirected.current) {
+      redirected.current = true;
+      finish();
+    }
+  }, [status, searchParams, finish]);
 
   async function signIn(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();

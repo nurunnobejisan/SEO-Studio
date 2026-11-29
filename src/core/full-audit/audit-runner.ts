@@ -60,6 +60,8 @@ export interface AuditRunnerOptions {
   enableSubdomains?: boolean;
   includeGsc?: boolean;
   includeGeo?: boolean;
+  /** Overrides ALLOW_SIMULATED_DATA for a single run (public audits force false). */
+  allowSimulated?: boolean;
 }
 
 function collectSchemaTypes(jsonLd: Array<{ "@type"?: string | string[] }>): string[] {
@@ -260,7 +262,7 @@ export async function runFullWebsiteAudit(
   const urlObj = new URL(targetUrl);
   const domain = urlObj.hostname;
 
-  const simulated = isSimulatedDataAllowed();
+  const simulated = options.allowSimulated ?? isSimulatedDataAllowed();
   const isTestEnv =
     process.env.NODE_ENV === "test" ||
     Boolean(process.env.NODE_TEST_CONTEXT) ||
@@ -610,7 +612,11 @@ export async function runFullWebsiteAudit(
     simulated,
     notes: [
       "Single-URL audit: the target page only; a multi-page crawl is not performed.",
-      ...(gscConnected ? [] : ["Set GOOGLE_SERVICE_ACCOUNT_B64/JSON to enable Search Console sections."]),
+      ...(gscConnected
+        ? []
+        : [
+            "Set ALLOW_GOOGLE_WORKSPACE_INTEGRATIONS=true plus GOOGLE_SERVICE_ACCOUNT_B64/JSON to enable legacy Search Console sections.",
+          ]),
       ...(simulated ? ["ALLOW_SIMULATED_DATA is enabled — synthetic values are present and labelled."] : []),
     ],
   };
