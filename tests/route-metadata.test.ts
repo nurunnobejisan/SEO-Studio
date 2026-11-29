@@ -3,6 +3,7 @@ import { metadata as homeMeta } from "../src/app/(app)/page";
 import { metadata as templatesMeta } from "../src/app/(public)/templates/page";
 import { generateMetadata as generateMatrixMetadata } from "../src/app/(public)/strategy-matrix/page";
 import { metadata as archMeta } from "../src/app/(public)/architecture/page";
+import { metadata as pricingMeta } from "../src/app/(public)/pricing/page";
 import { TEMPLATES_DATA } from "../src/packs/hotel/templates";
 import { PACK_CATALOG } from "../src/packs/catalog";
 import sitemap from "../src/app/sitemap";
@@ -13,6 +14,7 @@ describe("GEMINI.md Rules Enforcement — Route Metadata & SEO Standards", () =>
     { route: "/", meta: homeMeta, name: "Home Dashboard" },
     { route: "/templates", meta: templatesMeta, name: "Templates Catalog" },
     { route: "/architecture", meta: archMeta, name: "System Architecture" },
+    { route: "/pricing", meta: pricingMeta, name: "Illustrative Example Pricing" },
     // Task 4.2: /strategy-matrix metadata is generated per pack — every
     // vertical must satisfy the same title/description rules as static routes.
     ...PACK_CATALOG.map((pack) => ({
@@ -98,12 +100,13 @@ describe("GEMINI.md Rules Enforcement — Route Metadata & SEO Standards", () =>
 
   it("generates valid sitemap covering all routes", () => {
     const sitemapEntries = sitemap();
-    expect(sitemapEntries.length).toBe(16);
+    expect(sitemapEntries.length).toBe(17);
     const urls = sitemapEntries.map((e) => e.url);
     expect(urls).toContain("https://seo-studio-one.vercel.app");
     expect(urls).toContain("https://seo-studio-one.vercel.app/templates");
     expect(urls).toContain("https://seo-studio-one.vercel.app/strategy-matrix");
     expect(urls).toContain("https://seo-studio-one.vercel.app/architecture");
+    expect(urls).toContain("https://seo-studio-one.vercel.app/pricing");
 
     // All 12 templates must be represented
     TEMPLATES_DATA.forEach((tmpl) => {
