@@ -18,16 +18,20 @@ function sha256(s: string): string {
   return crypto.createHash("sha256").update(s).digest("hex");
 }
 
-function makeCase(i: number, task: "schema_generation" | "metadata_generation", overrides: Record<string, unknown> = {}) {
+function makeCase(i: number, task: "schema_generation" | "metadata_generation" | "entity_gap_analysis" | "rag_synthesis", overrides: Record<string, unknown> = {}) {
   const url = `https://heldout-hotel-${i}.example/`;
   const domainHash = sha256(`heldout-hotel-${i}.example`).slice(0, 16);
   const output =
     task === "schema_generation"
       ? { "@context": "https://schema.org", "@type": "Hotel", name: `Hotel ${i}` }
-      : {
-          title: `Hotel ${i} — Official Site`,
-          metaDescription: `Book direct at Hotel ${i} for downtown rooms.`,
-        };
+      : task === "entity_gap_analysis"
+        ? { missingEntitySignals: ["geo"], missingQuestions: ["Where is it?"], suggestedFaq: [] }
+        : task === "rag_synthesis"
+          ? { explanation: "See https://schema.org/Hotel", citedUrl: "https://schema.org/Hotel" }
+          : {
+              title: `Hotel ${i} — Official Site`,
+              metaDescription: `Book direct at Hotel ${i} for downtown rooms.`,
+            };
   return {
     id: sha256(`${task}:${i}:${url}`),
     task,
@@ -39,7 +43,14 @@ function makeCase(i: number, task: "schema_generation" | "metadata_generation", 
     synthetic: false,
     split: "eval",
     createdAt: "2026-11-28T00:00:00.000Z",
-    checks: task === "schema_generation" ? ["jsonld_valid"] : ["title_budget"],
+    checks:
+      task === "schema_generation"
+        ? ["jsonld_valid"]
+        : task === "metadata_generation"
+          ? ["title_budget"]
+          : task === "entity_gap_analysis"
+            ? ["grounding", "invented_metrics", "human_review"]
+            : ["explainer_citation", "invented_metrics", "human_review"],
     note: `Human reviewed case ${i}`,
     humanReviewed: true,
     ...overrides,
@@ -105,6 +116,10 @@ describe("WP9 — golden v2 validator and leakage checks", () => {
       rows.push(JSON.stringify(makeCase(i, "schema_generation")));
       rows.push(JSON.stringify(makeCase(i + 1000, "metadata_generation")));
     }
+    for (let i = 0; i < 25; i += 1) {
+      rows.push(JSON.stringify(makeCase(i + 2000, "entity_gap_analysis")));
+      rows.push(JSON.stringify(makeCase(i + 3000, "rag_synthesis")));
+    }
     const casesPath = path.join(dir, "cases.jsonl");
     writeFileSync(casesPath, rows.join("\n") + "\n", "utf8");
 
@@ -112,5 +127,27 @@ describe("WP9 — golden v2 validator and leakage checks", () => {
     expect(res.ok).toBe(true);
     expect(res.counts.schema_generation).toBe(75);
     expect(res.counts.metadata_generation).toBe(75);
+    expect(res.counts.entity_gap_analysis).toBe(25);
+    expect(res.counts.rag_synthesis).toBe(25);
+  });
+
+  it("enforces Tier 2 check declarations and the human-review sample", async () => {
+    const dir = mkdtempSync(path.join(os.tmpdir(), "golden-v2-tier2-"));
+    tempDirs.push(dir);
+    const casesPath = path.join(dir, "cases.jsonl");
+    writeFileSync(
+      casesPath,
+      [
+        JSON.stringify(makeCase(1, "entity_gap_analysis", { checks: ["grounding"] })),
+        JSON.stringify(makeCase(2, "rag_synthesis", { checks: ["invented_metrics"], note: "auto-generated" })),
+      ].join("\n") + "\n",
+      "utf8",
+    );
+
+    const res = await evaluateGoldenV2({ casesPath, allowPartial: true });
+    expect(res.ok).toBe(false);
+    expect(res.errors.some((e) => e.includes("missing required check invented_metrics"))).toBe(true);
+    expect(res.errors.some((e) => e.includes("missing required check explainer_citation"))).toBe(true);
+    expect(res.errors.some((e) => e.includes("human_review sample"))).toBe(true);
   });
 });
