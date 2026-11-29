@@ -3,6 +3,15 @@
 import * as React from "react";
 import type { FullWebsiteAuditReport } from "@/core/full-audit/types";
 import type { TaskStatus } from "@/tasks/tasks.config";
+import {
+  AI_STATUS_FETCH_TIMEOUT_MS,
+  fetchAiEngineStatus,
+  type AiEngineState,
+  type AiEngineStatus,
+  type AiTrainingStatusResponse,
+} from "./ai-status";
+
+export type { AiEngineState, AiEngineStatus, AiTrainingStatusResponse };
 
 export interface ActiveProperty {
   name: string;
@@ -21,11 +30,9 @@ export interface TaskRunSummary {
   createdAt: string;
 }
 
-export interface AiEngineStatus {
-  provider: string;
-  activeRules: number;
-  providerIsFreeOnline: boolean;
-  loaded: boolean;
+export interface AppVersionInfo {
+  commit: string;
+  builtAt: string;
 }
 
 export interface AuditHistoryEntry {
@@ -51,6 +58,7 @@ interface WorkspaceContextValue {
   latestRuns: Record<string, TaskRunSummary>;
   runsLoaded: boolean;
   aiStatus: AiEngineStatus;
+  versionInfo: AppVersionInfo | null;
   refreshRuns: () => Promise<void>;
   auditReport: FullWebsiteAuditReport | null;
   previousAuditReport: FullWebsiteAuditReport | null;
@@ -85,11 +93,13 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   const [latestRuns, setLatestRuns] = React.useState<Record<string, TaskRunSummary>>({});
   const [runsLoaded, setRunsLoaded] = React.useState(false);
   const [aiStatus, setAiStatus] = React.useState<AiEngineStatus>({
+    state: "loading",
     provider: "",
     activeRules: 0,
     providerIsFreeOnline: false,
     loaded: false,
   });
+  const [versionInfo, setVersionInfo] = React.useState<AppVersionInfo | null>(null);
 
   const [auditReport, setAuditReport] = React.useState<FullWebsiteAuditReport | null>(null);
   const [previousAuditReport, setPreviousAuditReport] = React.useState<FullWebsiteAuditReport | null>(null);
@@ -221,31 +231,43 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const refreshRuns = React.useCallback(async () => {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), AI_STATUS_FETCH_TIMEOUT_MS);
+    setAiStatus((prev) => ({
+      ...prev,
+      state: "loading",
+    }));
+
     try {
-      const [summaryRes, trainingRes] = await Promise.all([
-        fetch("/api/tasks/summary", { cache: "no-store" }),
-        fetch("/api/ai-training", { cache: "no-store" }),
+      const [summaryResult, nextAiStatus, versionResult] = await Promise.all([
+        fetch("/api/tasks/summary", { cache: "no-store", signal: controller.signal })
+          .then(async (res) => (res.ok ? ((await res.json()) as { runs?: Record<string, TaskRunSummary> }) : null))
+          .catch(() => null),
+        fetchAiEngineStatus(fetch, AI_STATUS_FETCH_TIMEOUT_MS, controller.signal),
+        fetch("/api/version", { cache: "no-store", signal: controller.signal })
+          .then(async (res) => (res.ok ? ((await res.json()) as Partial<AppVersionInfo>) : null))
+          .catch(() => null),
       ]);
-      if (summaryRes.ok) {
-        const data = (await summaryRes.json()) as { runs?: Record<string, TaskRunSummary> };
-        if (data.runs) setLatestRuns(data.runs);
+
+      if (summaryResult?.runs) {
+        setLatestRuns(summaryResult.runs);
       }
-      if (trainingRes.ok) {
-        const tData = (await trainingRes.json()) as {
-          provider?: string;
-          providerIsFreeOnline?: boolean;
-          rules?: Array<{ active: boolean }>;
-        };
-        setAiStatus({
-          provider: tData.provider || "Provider not configured",
-          activeRules: (tData.rules ?? []).filter((r) => r.active).length,
-          providerIsFreeOnline: tData.providerIsFreeOnline === true,
-          loaded: true,
-        });
+
+      if (versionResult && typeof versionResult.commit === "string" && typeof versionResult.builtAt === "string") {
+        setVersionInfo({ commit: versionResult.commit, builtAt: versionResult.builtAt });
       }
+
+      setAiStatus(nextAiStatus);
     } catch {
-      // ignore transient network errors
+      setAiStatus({
+        state: "error",
+        provider: "",
+        activeRules: 0,
+        providerIsFreeOnline: false,
+        loaded: true,
+      });
     } finally {
+      clearTimeout(timeoutId);
       setRunsLoaded(true);
     }
   }, []);
@@ -342,6 +364,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         latestRuns,
         runsLoaded,
         aiStatus,
+        versionInfo,
         refreshRuns,
         auditReport,
         previousAuditReport,

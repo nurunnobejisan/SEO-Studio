@@ -321,3 +321,15 @@ pages) through the normal UI; no further live hotel crawls were performed.
 - Regression: `tests/roster-clean.test.ts` asserts the product route imports and
   parses with the shared schema; `python3 scripts/find-orphans.py` now passes.
 
+## Merge with `origin/main`
+
+- `origin/main` advanced while the PR was open. The merge keeps this branch's
+  cleaned 277-row roster, full merge log and operator-session support, while
+  taking main's new free tools, AI status, ML/governance gates and `BUILD_TIMESTAMP`.
+- Main's `scripts/dedupe-trained-properties.ts --check` passes on the cleaned
+  roster; `tests/trained-properties.test.ts` now expects zero review groups
+  because #16 already merged and logged those variants.
+- Main added `src/components/tools/ToolActions.tsx` after the #19 clipboard
+  sweep, so it used an unguarded `navigator.clipboard.writeText`. It now uses
+  `copyToClipboard()` and the source-scan regression test passes again.
+

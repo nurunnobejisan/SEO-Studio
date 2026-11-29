@@ -95,6 +95,7 @@ describe("Rate limiting", () => {
     expect(limitForRequest("/api/templates", "POST").limit).toBe(30);
     expect(limitForRequest("/api/generate-hc", "POST").limit).toBe(20);
     expect(limitForRequest("/api/generate-hc", "GET").limit).toBe(240);
+    expect(limitForRequest("/api/tools/meta-suggest", "POST").limit).toBe(20);
   });
 
   it("prefers the first x-forwarded-for hop", () => {

@@ -2,9 +2,10 @@
  * Global middleware: operator authentication, API rate limiting, CSRF origin
  * checks and security headers.
  *
- * Protected routes: all writes to `/api/*` plus the costly GET prefixes listed
- * in `src/lib/security/operator.ts` (now including `/api/gsc` and
- * `/api/properties`). `/api/platform/health` stays public and read-only.
+ * Protected routes: all writes to `/api/*` except `/api/platform/session`,
+ * plus the costly GET prefixes listed in `src/lib/security/operator.ts`
+ * (including `/api/gsc` and `/api/properties`). `/api/platform/health` stays
+ * public and read-only.
  *
  * Rate-limit state is per instance (see `lib/security/rate-limit.ts`); it is an
  * abuse brake, not a billing quota.

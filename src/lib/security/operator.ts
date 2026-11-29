@@ -124,7 +124,9 @@ export async function requireOperator(req: { headers: Headers }): Promise<Operat
   // if no server token is configured. Never accept it in that case.
   if (!tokenConfigured && !extractBearerToken(req.headers.get("authorization"))) {
     if (process.env.NODE_ENV === "development") {
-      console.warn("[security] Operator token/session is unset; allowing request in development mode.");
+      console.warn(
+        "[security] SEO_STUDIO_API_BEARER_TOKEN / PLATFORM_OPERATOR_TOKEN and operator session are unset; allowing request in development mode.",
+      );
       return { ok: true, authenticated: false, mode: "dev_unconfigured" };
     }
     return {

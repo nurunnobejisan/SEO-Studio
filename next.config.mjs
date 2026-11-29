@@ -1,6 +1,9 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  env: {
+    BUILD_TIMESTAMP: process.env.BUILD_TIMESTAMP || new Date().toISOString(),
+  },
   async redirects() {
     return [
       // A page-level redirect() renders a 200 shell first and redirects in the
