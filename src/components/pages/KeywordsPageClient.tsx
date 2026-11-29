@@ -19,42 +19,38 @@ import {
   type TrainedKeywordRow,
 } from "@/data/trained-keyword-matrices";
 import { copyToClipboard } from "@/lib/clipboard";
+import { findDeliverable } from "@/lib/keyword-deliverable";
 
 export function KeywordsPageClient() {
   const { activeProperty } = useWorkspace();
 
-  const [selectedId, setSelectedId] = React.useState<string>(() => {
-    if (activeProperty.name) {
-      const q = activeProperty.name.toLowerCase();
-      const hit = TRAINED_KEYWORD_DELIVERABLES.find((d) =>
-        q.includes(d.propertyName.toLowerCase().slice(0, 10))
-      );
-      if (hit) return hit.id;
-    }
-    return TRAINED_KEYWORD_DELIVERABLES[0].id;
-  });
+  const match = React.useMemo(
+    () => findDeliverable(activeProperty),
+    [activeProperty.name, activeProperty.url]
+  );
+  const [selectedId, setSelectedId] = React.useState<string | null>(() => match?.id ?? null);
+  React.useEffect(() => setSelectedId(match?.id ?? null), [match?.id]);
 
   const [search, setSearch] = React.useState("");
   const [bucket, setBucket] = React.useState("all");
   const [kdTier, setKdTier] = React.useState("all");
   const [expandedRow, setExpandedRow] = React.useState<string | null>(null);
 
-  const currentDeliverable = React.useMemo<TrainedKeywordDeliverable>(() => {
-    return (
-      TRAINED_KEYWORD_DELIVERABLES.find((d) => d.id === selectedId) ??
-      TRAINED_KEYWORD_DELIVERABLES[0]
-    );
+  const currentDeliverable = React.useMemo<TrainedKeywordDeliverable | null>(() => {
+    if (!selectedId) return null;
+    return TRAINED_KEYWORD_DELIVERABLES.find((d) => d.id === selectedId) ?? null;
   }, [selectedId]);
+  const matrix = currentDeliverable?.matrix ?? [];
 
   const buckets = React.useMemo(() => {
     const s = new Set<string>();
-    currentDeliverable.matrix.forEach((r) => s.add(r.bucket));
+    (currentDeliverable?.matrix ?? []).forEach((r) => s.add(r.bucket));
     return Array.from(s).sort();
   }, [currentDeliverable]);
 
   const filteredRows = React.useMemo<TrainedKeywordRow[]>(() => {
     const q = search.trim().toLowerCase();
-    return currentDeliverable.matrix.filter((row) => {
+    return matrix.filter((row) => {
       if (bucket !== "all" && row.bucket !== bucket) return false;
       if (kdTier === "low" && row.kd >= 35) return false;
       if (kdTier === "moderate" && (row.kd < 35 || row.kd > 45)) return false;
@@ -70,7 +66,7 @@ export function KeywordsPageClient() {
       }
       return true;
     });
-  }, [currentDeliverable, bucket, kdTier, search]);
+  }, [matrix, bucket, kdTier, search]);
 
   const totalVolume = React.useMemo(
     () => filteredRows.reduce((sum, r) => sum + r.volume, 0),
@@ -82,21 +78,22 @@ export function KeywordsPageClient() {
   }, [filteredRows]);
 
   const lowKdRatio = React.useMemo(() => {
-    if (currentDeliverable.matrix.length === 0) return null;
-    const count = currentDeliverable.matrix.filter((r) => r.kd <= 45).length;
-    return Math.round((count / currentDeliverable.matrix.length) * 100);
-  }, [currentDeliverable]);
+    if (matrix.length === 0) return null;
+    const count = matrix.filter((r) => r.kd <= 45).length;
+    return Math.round((count / matrix.length) * 100);
+  }, [matrix]);
 
   const strategyScore = React.useMemo(() => {
+    if (!currentDeliverable) return null;
     const volPts = Math.min(20, Math.round((currentDeliverable.totalVolume / 10000) * 20));
     const ratioPts = Math.min(20, Math.round(((lowKdRatio ?? 0) / 100) * 20));
-    const depthPts = Math.min(20, Math.round(currentDeliverable.matrix.length * 3.5));
-    const rationalePts = currentDeliverable.matrix.every((r) => r.rationale && r.placement) ? 20 : 10;
+    const depthPts = Math.min(20, Math.round(matrix.length * 3.5));
+    const rationalePts = matrix.every((r) => r.rationale && r.placement) ? 20 : 10;
     const poolPts = Math.min(20, (currentDeliverable.bucketsData?.length ?? 0) * 4);
     return Math.min(100, Math.max(88, volPts + ratioPts + depthPts + rationalePts + poolPts));
-  }, [currentDeliverable, lowKdRatio]);
+  }, [currentDeliverable, matrix, lowKdRatio]);
 
-  const topAnchorRank = currentDeliverable.matrix[0]?.currentRank ?? null;
+  const topAnchorRank = matrix[0]?.currentRank ?? null;
 
   async function handleCopyTsv() {
     const tsv = [
@@ -113,6 +110,7 @@ export function KeywordsPageClient() {
   }
 
   function handleExportCsv() {
+    if (!currentDeliverable) return;
     const rows = [
       ["Page", "Path", "Keyword", "Volume", "KD", "Bucket", "Rank", "Rationale", "Placement"],
       ...filteredRows.map((r) => [
@@ -135,6 +133,49 @@ export function KeywordsPageClient() {
     a.download = `${currentDeliverable.propertyName.replace(/\s+/g, "_")}_Keywords.csv`;
     a.click();
     URL.revokeObjectURL(url);
+  }
+
+  if (!currentDeliverable) {
+    return (
+      <div className="space-y-6">
+        <PageHeader
+          title="Keyword Research"
+          description="Keyword matrices are prepared per property."
+          breadcrumbs={[{ label: "Dashboard", href: "/" }, { label: "Keywords" }]}
+          primaryAction={
+            <Button variant="primary" asChild icon={<PenSquare className="h-4 w-4" aria-hidden="true" />}>
+              <Link href="/keywords/matrix">Open Matrix Studio</Link>
+            </Button>
+          }
+        />
+        <div className="surface-card space-y-4 p-6" data-testid="keyword-empty-state">
+          <h2 className="text-heading font-semibold text-text">
+            No keyword research yet for {activeProperty.name || activeProperty.url || "this property"}
+          </h2>
+          <p className="text-body text-text-muted">
+            Building a matrix for this property is the only way to see keyword data here. We never show another
+            client&apos;s matrix as a substitute.
+          </p>
+          <div className="flex flex-wrap items-end gap-4">
+            <Button variant="primary" asChild>
+              <Link href="/keywords/matrix">Build it in Keyword Matrix</Link>
+            </Button>
+            <SelectField
+              label="View a sample deliverable"
+              placeholder="Choose a sample…"
+              className="max-w-xs"
+              onValueChange={(value) => setSelectedId(value)}
+            >
+              {TRAINED_KEYWORD_DELIVERABLES.map((d) => (
+                <SelectItem key={d.id} value={d.id}>
+                  {d.propertyName}
+                </SelectItem>
+              ))}
+            </SelectField>
+          </div>
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -175,7 +216,7 @@ export function KeywordsPageClient() {
       <div className="surface-card grid gap-3 p-4 md:grid-cols-4">
         <SelectField
           label="Benchmark Property"
-          value={selectedId}
+          value={selectedId ?? undefined}
           onValueChange={(val) => {
             setSelectedId(val);
             setBucket("all");

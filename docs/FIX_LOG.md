@@ -63,6 +63,19 @@ this task):
 - Tests: `tests/platform-health.test.ts` (200 without a session, no secrets,
   ephemeral storage mapping, signed-out message, warning badge).
 
+## #9 — Keyword Research follows the selected property
+
+- New `src/lib/keyword-deliverable.ts` normalizes names (strips `(Sage)`-style
+  tags) and matches by exact name, then hostname (guarded `new URL`), returning
+  `null` — never `TRAINED_KEYWORD_DELIVERABLES[0]` — when neither matches.
+- `KeywordsPageClient` recomputes the match from `activeProperty.name/url` and
+  syncs `selectedId` in an effect when the property changes. With no match it
+  renders an explicit empty state ("No keyword research yet for …") with
+  "Build it in Keyword Matrix" and a "View a sample deliverable" select, instead
+  of silently showing another client's matrix.
+- Tests: `tests/keyword-property-match.test.ts` (Curtis → empty state, SpringHill
+  → own matrix, property switch, host-only match, malformed URL).
+
 ## #8 — Crawled Pages lists every crawled URL
 
 - `renderSiteCrawlOutput()` is now async and reads `getCrawlPages(run.id)` from the
