@@ -164,3 +164,22 @@ Running work-package log for v1 adapter readiness.
     75 + 75 cases.
 - **Remaining**: blocked on operator review/pr 3b evidence before any model or
   serving change.
+
+## WS3 PR 3b — Adapter-limit evidence report (`v4/3b-adapter-limit-report`)
+- **Changed**:
+  - Added `ml/eval/build_adapter_limit_report.py` and
+    `ml/eval/adapter_limit_inputs.json` to generate
+    `docs/ml/ADAPTER_LIMIT_REPORT.md` from real `run_eval.py` reports only.
+  - Report rows cover deterministic / v1 adapter / frontier per task with n,
+    score, 95% Wilson CI, template version, golden hash, model/licence manifest
+    and git SHA. Missing or mismatched inputs fail closed; `skipped`/`pending`
+    checks are never passes.
+  - Added `ml:adapter-report` / `ml:adapter-report:check` npm scripts; the check
+    is in `train:validate`. Added Python tests for stopped status, measured
+    pass/fail rows, Wilson bounds and hash mismatch.
+- **Defaults taken**:
+  - The committed report says `STOP — no measured evidence justifies a model
+    change`; all rows are `not measured`. No score, CI, manifest, git SHA or
+    latency/cost number was invented.
+- **Remaining**: blocked on real operator-supplied eval reports, manifests and
+  latency/cost measurements before Experiment A.

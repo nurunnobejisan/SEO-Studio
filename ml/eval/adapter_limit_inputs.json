@@ -1,0 +1,20 @@
+{
+  "golden": "ml/eval/golden_v2/cases.jsonl",
+  "minCasesPerTask": 75,
+  "runs": {
+    "deterministic": null,
+    "v1_adapter": null,
+    "frontier": null
+  },
+  "manifests": {
+    "deterministic": null,
+    "v1_adapter": null,
+    "frontier": null
+  },
+  "latencyCost": {
+    "deterministic": null,
+    "v1_adapter": null,
+    "frontier": null
+  },
+  "notes": "No real run_eval.py outputs, manifests or latency/cost measurements are committed. Paths are repo-relative; null means not measured."
+}

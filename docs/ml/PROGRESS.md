@@ -461,6 +461,28 @@ stays empty and no row is marked `humanReviewed: true`.
 
 ---
 
+## Phase 14 — WS3 PR 3b: adapter-limit evidence report (`blocked on measurements`)
+
+**Goal.** Provide the mandatory evidence artifact before any model change, with
+no invented scores, intervals, manifests or latency/cost.
+
+- [x] `ml/eval/build_adapter_limit_report.py` builds `docs/ml/ADAPTER_LIMIT_REPORT.md`
+      from `ml/eval/adapter_limit_inputs.json` and real `run_eval.py` reports only.
+- [x] Missing/mismatched reports, manifests or latency/cost files fail closed;
+      `skipped`/`pending` checks are never counted as passes.
+- [x] Per-task deterministic / v1 adapter / frontier rows include n, score, 95%
+      Wilson CI, template version, golden hash, model/licence manifest and git SHA.
+- [x] `npm run ml:adapter-report:check` is part of `train:validate`.
+- [ ] Operator promotes Golden v2 and supplies three real `run_eval.py` reports.
+- [ ] Operator supplies model/licence manifests and measured latency/cost files.
+- [ ] Regenerated report reaches `REVIEW` and receives operator sign-off before
+      Experiment A.
+
+**Status:** `STOP — no measured evidence justifies a model change`. The committed
+report contains only `not measured` rows; PRs 3c/3d remain blocked.
+
+---
+
 ## Score log
 
 Filled in from Phase 2 onward. Golden-set numbers only — never a number that

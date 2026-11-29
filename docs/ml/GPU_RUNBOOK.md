@@ -85,6 +85,19 @@ python3 ml/eval/run_eval.py \
 
 (Also run the same pair against the frozen 52-case `ml/eval/golden/cases.jsonl` by omitting `--golden`.)
 
+Before Step 3, add the deterministic, v1 adapter and frontier report paths (plus
+model/licence manifests and measured latency/cost files) to
+`ml/eval/adapter_limit_inputs.json`, then regenerate and commit
+`docs/ml/ADAPTER_LIMIT_REPORT.md`:
+
+```bash
+npm run ml:adapter-report
+npm run ml:adapter-report:check
+```
+
+Do not continue unless its decision is `REVIEW` *and* an operator signs off;
+`STOP` means the adapter is not demonstrably the bottleneck.
+
 ---
 
 ## Step 3 — GPU QLoRA Training Progression (`0.6B` -> `1.7B` -> `4B`, `< 9 h`)
