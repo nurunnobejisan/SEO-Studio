@@ -30,7 +30,8 @@ const SCENE_COMPONENTS: Record<string, React.ComponentType> = {
   S8,
 };
 
-const Main: React.FC = () => {
+/** Exported so the dev-only layout-audit harness can mount the composition. */
+export const Main: React.FC = () => {
   const frame = useCurrentFrame();
   const rootRef = useRef<HTMLDivElement>(null);
 
@@ -40,7 +41,6 @@ const Main: React.FC = () => {
         ref={rootRef}
         style={{position: 'absolute', inset: 0, backgroundColor: COLORS.night, overflow: 'hidden'}}
       >
-        <div data-audit="AUDIT_PROBE" style={{position: 'absolute', left: 10, top: 10, width: 10, height: 10}} />
         <Audio src={staticFile('voice-clean.m4a')} />
         {HAS_MUSIC ? (
           <Audio src={staticFile('audio/bg-music.mp3')} volume={(f) => getMusicVolume(f)} />

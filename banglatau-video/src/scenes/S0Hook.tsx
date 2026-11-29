@@ -9,7 +9,6 @@ import {CAPTION_ZONE_HEIGHT} from '../scenes';
 import {COLORS, FONTS, SAFE} from '../theme';
 
 export const S0: React.FC = () => {
-  console.error('S0_RENDER_PROBE');
   const frame = useCurrentFrame();
   const box = useContentBox();
   const blackout = interpolate(frame, [0, 8], [1, 0], {

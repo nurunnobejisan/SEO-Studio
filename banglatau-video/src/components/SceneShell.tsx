@@ -67,7 +67,7 @@ export const SceneShell: React.FC<Props> = ({
   const globalFrame = useGlobalFrame();
   const {width, height} = useVideoConfig();
   const fade = useSceneFade(durationInFrames);
-  const drift = interpolate(localFrame, [0, durationInFrames], [1, 1.02]);
+  // No scale drift: the 64px safe area must hold in the final pixels.
   const grainOffset = (globalFrame * 0.35) % 180;
 
   const glowColor =
@@ -102,7 +102,7 @@ export const SceneShell: React.FC<Props> = ({
           opacity={Math.min(0.25, sunOpacity * 0.4)}
         />
       ) : null}
-      <AbsoluteFill style={{transform: `scale(${drift})`}}>{children}</AbsoluteFill>
+      <AbsoluteFill>{children}</AbsoluteFill>
     </AbsoluteFill>
   );
 };

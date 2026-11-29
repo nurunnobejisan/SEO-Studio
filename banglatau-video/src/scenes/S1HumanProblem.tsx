@@ -32,7 +32,8 @@ const Bubble: React.FC<{
         display: 'flex',
         justifyContent: align === 'left' ? 'flex-start' : 'flex-end',
         opacity: opacity * enter,
-        transform: `translateX(${align === 'left' ? -18 * (1 - enter) : 18 * (1 - enter) + jitter}px)`,
+        // Vertical entrance keeps the bubble inside the horizontal safe area.
+        transform: `translate(${-jitter}px, ${-12 * (1 - enter)}px)`,
         marginBottom: 12,
       }}
     >

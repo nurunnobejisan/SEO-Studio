@@ -9,18 +9,15 @@ import {SAFE} from '../theme';
  * It is a no-op in production renders (NODE_ENV === 'production').
  */
 export const LayoutAudit: React.FC<{rootRef: RefObject<HTMLDivElement>}> = ({rootRef}) => {
-  console.error('AUDIT_RENDER');
   const frame = useCurrentFrame();
   const {width, height} = useVideoConfig();
 
   useLayoutEffect(() => {
     if (process.env.NODE_ENV === 'production') return;
     const root = rootRef.current;
-    console.log('AUDIT_EFFECT root?', Boolean(root));
     if (!root) return;
 
     const rootRect = root.getBoundingClientRect();
-    console.log('AUDIT_EFFECT width', rootRect.width);
     if (!rootRect.width) return;
     const scale = rootRect.width / width;
     const captionTop = height - (height > 1200 ? CAPTION_ZONE_HEIGHT : CAPTION_ZONE_HEIGHT_SQUARE);
@@ -49,7 +46,6 @@ export const LayoutAudit: React.FC<{rootRef: RefObject<HTMLDivElement>}> = ({roo
       }
     });
 
-    console.log('AUDIT_EFFECT warnings', warnings.length);
     for (const warning of [...new Set(warnings)]) console.warn(warning);
   }, [frame, height, rootRef, width]);
 
