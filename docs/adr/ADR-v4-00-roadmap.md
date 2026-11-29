@@ -244,7 +244,11 @@ Two tenants run in parallel through
   (`v4/1c-operator-pipeline`: async adapters + durable runtime, `healing_issues`
   open/reopen on failed verify, one raw training triple per reject/edit, tenant-
   scoped JSONL training API, two-tenant e2e test).
-- PR 1d: Operator UI + digest.
+- PR 1d: Operator UI + digest — tenant-scoped API (`/api/operator/state`,
+  `/api/operator/schedules`, `/api/operator/deployments/:id/rollback`,
+  `/api/operator/digest`, `/api/operator/properties`), `0007_operator_digest.sql`,
+  exact-snapshot one-click rollback, compose-only digest, and the `/operator`
+  console wired to those routes.
 - Update `docs/SELF_HEALING_PIPELINE.md`, `docs/OUTCOMES.md`, `docs/PLATFORM_RUNTIME.md`,
   `CHANGELOG.md`; remove/replace `platform/worker.ts` `setInterval` path for production.
 

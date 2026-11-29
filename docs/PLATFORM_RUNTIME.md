@@ -243,6 +243,21 @@ through `POST /api/operator/approvals/:id/decide`, which verifies the property
 against `client_members` and appends the raw training triple; no write is left
 unawaited in a serverless route.
 
+PR 1d adds read/config routes (`/api/operator/state`, `/api/operator/schedules`),
+a one-click rollback route (`/api/operator/deployments/:id/rollback`) and digest
+routes (`/api/operator/digest`). Each builds a fresh scope-filtered reader per
+request; there is no module-level tenant state and no background timer. Manual
+rollback resolves the CMS connector from the snapshot's own `target_url` and
+awaits the restore before recording the audit row. The digest is compose-only —
+it produces a preview and Gmail/`mailto:` links using the existing client-email
+convention, so no mail provider or server-side send is required.
+
+The `/operator` page is a thin client of those routes: it lists only properties
+from the principal's `client_members` rows, then reloads state, schedule drafts,
+digest preferences and compose links from the scoped API. It never embeds tenant
+ids or client data in the rendered HTML, and every mutation awaits its scoped
+route before refreshing.
+
 ## ML runtime environment (Phase 0)
 
 Optional knobs for the tuned-model and embedding path. All five are empty in

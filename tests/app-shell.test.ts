@@ -16,6 +16,8 @@ describe("Phase 1 — AppShell routing, breadcrumbs, and public footer", () => {
     expect(resolveSectionFromPath("/tasks")).toBe("tasks");
     expect(resolveSectionFromPath("/reports/pptx")).toBe("reports");
     expect(resolveSectionFromPath("/settings/ai-training")).toBe("settings");
+    expect(resolveSectionFromPath("/operator")).toBe("settings");
+    expect(resolveBreadcrumbs("/operator").map((b) => b.label)).toEqual(["Settings", "Operator Loop"]);
 
     expect(resolveBreadcrumbs("/audit/issues").map((b) => b.label)).toEqual([
       "Website Audit",
@@ -43,6 +45,13 @@ describe("Phase 1 — AppShell routing, breadcrumbs, and public footer", () => {
       "/tools/schema",
     ]);
     expect(freeTools?.items.every((i) => !i.devOnly)).toBe(true);
+  });
+
+  it("links the v4 Operator Loop from Settings without devOnly restriction", () => {
+    const settings = NAV_SECTIONS.find((s) => s.id === "settings");
+    const item = settings?.groups.flatMap((g) => g.items).find((i) => i.href === "/operator");
+    expect(item).toMatchObject({ label: "Operator Loop (v4)", href: "/operator" });
+    expect(item?.devOnly).toBeFalsy();
   });
 
   it("includes every main rail section", () => {

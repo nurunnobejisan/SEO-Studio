@@ -172,6 +172,17 @@ npx vitest run tests/healing-pipeline.test.ts tests/cms-integration.test.ts test
    client-supplied tenant ids are ignored. Reject/edit appends exactly one raw,
    `provenance: "estimated"`, `humanReviewed: false` training triple — no training
    happens automatically.
+7. Read operator state with `GET /api/operator/state?propertyId=<uuid>`, configure
+   schedules with `POST /api/operator/schedules`, and roll back a deployment with
+   `POST /api/operator/deployments/:id/rollback` (`{ "propertyId" }`). All three
+   verify the property through `client_members`; a foreign tenant gets 404.
+8. Save digest preferences with `POST /api/operator/digest` (`{ "propertyId",
+   "enabled", "recipients" }`) and preview with `GET /api/operator/digest?propertyId=…`.
+   Delivery is side-effect free: the response contains a preview plus Gmail `mailto:`
+   compose links, matching the existing client-email flow. No server sends mail.
+9. Open `/operator` to do all of the above from the UI. The property picker is
+   restricted to the signed-in principal's `client_members` tenants; the page
+   holds no tenant state of its own and reloads everything from the scoped API.
 
 ### PR 1b — signed tick, lease and resumable stages
 
@@ -226,6 +237,31 @@ ensures side effects land before the tick records completion.
 `tests/operator-pipeline-wiring.test.ts`, `tests/operator-learning.test.ts`,
 `tests/training-triples-isolation.test.ts` and `tests/operator-e2e.test.ts` cover
 these paths, including the two-tenant `watch → … → learn` loop.
+
+### PR 1d — Operator UI + digest
+
+**How to turn it on.** Sign in through `/platform` (or set the dev actor cookies
+locally with `PLATFORM_DEV_AUTH=1`), then open `/operator` from Settings →
+Operator Loop (v4). Pick a property linked to your organization; the picker is
+fed by `GET /api/operator/properties`, which derives tenants from
+`client_members` and never accepts a tenant id from the browser. The page reads
+`GET /api/operator/state`, saves schedules through `POST /api/operator/schedules`,
+records approvals/rejections through `POST /api/operator/approvals/:id/decide`,
+and rolls back through `POST /api/operator/deployments/:id/rollback`. No client
+site is mutated without either a recorded approval decision or an explicitly
+confirmed, snapshot-exact rollback.
+
+The authenticated API: `GET /api/operator/state` returns only the caller's
+schedules, proposals, issues, events and deployments; `POST /api/operator/schedules`
+validates the 5-field cron and keeps autopilot off unless explicitly opted in;
+`POST /api/operator/deployments/:id/rollback` restores the exact stored snapshot
+through the property's CMS connector, records the rollback once and appends an
+audit event (a failed restore never marks success). `0007_operator_digest.sql`
+adds per-property, tenant-scoped digest preferences; `GET|POST /api/operator/digest`
+builds a digest solely from the same scoped state and returns compose links
+without sending anything. `tests/operator-api.test.ts`,
+`tests/operator-digest-migration.test.ts` and `tests/operator-ui.test.ts` cover
+isolation, exact restore, idempotency, the RLS guard and a tenant-neutral SSR.
 
 ## Remaining Phase 4 items
 
