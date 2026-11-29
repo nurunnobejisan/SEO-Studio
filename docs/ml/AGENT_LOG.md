@@ -169,7 +169,7 @@ on WP8.
 | WP6 model-origin approval gate | `ml/v3-wp6-model-origin-approval-gate` / #131 | WP5 | open, unmerged |
 | WP7 rollback-enforced deploy | `ml/v3-wp7-rollback-enforced-deploy` / #133 | WP6 | open, unmerged |
 | WP8 per-property training consent | `ml/v3-wp8-property-training-consent` / #135 | WP7 | open, unmerged |
-| WP9 `v3 end` closeout | `ml/v3-wp9-v3-end` / PR pending | WP8 | documentation only |
+| WP9 `v3 end` closeout | `ml/v3-wp9-v3-end` / #136 | WP8 | open, unmerged |
 
 No v3 PR was merged, no deploy target was changed, and nothing was pushed to
 `main`. No force-push or history rewrite was used.
@@ -179,7 +179,7 @@ No v3 PR was merged, no deploy target was changed, and nothing was pushed to
 Merge sequentially, without reordering:
 
 `#117` → `#121` → `#123` → `#125` → `#128` → `#131` → `#133` → `#135` →
-closeout PR.
+`#136`.
 
 Each PR has the previous WP branch as its base. If GitHub retargets a stacked
 PR when an earlier base is deleted, keep the same order and re-check the diff
@@ -276,6 +276,8 @@ Per-WP counts are recorded in the sections above.
   wants golden rows to train, a new licence/attribution decision is required.
 - No live-traffic impact dashboard exists; WP4's readiness classifier is the
   single gate any future surface must call.
+
+PR: #136.
 
 ---
 
