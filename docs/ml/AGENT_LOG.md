@@ -100,7 +100,7 @@ gateway and the self-healing pipeline. It records a pre-write snapshot in
 snapshot id on `DeploymentResult`; gateway history and audit records reuse that
 entry instead of creating a second one. Dry runs and queued patches create no
 rollback entry and perform no write. Tests use CMS fakes only. Decisions
-D-061–D-063 recorded.
+D-061–D-063 recorded. PR: #133.
 
 ---
 
