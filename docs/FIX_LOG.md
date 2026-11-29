@@ -63,6 +63,19 @@ this task):
 - Tests: `tests/platform-health.test.ts` (200 without a session, no secrets,
   ephemeral storage mapping, signed-out message, warning badge).
 
+## #15 — Sitemap sample fills input and reports progress
+
+- `ARRIVE_SAMPLE_URL` is a named constant; the Sample button now calls both
+  `setSitemapInput(ARRIVE_SAMPLE_URL)` and `runAudit(ARRIVE_SAMPLE_URL)`.
+- `runAudit()` uses an `AbortController`, a Cancel button, a 55 s timeout with a
+  clear message (below the Vercel Hobby limit), and a live status panel cycling
+  "Fetching sitemap index…" → "Parsing child sitemaps…" → "Categorizing URLs…"
+  with elapsed seconds.
+- Tests: `tests/sitemap-sample-progress.test.ts` verifies the sample URL is used
+  for both input and request and that progress/cancel/timeout wiring exists.
+  (A jsdom click test was replaced with a source/contract test because the
+  installed jsdom/html-encoding-sniffer combination fails to load under Vitest.)
+
 ## #14 — Live Slide Preview shows the property location
 
 - `SeoVisibilityReportModal.tsx` reads `useWorkspace()` and passes
