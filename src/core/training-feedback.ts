@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
 import { addTrainingRule, toggleTrainingRule, type AiTrainingRule } from "./training";
 
 export type FeedbackCategory = "seo" | "design";
@@ -37,7 +38,83 @@ export const DEFAULT_DESIGN_SETTINGS: DesignSettings = {
 };
 
 let currentDesignSettings: DesignSettings = { ...DEFAULT_DESIGN_SETTINGS };
+/**
+ * In-memory cache / fallback. Without Supabase (local dev, tests) this IS the
+ * store. With Supabase configured, every write is awaited through to
+ * `training_change_history` / `design_settings` and every read hydrates this
+ * cache from the database, so separate serverless instances converge instead
+ * of drifting apart.
+ */
 const changeHistory: TrainingChangeEntry[] = [];
+
+const DESIGN_SETTINGS_ID = "global";
+const CHANGE_HISTORY_LIMIT = 200;
+
+function entryToRow(entry: TrainingChangeEntry): Record<string, unknown> {
+  return {
+    id: entry.id,
+    author_name: entry.authorName,
+    category: entry.category,
+    request_text: entry.requestText,
+    status: entry.status,
+    summary: entry.summary,
+    before_value: entry.beforeValue ?? null,
+    after_value: entry.afterValue ?? null,
+    rule_id: entry.ruleId ?? null,
+    reverted_at: entry.revertedAt ?? null,
+    created_at: entry.createdAt,
+  };
+}
+
+function rowToEntry(row: Record<string, unknown>): TrainingChangeEntry {
+  return {
+    id: row.id as string,
+    authorName: (row.author_name as string | null) ?? "",
+    category: (row.category as TrainingChangeEntry["category"]) ?? "seo",
+    requestText: (row.request_text as string | null) ?? "",
+    status: (row.status as TrainingChangeEntry["status"]) ?? "applied",
+    summary: (row.summary as string | null) ?? "",
+    beforeValue: (row.before_value as string | null) ?? undefined,
+    afterValue: (row.after_value as string | null) ?? undefined,
+    ruleId: (row.rule_id as string | null) ?? undefined,
+    revertedAt: (row.reverted_at as string | null) ?? undefined,
+    createdAt: row.created_at as string,
+  };
+}
+
+/** Awaited write-through; never fire-and-forget. */
+async function persistChangeEntry(entry: TrainingChangeEntry): Promise<void> {
+  if (!isSupabaseConfigured()) return;
+  const { error } = await getSupabase().from("training_change_history").upsert(entryToRow(entry));
+  if (error) {
+    throw new Error(`Failed to persist training change history: ${error.message}`);
+  }
+}
+
+/** Unshift into the memory cache and await the Supabase write when configured. */
+async function addChangeEntry(entry: TrainingChangeEntry): Promise<TrainingChangeEntry> {
+  changeHistory.unshift(entry);
+  if (changeHistory.length > CHANGE_HISTORY_LIMIT) changeHistory.pop();
+  await persistChangeEntry(entry);
+  return entry;
+}
+
+async function replaceChangeEntry(entry: TrainingChangeEntry): Promise<void> {
+  const idx = changeHistory.findIndex((e) => e.id === entry.id);
+  if (idx !== -1) changeHistory[idx] = entry;
+  await persistChangeEntry(entry);
+}
+
+async function saveDesignSettings(settings: DesignSettings): Promise<void> {
+  currentDesignSettings = { ...settings };
+  if (!isSupabaseConfigured()) return;
+  const { error } = await getSupabase()
+    .from("design_settings")
+    .upsert({ id: DESIGN_SETTINGS_ID, settings, updated_at: new Date().toISOString() });
+  if (error) {
+    throw new Error(`Failed to persist design settings: ${error.message}`);
+  }
+}
 
 const RESTRICTED_PATTERNS: Array<{ pattern: RegExp; reason: string }> = [
   {
@@ -67,15 +144,33 @@ const TASK_KEYWORDS: Array<{ taskId: string; keywords: RegExp }> = [
   { taskId: "keyword-research", keywords: /\b(keyword\s*research|78-?kw|keyword\s*matrix)\b/i },
 ];
 
-export function getDesignSettings(): DesignSettings {
+export async function getDesignSettings(): Promise<DesignSettings> {
+  if (!isSupabaseConfigured()) return { ...currentDesignSettings };
+  const { data, error } = await getSupabase()
+    .from("design_settings")
+    .select("settings")
+    .eq("id", DESIGN_SETTINGS_ID)
+    .limit(1);
+  if (!error && data && data.length > 0 && data[0]?.settings) {
+    currentDesignSettings = { ...DEFAULT_DESIGN_SETTINGS, ...(data[0].settings as Partial<DesignSettings>) };
+  }
   return { ...currentDesignSettings };
 }
 
-export function listChangeHistory(): TrainingChangeEntry[] {
-  return [...changeHistory];
+export async function listChangeHistory(): Promise<TrainingChangeEntry[]> {
+  if (!isSupabaseConfigured()) return [...changeHistory];
+  const { data, error } = await getSupabase()
+    .from("training_change_history")
+    .select("*")
+    .order("created_at", { ascending: false })
+    .limit(CHANGE_HISTORY_LIMIT);
+  if (error || !data) return [...changeHistory];
+  const entries = data.map((row: Record<string, unknown>) => rowToEntry(row));
+  changeHistory.splice(0, changeHistory.length, ...entries);
+  return [...entries];
 }
 
-export function resetDesignSettingsForTest(): void {
+export async function resetDesignSettingsForTest(): Promise<void> {
   currentDesignSettings = { ...DEFAULT_DESIGN_SETTINGS };
   changeHistory.length = 0;
 }
@@ -223,11 +318,11 @@ export async function processTrainingFeedback(input: {
         summary: `Blocked: ${rule.reason}`,
         createdAt: new Date().toISOString(),
       };
-      changeHistory.unshift(blockedEntry);
+      await addChangeEntry(blockedEntry);
       return {
         status: "blocked",
         entry: blockedEntry,
-        designSettings: getDesignSettings(),
+        designSettings: await getDesignSettings(),
         message: rule.reason,
       };
     }
@@ -245,16 +340,16 @@ export async function processTrainingFeedback(input: {
         summary: `Not applied: ${parsed.error}`,
         createdAt: new Date().toISOString(),
       };
-      changeHistory.unshift(blockedEntry);
+      await addChangeEntry(blockedEntry);
       return {
         status: "blocked",
         entry: blockedEntry,
-        designSettings: getDesignSettings(),
+        designSettings: await getDesignSettings(),
         message: parsed.error,
       };
     }
 
-    currentDesignSettings = parsed.next;
+    await saveDesignSettings(parsed.next);
     const summary = parsed.diffs.join(" · ");
     const entry: TrainingChangeEntry = {
       id: randomUUID(),
@@ -267,11 +362,11 @@ export async function processTrainingFeedback(input: {
       afterValue: parsed.afterSummary,
       createdAt: new Date().toISOString(),
     };
-    changeHistory.unshift(entry);
+    await addChangeEntry(entry);
     return {
       status: "applied",
       entry,
-      designSettings: getDesignSettings(),
+      designSettings: await getDesignSettings(),
       message: `Design updated automatically (${summary}).`,
     };
   }
@@ -298,13 +393,13 @@ export async function processTrainingFeedback(input: {
     ruleId: rule.id,
     createdAt: rule.createdAt,
   };
-  changeHistory.unshift(entry);
+  await addChangeEntry(entry);
 
   return {
     status: "applied",
     entry,
     rule,
-    designSettings: getDesignSettings(),
+    designSettings: await getDesignSettings(),
     message: `SEO rule saved & activated for ${scopeLabel}. All future AI runs will follow it automatically.`,
   };
 }
@@ -313,28 +408,33 @@ export async function revertTrainingChange(historyId: string): Promise<{
   reverted: TrainingChangeEntry | null;
   designSettings: DesignSettings;
 }> {
-  const target = changeHistory.find((e) => e.id === historyId);
+  const history = await listChangeHistory();
+  const target = history.find((e) => e.id === historyId);
   if (!target || target.status !== "applied") {
-    return { reverted: null, designSettings: getDesignSettings() };
+    return { reverted: null, designSettings: await getDesignSettings() };
   }
 
   if (target.category === "design" && target.beforeValue) {
     try {
       const prev = JSON.parse(target.beforeValue) as DesignSettings;
-      currentDesignSettings = { ...DEFAULT_DESIGN_SETTINGS, ...prev };
+      await saveDesignSettings({ ...DEFAULT_DESIGN_SETTINGS, ...prev });
     } catch {
-      currentDesignSettings = { ...DEFAULT_DESIGN_SETTINGS };
+      await saveDesignSettings({ ...DEFAULT_DESIGN_SETTINGS });
     }
   } else if (target.category === "seo" && target.ruleId) {
     await toggleTrainingRule(target.ruleId, false);
   }
 
-  target.status = "reverted";
-  target.revertedAt = new Date().toISOString();
-  return { reverted: { ...target }, designSettings: getDesignSettings() };
+  const reverted: TrainingChangeEntry = {
+    ...target,
+    status: "reverted",
+    revertedAt: new Date().toISOString(),
+  };
+  await replaceChangeEntry(reverted);
+  return { reverted, designSettings: await getDesignSettings() };
 }
 
-export function recordLegacyRuleHistory(authorName: string, rule: AiTrainingRule): TrainingChangeEntry {
+export async function recordLegacyRuleHistory(authorName: string, rule: AiTrainingRule): Promise<TrainingChangeEntry> {
   const entry: TrainingChangeEntry = {
     id: randomUUID(),
     authorName,
@@ -347,7 +447,7 @@ export function recordLegacyRuleHistory(authorName: string, rule: AiTrainingRule
     ruleId: rule.id,
     createdAt: rule.createdAt,
   };
-  changeHistory.unshift(entry);
+  await addChangeEntry(entry);
   return entry;
 }
 

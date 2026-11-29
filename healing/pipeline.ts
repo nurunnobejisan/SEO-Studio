@@ -68,7 +68,7 @@ export async function runHealingPipeline(options: HealingRunOptions): Promise<He
   });
 
   const triage = triagePatch(patch, options.report.issues);
-  const approval = queue.submit({ patch, triage, policy, approveAll, now: startedAt });
+  const approval = await queue.submit({ patch, triage, policy, approveAll, now: startedAt });
   if (approval.status === "pending") {
     events.emit({
       type: "awaiting_approval",

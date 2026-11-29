@@ -431,7 +431,7 @@ describe("Phase 5 — Scan worker", () => {
 
   it("drains due cron jobs and runs the runner", async () => {
     const scheduler = createScanScheduler();
-    scheduler.register({ targetUrl: TARGET_URL, cron: "*/5 * * * *" });
+    await scheduler.register({ targetUrl: TARGET_URL, cron: "*/5 * * * *" });
     const jobs: string[] = [];
     const worker = createScanWorker({
       scheduler,
@@ -452,7 +452,7 @@ describe("Phase 5 — Scan worker", () => {
 
   it("retries transient failures and records permanent ones", async () => {
     const scheduler = createScanScheduler();
-    scheduler.manual(TARGET_URL);
+    await scheduler.manual(TARGET_URL);
     let attempts = 0;
     const worker = createScanWorker({
       scheduler,
@@ -472,7 +472,7 @@ describe("Phase 5 — Scan worker", () => {
 
   it("does not retry a missing connector", async () => {
     const scheduler = createScanScheduler();
-    scheduler.manual(TARGET_URL);
+    await scheduler.manual(TARGET_URL);
     let attempts = 0;
     const worker = createScanWorker({
       scheduler,
@@ -602,21 +602,21 @@ describe("Phase 5 — Platform gateway: patches & deployments", () => {
     expectStatus(queued, 202);
     const approval = (queued.body as { approval: { id: string; status: string } }).approval;
     expect(approval.status).toBe("pending");
-    expect(gateway.approvals.pending()).toHaveLength(1);
+    expect(await gateway.approvals.pending()).toHaveLength(1);
     expect(state.appliedCalls).toBe(0);
 
     const blocked = await gateway.handle(
       request("POST", `/v1/approvals/${approval.id}/approve`, SPECIALIST)
     );
     expectStatus(blocked, 403);
-    expect(gateway.approvals.get(approval.id)?.status).toBe("pending");
+    expect((await gateway.approvals.get(approval.id))?.status).toBe("pending");
 
     const approved = await gateway.handle(
       request("POST", `/v1/approvals/${approval.id}/approve`, ADMIN, { note: "ok" })
     );
     expectStatus(approved, 200);
     expect((approved.body as { deployment: { status: string } }).deployment.status).toBe("deployed");
-    expect(gateway.approvals.get(approval.id)?.status).toBe("approved");
+    expect((await gateway.approvals.get(approval.id))?.status).toBe("approved");
     expect(state.appliedCalls).toBe(1);
   });
 
@@ -630,7 +630,7 @@ describe("Phase 5 — Platform gateway: patches & deployments", () => {
       request("POST", `/v1/approvals/${approval.id}/reject`, SPECIALIST, { note: "not now" })
     );
     expectStatus(rejected, 200);
-    expect(gateway.approvals.get(approval.id)?.status).toBe("rejected");
+    expect((await gateway.approvals.get(approval.id))?.status).toBe("rejected");
     expect(gateway.auditLog.all().some((entry) => entry.action === "patch.reject")).toBe(true);
   });
 });

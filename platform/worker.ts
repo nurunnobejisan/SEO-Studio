@@ -119,7 +119,7 @@ export function createScanWorker(options: ScanWorkerOptions): ScanWorker {
   let total = 0;
 
   async function tick(at: Date = nowOf()): Promise<WorkerTickSummary> {
-    const jobs = options.scheduler.takeDue(at);
+    const jobs = await options.scheduler.takeDue(at);
     const results: WorkerRunRecord[] = [];
     const failures: WorkerFailure[] = [];
 

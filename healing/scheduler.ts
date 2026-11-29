@@ -71,15 +71,30 @@ export function matchesCron(expression: string, date: Date): boolean {
 }
 
 export interface ScanScheduler {
-  register(input: { targetUrl: string; cron: string; enabled?: boolean; id?: string }): ScanSchedule;
-  list(): ScanSchedule[];
-  setEnabled(id: string, enabled: boolean): ScanSchedule | null;
+  register(input: { targetUrl: string; cron: string; enabled?: boolean; id?: string }): Promise<ScanSchedule>;
+  list(): Promise<ScanSchedule[]>;
+  setEnabled(id: string, enabled: boolean): Promise<ScanSchedule | null>;
   /** Materialize jobs for every schedule matching `now`, then return all queued jobs. */
-  takeDue(now?: Date): ScanJob[];
-  onCmsPublish(input: { targetUrl: string; now?: Date }): ScanJob;
-  manual(targetUrl: string, now?: Date): ScanJob;
-  queued(): ScanJob[];
-  drain(): ScanJob[];
+  takeDue(now?: Date): Promise<ScanJob[]>;
+  onCmsPublish(input: { targetUrl: string; now?: Date }): Promise<ScanJob>;
+  manual(targetUrl: string, now?: Date): Promise<ScanJob>;
+  queued(): Promise<ScanJob[]>;
+  drain(): Promise<ScanJob[]>;
+}
+
+/**
+ * Persistence port for scheduler state. When omitted, the scheduler runs on
+ * module-local Maps (fine for a single long-lived process or tests). Serverless
+ * / multi-instance hosts must inject a durable store (see
+ * src/lib/healing-supabase.ts) or schedules and queued jobs are lost between
+ * instances.
+ */
+export interface ScanStateStore {
+  listSchedules(): Promise<ScanSchedule[]>;
+  putSchedule(schedule: ScanSchedule): Promise<void>;
+  listJobs(): Promise<ScanJob[]>;
+  putJob(job: ScanJob): Promise<void>;
+  clearJobs(): Promise<void>;
 }
 
 let counter = 0;
@@ -88,11 +103,17 @@ function nextId(prefix: string): string {
   return `${prefix}_${Date.now().toString(36)}${counter.toString(36)}`;
 }
 
-export function createScanScheduler(): ScanScheduler {
+export function createScanScheduler(store?: ScanStateStore): ScanScheduler {
+  // Memory maps always kept as the write-through cache / no-store fallback.
   const schedules = new Map<string, ScanSchedule>();
   const queue: ScanJob[] = [];
 
-  function makeJob(targetUrl: string, trigger: ScanTrigger, scheduleId: string | null, at: Date): ScanJob {
+  async function loadSchedules(): Promise<ScanSchedule[]> {
+    if (!store) return [...schedules.values()];
+    return store.listSchedules();
+  }
+
+  async function makeJob(targetUrl: string, trigger: ScanTrigger, scheduleId: string | null, at: Date): Promise<ScanJob> {
     const job: ScanJob = {
       id: nextId("job"),
       scheduleId,
@@ -101,34 +122,50 @@ export function createScanScheduler(): ScanScheduler {
       dueAt: at.toISOString(),
     };
     queue.push(job);
+    if (store) {
+      await store.putJob(job);
+    }
     return job;
   }
 
+  async function queuedJobs(): Promise<ScanJob[]> {
+    if (!store) return [...queue];
+    return store.listJobs();
+  }
+
   return {
-    register({ targetUrl, cron, enabled = true, id }) {
+    async register({ targetUrl, cron, enabled = true, id }) {
       // Validate the expression eagerly so bad schedules fail fast.
       matchesCron(cron, new Date());
       const schedule: ScanSchedule = { id: id ?? nextId("sch"), targetUrl, cron, enabled };
       schedules.set(schedule.id, schedule);
+      if (store) {
+        await store.putSchedule(schedule);
+      }
       return schedule;
     },
 
-    list() {
-      return [...schedules.values()];
+    async list() {
+      return loadSchedules();
     },
 
-    setEnabled(id, enabled) {
-      const schedule = schedules.get(id);
+    async setEnabled(id, enabled) {
+      const all = await loadSchedules();
+      const schedule = all.find((s) => s.id === id);
       if (!schedule) {
         return null;
       }
       const updated = { ...schedule, enabled };
       schedules.set(id, updated);
+      if (store) {
+        await store.putSchedule(updated);
+      }
       return updated;
     },
 
-    takeDue(now = new Date()) {
-      for (const schedule of schedules.values()) {
+    async takeDue(now = new Date()) {
+      const all = await loadSchedules();
+      for (const schedule of all) {
         if (!schedule.enabled || !matchesCron(schedule.cron, now)) {
           continue;
         }
@@ -138,10 +175,14 @@ export function createScanScheduler(): ScanScheduler {
         if (ranThisMinute) {
           continue;
         }
-        schedule.lastRunAt = now.toISOString();
-        makeJob(schedule.targetUrl, "cron", schedule.id, now);
+        const updated = { ...schedule, lastRunAt: now.toISOString() };
+        schedules.set(schedule.id, updated);
+        if (store) {
+          await store.putSchedule(updated);
+        }
+        await makeJob(schedule.targetUrl, "cron", schedule.id, now);
       }
-      return [...queue];
+      return queuedJobs();
     },
 
     onCmsPublish({ targetUrl, now = new Date() }) {
@@ -152,12 +193,17 @@ export function createScanScheduler(): ScanScheduler {
       return makeJob(targetUrl, "manual", null, now);
     },
 
-    queued() {
-      return [...queue];
+    async queued() {
+      return queuedJobs();
     },
 
-    drain() {
-      return queue.splice(0, queue.length);
+    async drain() {
+      const drained = await queuedJobs();
+      queue.splice(0, queue.length);
+      if (store) {
+        await store.clearJobs();
+      }
+      return drained;
     },
   };
 }

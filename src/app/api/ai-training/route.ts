@@ -107,7 +107,7 @@ export async function GET(req: Request) {
     listTrainingRules(taskId),
     hasOperatorToken(req),
   ]);
-  const history = listChangeHistory();
+  const history = await listChangeHistory();
 
   if (!authenticated) {
     return NextResponse.json({
@@ -128,7 +128,7 @@ export async function GET(req: Request) {
     provider: getActiveAiProviderLabel(),
     // True only when the keyless Pollinations fallback was explicitly opted in.
     providerIsFreeOnline: isFreeOnlineAiEnabled(),
-    designSettings: getDesignSettings(),
+    designSettings: await getDesignSettings(),
     history,
   });
 }
@@ -168,7 +168,7 @@ export async function POST(req: Request) {
         reverted,
         rules,
         designSettings,
-        history: listChangeHistory(),
+        history: await listChangeHistory(),
       });
     }
 
@@ -180,7 +180,7 @@ export async function POST(req: Request) {
         {
           ...outcome,
           rules,
-          history: listChangeHistory(),
+          history: await listChangeHistory(),
         },
         { status: outcome.status === "blocked" ? 200 : 201 },
       );
@@ -188,12 +188,12 @@ export async function POST(req: Request) {
 
     const parsed = createRuleSchema.parse(body);
     const rule = await addTrainingRule(parsed);
-    const entry = recordLegacyRuleHistory(parsed.authorName?.trim() || "SEO Team", rule);
+    const entry = await recordLegacyRuleHistory(parsed.authorName?.trim() || "SEO Team", rule);
     return NextResponse.json(
       {
         rule,
         entry,
-        history: listChangeHistory(),
+        history: await listChangeHistory(),
       },
       { status: 201 },
     );

@@ -27,6 +27,10 @@ import {
   type PersistenceAdapter,
 } from "../../../platform/index.ts";
 import { createCredentialVault } from "../../../cms/index.ts";
+import {
+  createApprovalQueueWithFallback,
+  createSchedulerWithFallback,
+} from "@/lib/healing-supabase";
 
 export interface RuntimeHandle {
   platform: DurablePlatform;
@@ -95,6 +99,11 @@ async function bootstrap(): Promise<RuntimeHandle> {
     vault,
     now: () => new Date().toISOString(),
     fetchImpl: globalThis.fetch,
+    // Scheduler + approval queue persist to Supabase when configured so
+    // schedules, queued scan jobs and pending approvals survive across
+    // serverless instances; in-memory Maps remain the dev fallback.
+    scheduler: createSchedulerWithFallback(),
+    approvals: createApprovalQueueWithFallback(),
   });
 
   return { platform, storage, dataDir, coldStart };

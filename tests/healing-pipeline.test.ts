@@ -253,21 +253,21 @@ describe("Phase 4 — Approval gate & auto-pilot", () => {
     expect(selected.map((m) => m.field)).toEqual(["meta_description", "canonical_url"]);
   });
 
-  it("lets an operator approve or reject a queued request", () => {
+  it("lets an operator approve or reject a queued request", async () => {
     const queue = createApprovalQueue();
-    const request = queue.submit({ patch, triage, now: NOW });
+    const request = await queue.submit({ patch, triage, now: NOW });
     expect(request.status).toBe("pending");
-    expect(queue.pending()).toHaveLength(1);
-    const approved = queue.decide(request.id, "approved", "Looks good", NOW);
+    expect(await queue.pending()).toHaveLength(1);
+    const approved = await queue.decide(request.id, "approved", "Looks good", NOW);
     expect(approved?.status).toBe("approved");
     expect(approved?.note).toBe("Looks good");
-    expect(queue.pending()).toHaveLength(0);
-    expect(queue.decide("missing", "approved")).toBeNull();
+    expect(await queue.pending()).toHaveLength(0);
+    expect(await queue.decide("missing", "approved")).toBeNull();
   });
 
-  it("records auto-approvals in the queue with their diff", () => {
+  it("records auto-approvals in the queue with their diff", async () => {
     const queue = createApprovalQueue();
-    const request = queue.submit({ patch, triage, policy: { enabled: true, maxRisk: "low" }, now: NOW });
+    const request = await queue.submit({ patch, triage, policy: { enabled: true, maxRisk: "low" }, now: NOW });
     expect(request.status).toBe("auto_approved");
     expect(request.diff).toHaveLength(3);
     expect(request.decidedAt).toBe(NOW);
@@ -444,37 +444,37 @@ describe("Phase 4 — Continuous scan scheduler", () => {
     expect(() => matchesCron("bad", date)).toThrow(/5 fields/);
   });
 
-  it("materializes due cron jobs once per minute and drains the queue", () => {
+  it("materializes due cron jobs once per minute and drains the queue", async () => {
     const scheduler = createScanScheduler();
-    const schedule = scheduler.register({ targetUrl: TARGET_URL, cron: "*/5 * * * *" });
-    expect(scheduler.list()).toHaveLength(1);
+    const schedule = await scheduler.register({ targetUrl: TARGET_URL, cron: "*/5 * * * *" });
+    expect(await scheduler.list()).toHaveLength(1);
 
     const at = new Date("2026-03-01T09:30:00");
-    const first = scheduler.takeDue(at);
+    const first = await scheduler.takeDue(at);
     expect(first).toHaveLength(1);
     expect(first[0]).toMatchObject({ targetUrl: TARGET_URL, trigger: "cron", scheduleId: schedule.id });
 
     // Same minute → no duplicate.
-    expect(scheduler.takeDue(new Date("2026-03-01T09:30:30"))).toHaveLength(1);
+    expect(await scheduler.takeDue(new Date("2026-03-01T09:30:30"))).toHaveLength(1);
 
     // Still queued until drained.
-    expect(scheduler.queued()).toHaveLength(1);
-    expect(scheduler.drain()).toHaveLength(1);
-    expect(scheduler.queued()).toHaveLength(0);
+    expect(await scheduler.queued()).toHaveLength(1);
+    expect(await scheduler.drain()).toHaveLength(1);
+    expect(await scheduler.queued()).toHaveLength(0);
   });
 
-  it("handles webhook and manual triggers and honours enable/disable", () => {
+  it("handles webhook and manual triggers and honours enable/disable", async () => {
     const scheduler = createScanScheduler();
-    const schedule = scheduler.register({ targetUrl: TARGET_URL, cron: "0 0 * * *" });
-    expect(scheduler.setEnabled(schedule.id, false)?.enabled).toBe(false);
-    expect(scheduler.takeDue(new Date("2026-03-01T00:00:00"))).toHaveLength(0);
+    const schedule = await scheduler.register({ targetUrl: TARGET_URL, cron: "0 0 * * *" });
+    expect((await scheduler.setEnabled(schedule.id, false))?.enabled).toBe(false);
+    expect(await scheduler.takeDue(new Date("2026-03-01T00:00:00"))).toHaveLength(0);
 
-    scheduler.onCmsPublish({ targetUrl: TARGET_URL });
-    scheduler.manual(TARGET_URL);
-    const drained = scheduler.drain();
+    await scheduler.onCmsPublish({ targetUrl: TARGET_URL });
+    await scheduler.manual(TARGET_URL);
+    const drained = await scheduler.drain();
     expect(drained.map((j) => j.trigger)).toEqual(["webhook", "manual"]);
-    expect(scheduler.setEnabled("nope", true)).toBeNull();
-    expect(() => scheduler.register({ targetUrl: TARGET_URL, cron: "bad" })).toThrow();
+    expect(await scheduler.setEnabled("nope", true)).toBeNull();
+    await expect(scheduler.register({ targetUrl: TARGET_URL, cron: "bad" })).rejects.toThrow();
   });
 });
 
@@ -495,7 +495,7 @@ describe("Phase 4 — Self-healing pipeline", () => {
     expect(result.deployment?.status).toBe("queued");
     expect(result.snapshotId).toBeNull();
     expect(state.applyCalls).toBe(0);
-    expect(queue.pending()).toHaveLength(1);
+    expect(await queue.pending()).toHaveLength(1);
     expect(result.events.map((e) => e.type)).toContain("awaiting_approval");
   });
 

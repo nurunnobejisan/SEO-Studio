@@ -92,16 +92,27 @@ export interface ApprovalQueue {
     policy?: AutoPilotPolicy;
     approveAll?: boolean;
     now?: string;
-  }): ApprovalRequest;
-  get(id: string): ApprovalRequest | null;
-  list(): ApprovalRequest[];
-  pending(): ApprovalRequest[];
+  }): Promise<ApprovalRequest>;
+  get(id: string): Promise<ApprovalRequest | null>;
+  list(): Promise<ApprovalRequest[]>;
+  pending(): Promise<ApprovalRequest[]>;
   decide(
     id: string,
     status: Extract<ApprovalStatus, "approved" | "rejected">,
     note?: string,
     now?: string
-  ): ApprovalRequest | null;
+  ): Promise<ApprovalRequest | null>;
+}
+
+/**
+ * Persistence port for approval state. When omitted, the queue runs on a
+ * module-local Map (fine for a single long-lived process or tests). Serverless
+ * / multi-instance hosts must inject a durable store (see
+ * src/lib/healing-supabase.ts) or queued approvals are lost between instances.
+ */
+export interface ApprovalStateStore {
+  listRequests(): Promise<ApprovalRequest[]>;
+  putRequest(request: ApprovalRequest): Promise<void>;
 }
 
 let sequence = 0;
@@ -111,11 +122,17 @@ function nextId(): string {
   return `apr_${Date.now().toString(36)}${sequence.toString(36)}`;
 }
 
-export function createApprovalQueue(): ApprovalQueue {
+export function createApprovalQueue(store?: ApprovalStateStore): ApprovalQueue {
+  // Memory map kept as the write-through cache / no-store fallback.
   const requests = new Map<string, ApprovalRequest>();
 
+  async function allRequests(): Promise<ApprovalRequest[]> {
+    if (!store) return [...requests.values()];
+    return store.listRequests();
+  }
+
   return {
-    submit({ patch, triage, policy = DEFAULT_AUTOPILOT_POLICY, approveAll, now }) {
+    async submit({ patch, triage, policy = DEFAULT_AUTOPILOT_POLICY, approveAll, now }) {
       const decision = evaluateApproval(triage, policy, { approveAll });
       const at = now ?? new Date().toISOString();
       const request: ApprovalRequest = {
@@ -130,23 +147,29 @@ export function createApprovalQueue(): ApprovalQueue {
         decidedAt: decision.status === "pending" ? undefined : at,
       };
       requests.set(request.id, request);
+      if (store) {
+        await store.putRequest(request);
+      }
       return request;
     },
 
-    get(id) {
-      return requests.get(id) ?? null;
+    async get(id) {
+      const all = await allRequests();
+      return all.find((request) => request.id === id) ?? null;
     },
 
-    list() {
-      return [...requests.values()];
+    async list() {
+      return allRequests();
     },
 
-    pending() {
-      return [...requests.values()].filter((request) => request.status === "pending");
+    async pending() {
+      const all = await allRequests();
+      return all.filter((request) => request.status === "pending");
     },
 
-    decide(id, status, note, now) {
-      const request = requests.get(id);
+    async decide(id, status, note, now) {
+      const all = await allRequests();
+      const request = all.find((candidate) => candidate.id === id) ?? null;
       if (!request) {
         return null;
       }
@@ -158,6 +181,9 @@ export function createApprovalQueue(): ApprovalQueue {
         reason: note ?? (status === "approved" ? "Operator approved." : "Operator rejected."),
       };
       requests.set(id, updated);
+      if (store) {
+        await store.putRequest(updated);
+      }
       return updated;
     },
   };

@@ -554,7 +554,7 @@ export function createPlatformGateway(options: GatewayOptions): PlatformGateway 
 
         // Route to the operator approval queue.
         patches.put(patch);
-        const approval = approvals.submit({
+        const approval = await approvals.submit({
           patch,
           triage,
           policy: { enabled: false, maxRisk: "low" },
@@ -577,9 +577,9 @@ export function createPlatformGateway(options: GatewayOptions): PlatformGateway 
       method: "GET",
       segments: ["v1", "approvals"],
       permission: "patch:read",
-      handler: () => ({
+      handler: async () => ({
         status: 200,
-        body: { approvals: approvals.pending().map((approval) => ({ approval })) },
+        body: { approvals: (await approvals.pending()).map((approval) => ({ approval })) },
       }),
     },
     {
@@ -588,7 +588,7 @@ export function createPlatformGateway(options: GatewayOptions): PlatformGateway 
       permission: "patch:approve",
       handler: async ({ principal, params, body }) => {
         const input = parse(decisionSchema, body ?? {}, "decision") as { note?: string };
-        const approval = approvals.get(params.id!);
+        const approval = await approvals.get(params.id!);
         if (!approval) {
           throw notFound(`approval "${params.id}" not found`);
         }
@@ -602,7 +602,7 @@ export function createPlatformGateway(options: GatewayOptions): PlatformGateway 
         }
         requireConnector(patch.targetUrl);
 
-        approvals.decide(approval.id, "approved", input.note, now());
+        await approvals.decide(approval.id, "approved", input.note, now());
         auditLog.append({
           principal,
           action: "patch.approve",
@@ -619,16 +619,16 @@ export function createPlatformGateway(options: GatewayOptions): PlatformGateway 
       method: "POST",
       segments: ["v1", "approvals", ":id", "reject"],
       permission: "patch:approve",
-      handler: ({ principal, params, body }) => {
+      handler: async ({ principal, params, body }) => {
         const input = parse(decisionSchema, body ?? {}, "decision") as { note?: string };
-        const approval = approvals.get(params.id!);
+        const approval = await approvals.get(params.id!);
         if (!approval) {
           throw notFound(`approval "${params.id}" not found`);
         }
         if (approval.status !== "pending") {
           throw conflict(`approval "${approval.id}" is already ${approval.status}`);
         }
-        const updated = approvals.decide(approval.id, "rejected", input.note, now());
+        const updated = await approvals.decide(approval.id, "rejected", input.note, now());
         auditLog.append({
           principal,
           action: "patch.reject",
@@ -758,17 +758,17 @@ export function createPlatformGateway(options: GatewayOptions): PlatformGateway 
       method: "GET",
       segments: ["v1", "schedules"],
       permission: "schedule:read",
-      handler: () => ({ status: 200, body: { schedules: scheduler.list() } }),
+      handler: async () => ({ status: 200, body: { schedules: await scheduler.list() } }),
     },
     {
       method: "POST",
       segments: ["v1", "schedules"],
       permission: "schedule:write",
-      handler: ({ principal, body }) => {
+      handler: async ({ principal, body }) => {
         const input = parse(scheduleCreateSchema, body, "schedule") as ScheduleCreateRequest;
         let schedule;
         try {
-          schedule = scheduler.register({
+          schedule = await scheduler.register({
             targetUrl: input.targetUrl,
             cron: input.cron,
             enabled: input.enabled,
