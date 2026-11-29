@@ -5,6 +5,7 @@ import { classifyTask, isV1AdapterTask, TIER1_TASKS } from "../ai/router.ts";
 import { gateOutput } from "../src/core/ai/output-gates.ts";
 import {
   buildLocalizedHreflangRows,
+  deterministicBnMetadataJson,
   generateBnMetadata,
   validateBnMetadata,
   VARIANT_BCP47,
@@ -46,6 +47,24 @@ describe("WS2 — localized hreflang and deterministic BN copy", () => {
     expect(generateBnMetadata({ title: "আমাদের হোটেলে স্বাগতম" }, "bn")?.title).toBe(
       "আমাদের হোটেলে স্বাগতম"
     );
+  });
+
+  it("produces a no-AI JSON draft that passes the BN output gate", () => {
+    const json = deterministicBnMetadataJson(
+      { propertyName: "উদাহরণ হোটেল", city: "ঢাকা" },
+      "bn"
+    );
+    expect(json).toBe(
+      JSON.stringify({
+        title: "উদাহরণ হোটেল | ঢাকা হোটেল",
+        description: "উদাহরণ হোটেল — ঢাকা।",
+      })
+    );
+    expect(gateOutput("metadata_generation_bn", json!, { prompt: "", language: "bn" })).toEqual({
+      ok: true,
+      failures: [],
+    });
+    expect(deterministicBnMetadataJson({}, "bn")).toBeNull();
   });
 
   it("rejects mixed-script and over-budget BN copy", () => {

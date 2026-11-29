@@ -54,10 +54,14 @@ export type MlPageTypeLabel = z.infer<typeof MlPageTypeLabelSchema>;
 
 /* ------------------------------------------------------------------ tasks -- */
 
-/** The five jobs. Mirrors `TaskKind` in ai/types.ts plus page_classification. */
+/**
+ * Structured ML jobs. Mirrors `TaskKind` in ai/types.ts plus
+ * `page_classification`; `metadata_generation_bn` is the opt-in Bengali split.
+ */
 export const MlTaskSchema = z.enum([
   "schema_generation",
   "metadata_generation",
+  "metadata_generation_bn",
   "rag_synthesis",
   "page_classification",
   "entity_gap_analysis",
@@ -123,6 +127,8 @@ export const MlExampleInputSchema = z.object({
   url: z.string().url().optional(),
   /** Split grouping key. Never the raw domain. */
   domainHash: z.string().min(1),
+  /** Optional BCP-47 locale for the opt-in BN split. */
+  language: z.string().min(1).optional(),
   pageType: MlPageTypeLabelSchema.optional(),
   /** trafilatura output, truncated to the token budget at sentence boundaries. */
   text: z.string().optional(),
@@ -167,6 +173,17 @@ export const MlGoldenCaseSchema = MlExampleSchema.extend({
   checks: z.array(MlCheckSchema).min(1),
   /** Operator note: what makes this case right or wrong. */
   note: z.string().min(1),
+  /**
+   * Review state. Older rows omit these; the golden-v2 promoter requires
+   * `humanReviewed: true` + `reviewedBy`, while the BN review queue requires
+   * `humanReviewed: false` + `reviewStatus: pending_human_review`.
+   */
+  humanReviewed: z.boolean().optional(),
+  reviewedBy: z.string().min(1).optional(),
+  reviewedAt: z.string().min(1).optional(),
+  reviewStatus: z
+    .enum(["pending_human_review", "approved", "rejected"])
+    .optional(),
 });
 
 export type MlGoldenCase = z.infer<typeof MlGoldenCaseSchema>;
@@ -175,6 +192,7 @@ export type MlGoldenCase = z.infer<typeof MlGoldenCaseSchema>;
 export const ML_TASK_LABELS: Record<MlTask, string> = {
   schema_generation: "Schema writer",
   metadata_generation: "Meta & heading writer",
+  metadata_generation_bn: "Bengali metadata writer (opt-in)",
   rag_synthesis: "Audit explainer",
   page_classification: "Page classifier",
   entity_gap_analysis: "GEO gap finder",

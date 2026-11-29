@@ -15,10 +15,18 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import yaml from "js-yaml";
-import { MlGoldenCaseSchema } from "../schemas/ml-example.ts";
+import { MlGoldenCaseSchema, type MlTask } from "../schemas/ml-example.ts";
+import { gateOutput } from "../src/core/ai/output-gates.ts";
+import { generateBnMetadata } from "../src/core/i18n-seo/localized.ts";
 
 export const GOLDEN_V2_TARGET_PER_TASK = 75;
 export const GOLDEN_V2_TASKS = ["schema_generation", "metadata_generation"] as const;
+export const GOLDEN_BN_CANDIDATE_TARGET = 30;
+export const GOLDEN_BN_CANDIDATE_TASKS = ["metadata_generation_bn"] as const;
+export const GOLDEN_BN_CANDIDATES_PATH = path.join(
+  process.cwd(),
+  "ml/eval/golden_v2/bn/cases.jsonl"
+);
 
 const ROOT = process.cwd();
 const DEFAULT_V2_PATH = path.join(ROOT, "ml/eval/golden_v2/cases.jsonl");
@@ -32,6 +40,11 @@ export interface GoldenV2CheckOptions {
   goldenV1Path?: string;
   allowPartial?: boolean;
   targetPerTask?: number;
+  /**
+   * `bn_candidates` validates the unreviewed BN review queue; `bn_promoted`
+   * is the operator-only gate run after at least 30 rows are signed off.
+   */
+  mode?: "promoted" | "bn_candidates" | "bn_promoted";
 }
 
 export interface GoldenV2CheckResult {
@@ -131,15 +144,18 @@ async function loadGoldenV1ExclusionKeys(goldenV1Path?: string): Promise<{
 export async function evaluateGoldenV2(
   opts: GoldenV2CheckOptions = {},
 ): Promise<GoldenV2CheckResult> {
-  const casesPath = opts.casesPath ?? DEFAULT_V2_PATH;
+  const mode = opts.mode ?? "promoted";
+  const bnMode = mode === "bn_candidates" || mode === "bn_promoted";
+  const casesPath =
+    opts.casesPath ?? (bnMode ? GOLDEN_BN_CANDIDATES_PATH : DEFAULT_V2_PATH);
   const allowPartial = opts.allowPartial ?? false;
-  const targetPerTask = opts.targetPerTask ?? GOLDEN_V2_TARGET_PER_TASK;
+  const tasks: readonly MlTask[] = bnMode ? GOLDEN_BN_CANDIDATE_TASKS : GOLDEN_V2_TASKS;
+  const targetPerTask =
+    opts.targetPerTask ??
+    (bnMode ? GOLDEN_BN_CANDIDATE_TARGET : GOLDEN_V2_TARGET_PER_TASK);
   const errors: string[] = [];
   const warnings: string[] = [];
-  const counts: Record<string, number> = {
-    schema_generation: 0,
-    metadata_generation: 0,
-  };
+  const counts: Record<string, number> = Object.fromEntries(tasks.map((task) => [task, 0]));
 
   let raw = "";
   try {
@@ -191,7 +207,26 @@ export async function evaluateGoldenV2(
     if (seenIds.has(c.id)) errors.push(`${where}: duplicate id ${c.id}`);
     seenIds.add(c.id);
 
-    if (parsedJson.humanReviewed !== true) {
+    if (mode === "bn_candidates") {
+      // The BN queue is deliberately unreviewed. No operator signature exists
+      // in this repository, so we never fabricate `humanReviewed: true`.
+      if (parsedJson.humanReviewed !== false) {
+        errors.push(`${where}: BN candidates must stay humanReviewed: false until operator review`);
+      }
+      if (c.reviewStatus !== "pending_human_review") {
+        errors.push(`${where}: BN candidates require reviewStatus=pending_human_review`);
+      }
+      if (c.reviewedBy) {
+        errors.push(`${where}: unreviewed BN candidates must not declare reviewedBy`);
+      }
+    } else if (mode === "bn_promoted") {
+      if (parsedJson.humanReviewed !== true || !c.reviewedBy) {
+        errors.push(`${where}: promoted BN cases require humanReviewed: true and reviewedBy`);
+      }
+      if (c.reviewStatus !== "approved") {
+        errors.push(`${where}: promoted BN cases require reviewStatus=approved`);
+      }
+    } else if (parsedJson.humanReviewed !== true) {
       errors.push(`${where}: golden v2 requires humanReviewed: true before promotion (D-026)`);
     }
 
@@ -206,6 +241,40 @@ export async function evaluateGoldenV2(
 
     if (c.synthetic && c.provenance === "measured") {
       errors.push(`${where}: synthetic row cannot claim provenance=measured`);
+    }
+
+    if (bnMode && c.task === "metadata_generation_bn") {
+      const measured = c.input.measured as Record<string, unknown>;
+      const optionalString = (value: unknown): string | null =>
+        typeof value === "string" && value.trim() ? value.trim() : null;
+      const facts = {
+        propertyName: optionalString(measured.propertyName),
+        city: optionalString(measured.city),
+        title: optionalString(measured.title),
+        description: optionalString(measured.description),
+      };
+      const language = c.input.language ?? "";
+      const variant =
+        language === "bn" ? "bn" : language === "bn-Latn" ? "banglish" : null;
+      if (!variant) {
+        errors.push(`${where}: BN cases require input.language bn or bn-Latn`);
+      } else {
+        const expected = generateBnMetadata(facts, variant);
+        const output =
+          c.output && typeof c.output === "object" && !Array.isArray(c.output)
+            ? (c.output as Record<string, unknown>)
+            : {};
+        const title = optionalString(output.title);
+        const description = optionalString(output.description);
+        if (!expected || title !== expected.title || description !== expected.description) {
+          errors.push(`${where}: BN output is not the deterministic synthesis of its facts`);
+        }
+        const gate = gateOutput("metadata_generation_bn", JSON.stringify(c.output), {
+          prompt: "",
+          language,
+        });
+        for (const failure of gate.failures) errors.push(`${where}: BN gate -> ${failure}`);
+      }
     }
 
     const host = extractHostKey(c.input.url);
@@ -223,12 +292,12 @@ export async function evaluateGoldenV2(
       errors.push(`${where}: domainHash ${dHash} overlaps with golden v1 evaluation set`);
     }
 
-    if (c.task === "schema_generation" || c.task === "metadata_generation") {
+    if (tasks.includes(c.task)) {
       counts[c.task] = (counts[c.task] ?? 0) + 1;
     }
   }
 
-  for (const task of GOLDEN_V2_TASKS) {
+  for (const task of tasks) {
     const n = counts[task] ?? 0;
     if (n < targetPerTask) {
       const msg = `${task}: ${n}/${targetPerTask} human-reviewed cases`;
@@ -249,7 +318,13 @@ export async function evaluateGoldenV2(
 async function runCli(): Promise<void> {
   const argv = process.argv.slice(2);
   const allowPartial = argv.includes("--allow-partial") && !argv.includes("--strict");
-  let casesPath = DEFAULT_V2_PATH;
+  const mode: GoldenV2CheckOptions["mode"] = argv.includes("--bn-promoted")
+    ? "bn_promoted"
+    : argv.includes("--bn-candidates")
+      ? "bn_candidates"
+      : "promoted";
+  const bnMode = mode !== "promoted";
+  let casesPath = bnMode ? GOLDEN_BN_CANDIDATES_PATH : DEFAULT_V2_PATH;
   let trainFilePath = DEFAULT_TRAIN_PATH;
   let goldenV1Path = DEFAULT_GOLDEN_V1_PATH;
 
@@ -259,10 +334,18 @@ async function runCli(): Promise<void> {
     if (argv[i] === "--golden-v1" && argv[i + 1]) goldenV1Path = path.resolve(argv[++i]!);
   }
 
-  const res = await evaluateGoldenV2({ casesPath, trainFilePath, goldenV1Path, allowPartial });
+  const res = await evaluateGoldenV2({
+    casesPath,
+    trainFilePath,
+    goldenV1Path,
+    allowPartial,
+    mode,
+  });
+  const tasks: readonly MlTask[] = bnMode ? GOLDEN_BN_CANDIDATE_TASKS : GOLDEN_V2_TASKS;
+  const target = bnMode ? GOLDEN_BN_CANDIDATE_TARGET : GOLDEN_V2_TARGET_PER_TASK;
   console.log(`golden v2 (${path.relative(ROOT, casesPath)}): ${res.totalRows} row(s)`);
-  for (const task of GOLDEN_V2_TASKS) {
-    console.log(`  ${task.padEnd(22)} ${res.counts[task] ?? 0}/${GOLDEN_V2_TARGET_PER_TASK}`);
+  for (const task of tasks) {
+    console.log(`  ${task.padEnd(22)} ${res.counts[task] ?? 0}/${target}`);
   }
   for (const w of res.warnings) console.warn(`  ⚠ ${w}`);
   if (!res.ok) {

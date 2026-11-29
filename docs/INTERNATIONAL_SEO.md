@@ -89,6 +89,36 @@ property name and city.
    after the reviewed BN eval split passes. The v1 adapter is not eligible.
    Otherwise `generateBnMetadata()` is deterministic and needs no AI.
 
+## BN eval split (PR 2c2)
+
+`ml/eval/golden_v2/bn/cases.jsonl` contains 30 **unreviewed candidates** (15
+`bn`, 15 `bn-Latn`) generated without AI by
+`scripts/generate-bn-golden.ts`. Every row uses a reserved `*.test` host,
+synthetic property facts, `source: repo-synthetic`, `provenance: estimated`,
+`humanReviewed: false` and `reviewStatus: pending_human_review`. There is no
+operator signature in this repository, so no row was promoted: the ≥30 reviewed
+case sign-off remains outstanding and the optional AI locale path stays off.
+
+- `npm run bn:golden:check` checks schema, review state, deterministic output,
+  measured script/pixel budgets, the no-invented-metrics rule and host leakage
+  against both train and the frozen v1 set. It is part of `train:validate`.
+- `schemas/ml-example.ts` now names `metadata_generation_bn` and carries the
+  review fields; generated JSON schemas are kept in sync by
+  `npm run export:json-schemas`. `V1_ADAPTER_TASKS` is still exactly
+  `schema_generation` + `metadata_generation`.
+- `deterministicBnMetadataJson()` emits the no-AI draft. If the supplied facts
+  are empty it returns `null` — it never invents copy, amenities, prices,
+  ratings, traffic or citations.
+
+### How to turn it on (operator only)
+
+Review the 30 candidates, set `humanReviewed: true`, `reviewedBy`,
+`reviewedAt` and `reviewStatus: approved` on accepted rows, then run
+`npm run bn:golden:promote-check`. It fails by design on the current unreviewed
+queue. Until it passes, use the deterministic helper or the opt-in UI; do not
+configure an AI provider for `metadata_generation_bn`. Full procedure is in
+`ml/eval/golden_v2/bn/README.md`.
+
 ## Pixel budget (PR 2b)
 
 No flag is needed: any title or description containing Bengali script is

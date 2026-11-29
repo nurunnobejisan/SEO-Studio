@@ -16,6 +16,7 @@
           "enum": [
             "schema_generation",
             "metadata_generation",
+            "metadata_generation_bn",
             "rag_synthesis",
             "page_classification",
             "entity_gap_analysis"
@@ -29,6 +30,10 @@
               "format": "uri"
             },
             "domainHash": {
+              "type": "string",
+              "minLength": 1
+            },
+            "language": {
               "type": "string",
               "minLength": 1
             },

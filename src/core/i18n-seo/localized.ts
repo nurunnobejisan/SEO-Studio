@@ -97,6 +97,19 @@ export function generateBnMetadata(
   return { title, description };
 }
 
+/**
+ * JSON form used by the no-AI BN path and the eval candidate generator.
+ * Returns `null` when the supplied facts cannot compose grounded copy; callers
+ * must never substitute invented text.
+ */
+export function deterministicBnMetadataJson(
+  facts: BnMetadataFacts,
+  variant: "bn" | "banglish"
+): string | null {
+  const copy = generateBnMetadata(facts, variant);
+  return copy ? JSON.stringify(copy) : null;
+}
+
 /** Deterministic validation for BN output: script, grounding-neutral and budgets. */
 export function validateBnMetadata(copy: BnMetadataCopy, variant: "bn" | "banglish"): string[] {
   const failures: string[] = [];
