@@ -56,7 +56,7 @@ const TYPE_META: Record<string, { title: string; description: string }> = {
   },
   slides: {
     title: "SEO Baseline Deck (PPTX)",
-    description: "Google Slides baseline cloning is not available in self-hosted mode. Use a local PPTX export instead.",
+    description: "Baseline decks are exported locally as PPTX; no third-party deck service is used.",
   },
 };
 
@@ -90,11 +90,6 @@ export function ReportTypeClient({ reportType }: { reportType: string }) {
       <PageHeader
         title={meta.title}
         description={meta.description}
-        breadcrumbs={[
-          { label: "Dashboard", href: "/" },
-          { label: "Reports", href: "/reports" },
-          { label: meta.title },
-        ]}
         secondaryActions={[{ label: "All Deliverables", href: "/reports" }]}
       />
 
@@ -134,7 +129,7 @@ export function ReportTypeClient({ reportType }: { reportType: string }) {
         <EmptyState
           icon={<Download className="h-5 w-5" aria-hidden="true" />}
           title="Use local PPTX export in self-hosted mode"
-          description="Google Slides cloning is not available in the default self-hosted path. Download a local PPTX report from your measured audit instead."
+          description="Download a local PPTX report from your measured audit instead."
           action={
             <Button
               variant="primary"

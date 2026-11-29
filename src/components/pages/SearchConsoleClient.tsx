@@ -4,9 +4,18 @@ import * as React from "react";
 import { FileUp, Play, Search, Trash2 } from "lucide-react";
 import Papa from "papaparse";
 import { z } from "zod";
-import { DataTable, EmptyState, InlineAlert, KpiTile, PageHeader, ProvenanceBadge, TrendChart } from "@/components/data/index";
+import {
+  DataTable,
+  EmptyState,
+  InlineAlert,
+  KpiTile,
+  LoadingState,
+  PageHeader,
+  ProvenanceBadge,
+  TrendChart,
+} from "@/components/data/index";
 import { useWorkspace } from "@/components/shell/WorkspaceContext";
-import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Input, Skeleton } from "@/components/ui/index";
+import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Input } from "@/components/ui/index";
 
 const gscRowSchema = z.object({
   query: z.string().trim().min(1, "Query is required"),
@@ -117,15 +126,19 @@ export function SearchConsoleClient() {
   const connected = auditReport?.searchConsole;
   const connectedAvailable = Boolean(connected?.isConnected);
   const useImported = Boolean(imported) && !showConnected;
-  const activeRows: GscImportedRow[] = useImported
-    ? imported?.rows ?? []
-    : connected?.topQueries?.map((q) => ({
-        query: q.query,
-        clicks: q.clicks,
-        impressions: q.impressions,
-        ctr: q.ctr,
-        position: q.position,
-      })) ?? [];
+  const activeRows: GscImportedRow[] = React.useMemo(
+    () =>
+      useImported
+        ? imported?.rows ?? []
+        : connected?.topQueries?.map((q) => ({
+            query: q.query,
+            clicks: q.clicks,
+            impressions: q.impressions,
+            ctr: q.ctr,
+            position: q.position,
+          })) ?? [],
+    [useImported, imported, connected]
+  );
 
   const filteredQueries = React.useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -189,7 +202,6 @@ export function SearchConsoleClient() {
       <PageHeader
         title="Search Console"
         description="Import GSC Performance CSV data per property, or use a connected source when explicitly selected."
-        breadcrumbs={[{ label: "Dashboard", href: "/" }, { label: "Website Audit", href: "/audit" }, { label: "Search Console" }]}
         primaryAction={
           <Button
             variant="secondary"
@@ -258,7 +270,7 @@ export function SearchConsoleClient() {
         </CardContent>
       </Card>
 
-      {importing && <Skeleton className="h-10 w-full" />}
+      {importing && <LoadingState label="Importing Search Console CSV" />}
 
       {!hasData ? (
         <EmptyState
@@ -274,10 +286,31 @@ export function SearchConsoleClient() {
       ) : (
         <>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <KpiTile label="Clicks" value={totals.clicks} caption={useImported ? "Imported CSV" : `Last ${connected?.periodDays ?? 28} days (connected)`} />
-            <KpiTile label="Impressions" value={totals.impressions} caption={useImported ? "Imported CSV" : `Last ${connected?.periodDays ?? 28} days (connected)`} />
-            <KpiTile label="Average CTR" value={Number((totals.ctr * 100).toFixed(2))} suffix="%" caption={useImported ? "Imported CSV" : "Connected"} />
-            <KpiTile label="Average Position" value={Number(totals.position.toFixed(1))} caption={useImported ? "Imported CSV" : "Connected"} />
+            <KpiTile
+              label="Clicks"
+              value={totals.clicks}
+              caption={useImported ? "Imported CSV" : `Last ${connected?.periodDays ?? 28} days (connected)`}
+              provenance={useImported ? "imported" : "measured"}
+            />
+            <KpiTile
+              label="Impressions"
+              value={totals.impressions}
+              caption={useImported ? "Imported CSV" : `Last ${connected?.periodDays ?? 28} days (connected)`}
+              provenance={useImported ? "imported" : "measured"}
+            />
+            <KpiTile
+              label="Average CTR"
+              value={Number((totals.ctr * 100).toFixed(2))}
+              suffix="%"
+              caption={useImported ? "Imported CSV" : "Connected"}
+              provenance={useImported ? "imported" : "measured"}
+            />
+            <KpiTile
+              label="Average Position"
+              value={Number(totals.position.toFixed(1))}
+              caption={useImported ? "Imported CSV" : "Connected"}
+              provenance={useImported ? "imported" : "measured"}
+            />
           </div>
 
           {!useImported && connectedAvailable && (

@@ -103,7 +103,6 @@ export function AuditOverviewClient() {
             ? `Technical, content, and schema audit for ${activeProperty.url}`
             : "Select a property or enter a URL to audit technical health, headings, images, and GEO signals."
         }
-        breadcrumbs={[{ label: "Dashboard", href: "/" }, { label: "Website Audit" }]}
         secondaryActions={[
           { label: "Issue Report", href: "/audit/issues" },
           { label: "Export CSV", onClick: () => void handleExport("csv"), disabled: !auditReport || exporting },

@@ -86,7 +86,6 @@ export function ReportsGalleryClient() {
       <PageHeader
         title="Reports & Deliverables"
         description="Generate client-ready deliverables from measured audit data."
-        breadcrumbs={[{ label: "Dashboard", href: "/" }, { label: "Reports" }]}
         secondaryActions={[{ label: "Run History", href: "/reports/history" }]}
         primaryAction={
           !hasAudit ? (

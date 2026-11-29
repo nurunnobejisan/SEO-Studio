@@ -113,12 +113,12 @@ export function LabsView({
     if (schemaType === "Hotel") {
       return buildSchemaGraph([
         buildLocalBusinessSchema({
-          name: property?.name || "The Curtis Denver",
+          name: property?.name || "Example property",
           url: property?.url || "https://example.com/",
           type: "Hotel",
           address: {
-            addressLocality: property?.city || "Denver",
-            addressRegion: property?.state || "CO",
+            addressLocality: property?.city || "Example city",
+            addressRegion: property?.state || "ST",
             addressCountry: "US"
           },
           amenities: ["Free High-Speed WiFi", "Pet Friendly", "On-site Dining", "Fitness Center"]
@@ -140,7 +140,7 @@ export function LabsView({
           items: [
             { name: "Home", url: "https://example.com/" },
             { name: "Hotels", url: "https://example.com/hotels/" },
-            { name: property?.city || "Denver", url: `https://example.com/hotels/${(property?.city || "denver").toLowerCase()}/` },
+            { name: property?.city || "Example city", url: `https://example.com/hotels/${(property?.city || "denver").toLowerCase()}/` },
             { name: property?.name || "Property", url: property?.url || "https://example.com/property/" }
           ]
         })
@@ -189,14 +189,14 @@ export function LabsView({
   const [copiedCms, setCopiedCms] = useState(false);
 
   const exportedCmsCode = useMemo(() => {
-    const propName = property?.name || "The Curtis Denver";
-    const propCity = property?.city || "Denver";
-    const propUrl = property?.url || "https://example.com/hotel/";
+    const propName = property?.name || "Example property";
+    const propCity = property?.city || "Example city";
+    const propUrl = property?.url || "https://example.com/";
 
     if (exportCms === "HTML") {
       return exportToHtml(
         {
-          title: `${propName} | Luxury Downtown Hotel in ${propCity}`,
+          title: `${propName} | Property overview — ${propCity}`,
           metaDescription: `Official site of ${propName} in ${propCity}. Best rate guaranteed direct booking, boutique guest rooms, and premium amenities.`,
           canonicalUrl: propUrl,
           bodyContent: `<header>\n  <h1>${propName}</h1>\n  <p>Luxury accommodations in the heart of ${propCity}.</p>\n</header>\n<main>\n  <section id="rooms">\n    <h2>Boutique Suites</h2>\n    <p>Discover personalized hospitality and modern comforts.</p>\n  </section>\n</main>`,
@@ -260,7 +260,7 @@ export function LabsView({
   };
 
   // --- 6. GEO AI Search Overview State ---
-  const [aiEngine, setAiEngine] = useState<"ChatGPT" | "Gemini" | "Perplexity">("Gemini");
+  const [aiEngine, setAiEngine] = useState<"Example A" | "Example B" | "Example C">("Example A");
 
   // Deterministic, schema-derived readiness check (NOT an AI-citation score).
   // No AI engine is queried here; we only evaluate the JSON-LD we generated.
@@ -279,13 +279,13 @@ export function LabsView({
   // --- 7. Content Duplicate & Thin-Content Scanner State ---
   const [docA, setDocA] = useState(
     property?.name
-      ? `${property.name} offers boutique accommodations in downtown ${property.city}. Enjoy plush pillowtop mattresses, custom local artwork, signature bath products, and high-speed Wi-Fi. Dine at our award-winning on-site bistro featuring locally sourced ingredients.`
-      : "Our boutique hotel offers luxury accommodations in the downtown arts district. Enjoy plush pillowtop mattresses, custom artwork, signature amenities, and complimentary high-speed Wi-Fi. Dine at our award-winning bistro featuring seasonal farm-to-table cuisine."
+      ? `${property.name} offers accommodations in ${property.city}. Enjoy thoughtfully designed rooms, local artwork, signature amenities, and high-speed Wi-Fi. Dine at our on-site restaurant featuring locally sourced ingredients.`
+      : "The property offers accommodations in the downtown area. Enjoy thoughtfully designed rooms, local artwork, signature amenities, and high-speed Wi-Fi. Dine at the on-site restaurant featuring locally sourced ingredients."
   );
   const [docB, setDocB] = useState(
     property?.name
-      ? `Stay at ${property.name} located in downtown ${property.city}. Featuring plush pillowtop mattresses, custom local artwork, signature bath products, and high-speed Wi-Fi. On-site bistro serves locally sourced ingredients and craft cocktails daily.`
-      : "Book a stay at the downtown boutique hotel. Each room features plush pillowtop mattresses, custom artwork, signature amenities, and complimentary high-speed Wi-Fi. On-site bistro serves farm-to-table breakfast and dinner."
+      ? `Stay at ${property.name} located in ${property.city}. Featuring thoughtfully designed rooms, local artwork, signature amenities, and high-speed Wi-Fi. The on-site restaurant serves locally sourced ingredients daily.`
+      : "The property is located in the downtown area. Each room features thoughtful design, local artwork, signature amenities, and high-speed Wi-Fi. The on-site restaurant serves breakfast and dinner."
   );
 
   const duplicateAnalysis = useMemo(() => {
@@ -742,7 +742,7 @@ export function LabsView({
                 <span className="text-body font-bold text-slate-800 dark:text-slate-100">GEO AI Search Simulator</span>
               </div>
               <div className="flex gap-1">
-                {(["Gemini", "ChatGPT", "Perplexity"] as const).map((eng) => (
+                {(["Example A", "Example B", "Example C"] as const).map((eng) => (
                   <button
                     key={eng}
                     type="button"
@@ -757,7 +757,7 @@ export function LabsView({
 
             <p className="text-caption text-slate-500 dark:text-slate-400 mb-2">
               Illustrative example of how a generative engine might summarise{" "}
-              {property?.name || "your hotel"} from JSON-LD schemas. This is a static example, not a live AI output.
+              {property?.name || "your property"} from JSON-LD schemas. This is a static example, not a live AI output.
             </p>
 
             <div className="rounded-xl border border-purple-200/80 bg-purple-50/50 p-3.5 dark:border-purple-900/60 dark:bg-purple-950/30">
@@ -768,13 +768,13 @@ export function LabsView({
                 <span>{aiEngine} summary shape:</span>
               </div>
               <p className="text-caption text-slate-700 dark:text-slate-200 leading-relaxed">
-                &ldquo;{property?.name || "The Curtis Denver"} is a boutique hotel in downtown {property?.city || "Denver"}.
-                Key amenities include high-speed Wi-Fi, pet-friendly accommodations, valet parking, and on-site dining.&rdquo;
+                &ldquo;{property?.name || "Example property"} offers the amenities published on its own site in {property?.city || "Example city"}.
+                Key details come from the property JSON-LD above.&rdquo;
               </p>
               <div className="mt-3 flex flex-wrap items-center gap-2 pt-2 border-t border-purple-200/60 dark:border-purple-900/40">
                 <span className="text-micro font-semibold text-slate-500">Sources an engine would cite:</span>
                 <span className="rounded-md bg-white px-2 py-0.5 text-micro font-medium text-slate-700 shadow-xs dark:bg-slate-800 dark:text-slate-200">
-                  {property?.name || "The Curtis"} Official Site
+                  {property?.name || "Example property"} Official Site
                 </span>
                 <span className="rounded-md bg-white px-2 py-0.5 text-micro font-medium text-slate-700 shadow-xs dark:bg-slate-800 dark:text-slate-200">
                   Schema.org Hotel Graph
@@ -906,8 +906,8 @@ export function LabsView({
               <button
                 type="button"
                 onClick={() => {
-                  setDocA("The Curtis Denver - a DoubleTree by Hilton Hotel offers boutique downtown accommodations with themed floor decor, high-speed Wi-Fi, and convenient access to the Denver Performing Arts Complex. Enjoy on-site bistro dining, complimentary fitness center access, and flexible meeting spaces.");
-                  setDocB("Stay at The Curtis Denver - a DoubleTree by Hilton Hotel. Features downtown boutique accommodations, themed floor decor, high-speed Wi-Fi, and proximity to the Denver Performing Arts Complex. Amenities include on-site bistro dining, complimentary fitness center, and event space.");
+                  setDocA("Example property A offers downtown accommodations with high-speed Wi-Fi, convenient access to local attractions, on-site dining, and flexible meeting spaces.");
+                  setDocB("Example property B features downtown accommodations, high-speed Wi-Fi, on-site dining, and event space near local attractions.");
                 }}
                 className="text-tiny font-semibold text-rose-600 hover:text-rose-700 dark:text-rose-400 hover:underline"
               >

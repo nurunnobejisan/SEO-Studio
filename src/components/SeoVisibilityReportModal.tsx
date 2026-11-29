@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { apiErrorMessage, apiFetch } from "@/lib/api";
+import { SignInRequired } from "@/components/shell/SignInRequired";
+import { apiErrorMessage, apiFetch, isAuthErrorCode } from "@/lib/api";
 import { downloadBlobWithCountdown } from "@/lib/download-manager";
 import { GenerationProgressModal } from "./GenerationProgressModal";
 import { SlideDeckPreview } from "./SlideDeckPreview";
@@ -73,6 +74,7 @@ export function SeoVisibilityReportModal({ defaultProperty, onClose, onCompleted
   const [busy, setBusy] = useState(false);
   const [crawlBusy, setCrawlBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [authRequired, setAuthRequired] = useState(false);
   const [crawlInfo, setCrawlInfo] = useState<CrawlPreview | null>(null);
   const [summary, setSummary] = useState<ReportSummary | null>(null);
   const [narrative, setNarrative] = useState<string | null>(null);
@@ -101,6 +103,7 @@ export function SeoVisibilityReportModal({ defaultProperty, onClose, onCompleted
 
   async function handleInspectWebsite() {
     setError(null);
+    setAuthRequired(false);
     setCrawlBusy(true);
     try {
       const form = new FormData();
@@ -135,6 +138,7 @@ export function SeoVisibilityReportModal({ defaultProperty, onClose, onCompleted
     }
 
     setError(null);
+    setAuthRequired(false);
     setBusy(true);
     try {
       const preparedXlsx = await slimWorkbookIfNeeded(xlsxFile);
@@ -189,10 +193,39 @@ export function SeoVisibilityReportModal({ defaultProperty, onClose, onCompleted
             summary: parsedSummary,
           }),
         });
+        const taskJson = (await taskRes.json().catch(() => ({}))) as {
+          error?: unknown;
+          code?: string;
+          data?: { executiveSummary?: string | null };
+          output?: { executiveSummary?: string | null };
+          flags?: unknown;
+        };
+        if (isAuthErrorCode(taskRes.status, taskJson)) {
+          setAuthRequired(true);
+          return;
+        }
         if (taskRes.ok) {
-          const taskJson = await taskRes.json();
           setNarrative(taskJson.data?.executiveSummary ?? taskJson.output?.executiveSummary ?? null);
-          setFlags(taskJson.flags ?? []);
+          setFlags(
+            Array.isArray(taskJson.flags)
+              ? taskJson.flags.map((flag, index) => {
+                  if (typeof flag === "string") {
+                    return { code: "flag", message: flag, severity: "info" };
+                  }
+                  const record = (flag ?? {}) as Record<string, unknown>;
+                  return {
+                    code: typeof record.code === "string" ? record.code : "flag",
+                    message:
+                      typeof record.message === "string"
+                        ? record.message
+                        : typeof record.code === "string"
+                          ? record.code
+                          : `Flag ${index + 1}`,
+                    severity: typeof record.severity === "string" ? record.severity : "info",
+                  };
+                })
+              : [],
+          );
           setShowPreview(true);
           onCompleted();
         }
@@ -212,7 +245,7 @@ export function SeoVisibilityReportModal({ defaultProperty, onClose, onCompleted
             Upload Source Files
           </h3>
           <p className="mt-0.5 text-caption text-slate-500">
-            SEO Only Visibility Report (Monthly) — upload your template and Semrush exports to build your client deck.
+            SEO Only Visibility Report (Monthly) — upload your template and verified exports to build your client deck.
           </p>
         </div>
         <button
@@ -398,7 +431,7 @@ export function SeoVisibilityReportModal({ defaultProperty, onClose, onCompleted
                   <path strokeLinecap="round" strokeLinejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
                 </svg>
               </div>
-              <div className="font-display text-body font-bold text-slate-900">Semrush Audit PDF</div>
+              <div className="font-display text-body font-bold text-slate-900">Audit PDF</div>
               <div className="mt-0.5 text-caption text-slate-500 truncate max-w-[200px]" title={pdfFile ? pdfFile.name : "Optional PDF report"}>
                 {pdfFile ? pdfFile.name : "Optional PDF or drag .pdf here"}
               </div>
@@ -562,7 +595,13 @@ export function SeoVisibilityReportModal({ defaultProperty, onClose, onCompleted
         </div>
       </div>
 
-      {error && (
+      {authRequired && (
+        <div className="mt-4">
+          <SignInRequired description="Sign in as an operator to record this report in the run history." />
+        </div>
+      )}
+
+      {error && !authRequired && (
         <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-caption text-rose-700">
           {error}
         </div>
@@ -650,7 +689,7 @@ export function SeoVisibilityReportModal({ defaultProperty, onClose, onCompleted
       <GenerationProgressModal
         isOpen={busy}
         title="Generating SEO Visibility Deck"
-        subtitle="Building presentation from Semrush audit & keyword workbook..."
+        subtitle="Building presentation from the active property's audit and keyword workbook..."
         targetName={summary?.property_name || (xlsxFile?.name ? xlsxFile.name.replace(/\.[^/.]+$/, "") : targetUrl)}
         estimatedSeconds={10}
       />

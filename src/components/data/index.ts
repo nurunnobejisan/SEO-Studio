@@ -6,6 +6,7 @@ export * from "./FilterTabs";
 export * from "./InlineAlert";
 export * from "./IssueTable";
 export * from "./KeywordPills";
+export * from "./LoadingState";
 export * from "./KpiTile";
 export * from "./MetricRow";
 export * from "./PageHeader";

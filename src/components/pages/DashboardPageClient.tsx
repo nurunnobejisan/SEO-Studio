@@ -250,9 +250,9 @@ export function DashboardPageClient() {
         />
       )}
 
-      {/* Row 1: ScoreRing + 4 measured KPI tiles (2-up on phones) */}
-      <section aria-label="Audit health at a glance" className="grid grid-cols-2 gap-4 lg:grid-cols-6">
-        <Card className="col-span-2 flex min-w-0 flex-col items-start gap-3 p-4 md:p-5 sm:flex-row sm:items-center xl:flex-row xl:items-center">
+      {/* Row 1: ScoreRing + 4 measured KPI tiles (1-up on phones, 2-up on tablets) */}
+      <section aria-label="Audit health at a glance" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
+        <Card className="flex min-w-0 flex-col items-start gap-3 p-4 md:p-5 sm:col-span-2 sm:flex-row sm:items-center xl:flex-row xl:items-center">
           {auditLoading ? (
             <Skeleton className="h-24 w-full" />
           ) : (

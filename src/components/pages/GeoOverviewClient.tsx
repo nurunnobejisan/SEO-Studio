@@ -9,6 +9,7 @@ import {
   EmptyState,
   InlineAlert,
   KpiTile,
+  LoadingState,
   PageHeader,
   ProvenanceBadge,
   ScoreRing,
@@ -24,7 +25,6 @@ import {
   CardHeader,
   CardTitle,
   Input,
-  Skeleton,
   Tabs,
   TabsContent,
   TabsList,
@@ -266,7 +266,7 @@ export function GeoOverviewClient() {
     },
   ];
 
-  const citationRows = citationImport?.rows ?? [];
+  const citationRows = React.useMemo(() => citationImport?.rows ?? [], [citationImport]);
   const citationSummary = React.useMemo(() => {
     const byEngine = new Map<string, { total: number; cited: number; shareValues: number[] }>();
     for (const row of citationRows) {
@@ -326,7 +326,6 @@ export function GeoOverviewClient() {
       <PageHeader
         title="AI & GEO Readiness"
         description="Measure on-page GEO readiness from crawl/audit signals. Citation data is only shown when you import it."
-        breadcrumbs={[{ label: "Dashboard", href: "/" }, { label: "AI & GEO" }]}
         primaryAction={
           <Button
             variant="primary"
@@ -361,7 +360,7 @@ export function GeoOverviewClient() {
             <ProvenanceBadge status={onPageScore === null ? "unavailable" : "estimated"} />
           </div>
           <div className="mt-3">
-            <ScoreRing score={onPageScore} label="GEO Readiness" />
+            <ScoreRing score={onPageScore} label="GEO Readiness" provenance="estimated" />
           </div>
           <p className="mt-3 text-caption text-text-muted">
             Score is derived from on-page crawl/audit signals. It is not an AI engine citation-rate metric.
@@ -376,9 +375,26 @@ export function GeoOverviewClient() {
             </div>
           </CardHeader>
           <CardContent className="grid gap-3 sm:grid-cols-3">
-            <KpiTile label="Entity clarity" value={entityClarity} suffix={entityClarity === null ? "" : "/100"} caption="On-page entity signals" />
-            <KpiTile label="Fact density" value={factDensity} suffix={factDensity === null ? "" : "/100"} caption="Citability heuristic" />
-            <KpiTile label="Schema types" value={hasAudit ? schemaTypes.length : null} caption={hasAudit ? "Detected in audit" : "Not measured"} />
+            <KpiTile
+              label="Entity clarity"
+              value={entityClarity}
+              suffix={entityClarity === null ? "" : "/100"}
+              caption="On-page entity signals"
+              provenance={entityClarity === null ? "unavailable" : "measured"}
+            />
+            <KpiTile
+              label="Fact density"
+              value={factDensity}
+              suffix={factDensity === null ? "" : "/100"}
+              caption="Citability heuristic"
+              provenance={factDensity === null ? "unavailable" : "estimated"}
+            />
+            <KpiTile
+              label="Schema types"
+              value={hasAudit ? schemaTypes.length : null}
+              caption={hasAudit ? "Detected in audit" : "Not measured"}
+              provenance={hasAudit ? "measured" : "unavailable"}
+            />
           </CardContent>
         </Card>
       </section>
@@ -547,7 +563,7 @@ export function GeoOverviewClient() {
               </div>
             </CardHeader>
             <CardContent className="space-y-4">
-              {importing && <Skeleton className="h-10 w-full" />}
+              {importing && <LoadingState label="Importing citation CSV" />}
               {!citationImport ? (
                 <EmptyState
                   icon={<FileUp className="h-5 w-5" aria-hidden="true" />}

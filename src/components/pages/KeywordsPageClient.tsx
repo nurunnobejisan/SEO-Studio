@@ -79,7 +79,10 @@ export function KeywordsPageClient({ initialView = "property" }: KeywordsPageCli
     [demoSampleId],
   );
   const dataset = Object.prototype.hasOwnProperty.call(datasets, identityKey) ? datasets[identityKey] : null;
-  const rows = demoMode ? demoDataset.rows : (dataset?.rows ?? []);
+  const rows = React.useMemo(
+    () => (demoMode ? demoDataset.rows : (dataset?.rows ?? [])),
+    [demoMode, demoDataset, dataset]
+  );
 
   const buckets = React.useMemo(() => {
     const unique = new Set<string>();
@@ -211,7 +214,6 @@ export function KeywordsPageClient({ initialView = "property" }: KeywordsPageCli
         title="Keyword Research"
         description={headerDescription}
         meta={demoMode ? <Badge variant="warning">Sample data</Badge> : undefined}
-        breadcrumbs={[{ label: "Dashboard", href: "/" }, { label: "Keywords" }]}
         secondaryActions={[
           {
             label: "Import CSV",
@@ -255,11 +257,38 @@ export function KeywordsPageClient({ initialView = "property" }: KeywordsPageCli
       ) : (
         <>
           <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-            <KpiTile label="Strategy score" value={strategyScore} suffix="/100" />
-            <KpiTile label="Monthly demand" value={totalVolume} caption="Only measured volume" />
-            <KpiTile label="Average KD" value={avgKd} caption={avgKd === null ? "KD unavailable" : undefined} />
-            <KpiTile label="Low-KD ratio" value={lowKdRatio} suffix="%" caption="KD <= 45 (measured only)" />
-            <KpiTile label="Top anchor rank" value={topAnchorRank} />
+            <KpiTile
+              label="Strategy score"
+              value={strategyScore}
+              suffix="/100"
+              caption={demoMode ? "Demo sample — not active property data" : "Heuristic score"}
+              provenance="estimated"
+            />
+            <KpiTile
+              label="Monthly demand"
+              value={totalVolume}
+              caption={demoMode ? "Demo sample — not active property data" : "Only measured volume"}
+              provenance={demoMode ? "estimated" : "imported"}
+            />
+            <KpiTile
+              label="Average KD"
+              value={avgKd}
+              caption={demoMode ? "Demo sample — not active property data" : avgKd === null ? "KD unavailable" : undefined}
+              provenance={demoMode ? "estimated" : avgKd === null ? "unavailable" : "imported"}
+            />
+            <KpiTile
+              label="Low-KD ratio"
+              value={lowKdRatio}
+              suffix="%"
+              caption={demoMode ? "Demo sample — not active property data" : "KD <= 45 (measured only)"}
+              provenance={demoMode ? "estimated" : "imported"}
+            />
+            <KpiTile
+              label="Top anchor rank"
+              value={topAnchorRank}
+              caption={demoMode ? "Demo sample — not active property data" : undefined}
+              provenance={demoMode ? "estimated" : topAnchorRank === null ? "unavailable" : "imported"}
+            />
           </section>
 
           <div className="surface-card grid gap-3 p-4 md:grid-cols-5">

@@ -47,8 +47,7 @@ export function SeoBaselineModal({ defaultProperty, onClose, onCompleted }: Prop
     <div className="space-y-4">
       <PageHeader
         title="SEO Baseline Export (PPTX)"
-        description="Download a local PPTX baseline from measured audit data. Google Slides cloning is not used in self-hosted mode."
-        breadcrumbs={[{ label: "Dashboard", href: "/" }, { label: "Reports", href: "/reports" }, { label: "SEO Baseline Export" }]}
+        description="Download a local PPTX baseline from measured audit data. No third-party deck service is used."
         secondaryActions={[{ label: "Close", onClick: onClose }]}
       />
 
@@ -87,7 +86,7 @@ export function SeoBaselineModal({ defaultProperty, onClose, onCompleted }: Prop
             <div>
               <CardTitle>Local PPTX baseline</CardTitle>
               <CardDescription>
-                Exports measured audit results for {propertyName}. This self-hosted path does not clone Google Slides or require operator-only Google access.
+                Exports measured audit results for {propertyName}. This self-hosted path creates a local file only and needs no third-party account.
               </CardDescription>
             </div>
           </CardHeader>
@@ -99,9 +98,6 @@ export function SeoBaselineModal({ defaultProperty, onClose, onCompleted }: Prop
               icon={<Download className="h-4 w-4" aria-hidden="true" />}
             >
               Download PPTX
-            </Button>
-            <Button variant="secondary" onClick={onClose}>
-              Close
             </Button>
             <p className="text-caption text-text-muted" aria-live="polite">
               Export uses the latest measured audit report in this workspace.

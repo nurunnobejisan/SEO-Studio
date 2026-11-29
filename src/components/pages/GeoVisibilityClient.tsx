@@ -201,12 +201,7 @@ export function GeoVisibilityClient() {
       <PageHeader
         title="Imported GEO Citations"
         description="Import observed AI citation data for the active property. SEO Studio does not estimate or fabricate citation share."
-        breadcrumbs={[
-          { label: "Dashboard", href: "/" },
-          { label: "AI & GEO", href: "/geo" },
-          { label: "Imported Citations" },
-        ]}
-      />
+              />
 
       {status && <InlineAlert variant={status.variant} title={status.title} description={status.description} />}
 
@@ -245,7 +240,7 @@ export function GeoVisibilityClient() {
                 rows={10}
                 value={pasteCsv}
                 onChange={(e) => setPasteCsv(e.target.value)}
-                placeholder={"engine,query,cited_url,cited,citation_share\nChatGPT,What is Acme known for?,https://example.com,yes,25"}
+                placeholder={"engine,query,cited_url,cited,citation_share\nexample-engine,What is this property known for?,https://example.com,yes,25"}
                 className="font-mono text-caption"
               />
               <div className="flex flex-wrap gap-2">

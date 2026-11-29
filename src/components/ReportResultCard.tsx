@@ -68,7 +68,7 @@ export function ReportResultCard({
             rel="noreferrer"
             className="inline-flex items-center rounded-md bg-emerald-600 px-3 py-1.5 text-body font-medium text-white hover:bg-emerald-700"
           >
-            Open Google Doc →
+            Open report →
           </a>
         </div>
       }

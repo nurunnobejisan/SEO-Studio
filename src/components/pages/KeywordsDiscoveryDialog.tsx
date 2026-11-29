@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
 import {
   Badge,
   Button,
@@ -14,6 +13,8 @@ import {
   Input,
   toast,
 } from "@/components/ui/index";
+import { SignInRequired } from "@/components/shell/SignInRequired";
+import { isAuthErrorCode } from "@/lib/api";
 import { UNAVAILABLE_METRIC, type KeywordRow } from "@/lib/keywords/schemas";
 
 export interface KeywordsDiscoveryDialogProps {
@@ -70,11 +71,11 @@ export function KeywordsDiscoveryDialog({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ url: url.trim(), maxPages: 25 }),
       });
-      if (response.status === 401) {
+      const json = (await response.json().catch(() => ({}))) as DiscoveryResponse;
+      if (isAuthErrorCode(response.status, json)) {
         setAuthRequired(true);
         return;
       }
-      const json = (await response.json().catch(() => ({}))) as DiscoveryResponse;
       if (!response.ok) {
         setError(apiMessage(json.error));
         return;
@@ -137,12 +138,7 @@ export function KeywordsDiscoveryDialog({
           </p>
 
           {authRequired && (
-            <div role="alert" className="flex flex-wrap items-center gap-3 rounded border border-warning/30 bg-warning-soft px-3 py-2">
-              <p className="text-caption text-warning-fg">Sign in as an operator to run self-hosted discovery.</p>
-              <Button variant="secondary" size="sm" asChild>
-                <Link href="/sign-in">Sign in</Link>
-              </Button>
-            </div>
+            <SignInRequired description="Sign in as an operator to run self-hosted keyword discovery." />
           )}
 
           {error && (
@@ -188,9 +184,6 @@ export function KeywordsDiscoveryDialog({
         </div>
 
         <DialogFooter>
-          <Button variant="secondary" onClick={() => onOpenChange(false)} disabled={busy}>
-            Close
-          </Button>
           <Button variant="primary" onClick={commit} disabled={candidates.length === 0 || busy}>
             Add {candidates.length} discovered keywords
           </Button>

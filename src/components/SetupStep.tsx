@@ -146,12 +146,12 @@ export function PropertySetup({
       <div className="grid grid-cols-1 gap-4 md:grid-cols-6">
         <div className="md:col-span-3">
           <label className="label">Property name</label>
-          <input className="input" value={property.name} onChange={(e) => set("name", e.target.value)} placeholder="Hotel X, Tapestry Collection by Hilton" />
+          <input className="input" value={property.name} onChange={(e) => set("name", e.target.value)} placeholder="Your property name" />
         </div>
         <div className="md:col-span-3">
           <label className="label">Property URL</label>
           <div className="flex gap-2">
-            <input className="input" type="url" value={property.url ?? ""} onChange={(e) => set("url", e.target.value)} placeholder="https://www.hilton.com/en/hotels/..." />
+            <input className="input" type="url" value={property.url ?? ""} onChange={(e) => set("url", e.target.value)} placeholder="https://www.example.com/" />
             {onCrawlUrl && (
               <Button
                 variant="secondary"
@@ -197,7 +197,7 @@ export function PropertySetup({
                 template === "A" ? "border-brand bg-brand-50 font-semibold text-slate-900 shadow-sm" : "border-slate-200 hover:border-brand/60"
               }`}
             >
-              <div className="font-display">Standard Catbird / Arrive (Format A)</div>
+              <div className="font-display">Standard report format A</div>
               <div className="text-caption font-normal text-slate-500">2-col table (Page | Keyword) + Why did we do this? bullets</div>
             </button>
             <button
@@ -207,20 +207,20 @@ export function PropertySetup({
                 template === "B" ? "border-brand bg-brand-50 font-semibold text-slate-900 shadow-sm" : "border-slate-200 hover:border-brand/60"
               }`}
             >
-              <div className="font-display">SEO Studio Reitz Union (Format B)</div>
+              <div className="font-display">Standard report format B</div>
               <div className="text-caption font-normal text-slate-500">Current Sitemap + 3-col table (Primary &amp; Secondary) + Comments</div>
             </button>
           </div>
         </div>
         <div className="md:col-span-6">
-          <label className="label">Google Doc Template URL or ID (optional — defaults to Catbird/Hilton Master)</label>
+          <label className="label">Report template URL or ID (optional)</label>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-6">
             <div className="md:col-span-3">
               <input
                 className="input"
                 value={property.templateDocUrl ?? ""}
                 onChange={(e) => set("templateDocUrl", e.target.value)}
-                placeholder="https://docs.google.com/document/d/1TIGp2n1UAfz_UKGyJl4ZK-jdcITxsjO6EgqRvy1CVSw/edit"
+                placeholder="Paste a template URL, if you use one"
               />
             </div>
             <div className="md:col-span-2">
@@ -229,9 +229,9 @@ export function PropertySetup({
                 value={property.rationaleStyle ?? (template === "B" ? "reitz" : "catbird")}
                 onChange={(e) => set("rationaleStyle", e.target.value as Property["rationaleStyle"])}
               >
-                <option value="catbird">Rationale: Catbird (with supporting KWs)</option>
+                <option value="catbird">Rationale: concise (with supporting keywords)</option>
                 <option value="arrive">Rationale: Arrive (short &amp; direct)</option>
-                <option value="reitz">Rationale: Reitz / SEO Studio (qualitative)</option>
+                <option value="reitz">Rationale: qualitative</option>
               </select>
             </div>
             <label className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-body font-medium text-slate-700 md:col-span-1">
@@ -288,9 +288,7 @@ export function Dropzone({
   files: File[];
   onChange: (f: File[]) => void;
   onDriveSync?: (folderUrlOrId: string) => void;
-  onSemrushPull?: () => void;
   syncing?: boolean;
-  canPullSemrush?: boolean;
 }) {
   const [over, setOver] = useState(false);
   const [showPaste, setShowPaste] = useState(false);
@@ -376,7 +374,7 @@ export function Dropzone({
         </div>
         <div className="my-auto py-4">
           <div className="font-display text-base font-bold text-slate-800">
-            {files.length > 0 ? `${files.length} export${files.length === 1 ? "" : "s"} ready` : "Drop Semrush exports here"}
+            {files.length > 0 ? `${files.length} export${files.length === 1 ? "" : "s"} ready` : "Drop keyword exports here"}
           </div>
           <div className="mt-1 text-caption text-slate-500">
             or click to browse · {files.length}/{max} files selected

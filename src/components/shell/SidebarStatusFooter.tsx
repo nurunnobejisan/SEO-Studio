@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { SignalPulse } from "@/components/motion";
+import { APP_VERSION_LABEL } from "@/lib/app-version";
 import type { AiEngineStatus, AppVersionInfo } from "./WorkspaceContext";
 
 export interface AiStatusPresentation {
@@ -71,8 +72,7 @@ export function SidebarStatusFooter({
 }) {
   const presentation = getAiStatusPresentation(aiStatus);
   const shortSha = formatShortCommitSha(versionInfo?.commit);
-  const displayVersion = process.env.NEXT_PUBLIC_APP_VERSION || "3.2.0";
-  const versionLabel = `v${displayVersion} · ${shortSha}`;
+  const versionLabel = `${APP_VERSION_LABEL} · ${shortSha}`;
 
   return (
     <div className="space-y-1.5 border-t border-sidebar-active pt-3 text-caption text-sidebar-text/70">

@@ -124,11 +124,6 @@ export function HeadingsAuditClient() {
       <PageHeader
         title="Heading Structure Audit"
         description="Evaluate H1–H6 outline hierarchy, skipped levels, and template placeholder leakage."
-        breadcrumbs={[
-          { label: "Dashboard", href: "/" },
-          { label: "Website Audit", href: "/audit" },
-          { label: "Headings" },
-        ]}
         secondaryActions={[
           {
             label: "Export XLSX",

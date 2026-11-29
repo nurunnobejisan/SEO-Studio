@@ -90,7 +90,7 @@ export function KeywordsImportDialog({ open, onOpenChange, onImported }: Keyword
         <DialogHeader>
           <DialogTitle>Import keywords</DialogTitle>
           <DialogDescription>
-            CSV, XLSX, or JSON export from Semrush, Ahrefs, Google Keyword Planner, or GSC. Rows are stored for the
+            CSV, XLSX, or JSON export from your keyword tool or Search Console. Rows are stored for the
             active property only.
           </DialogDescription>
         </DialogHeader>

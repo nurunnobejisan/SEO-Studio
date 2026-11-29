@@ -5,14 +5,12 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
-  ChevronDown,
   HelpCircle,
   Keyboard,
   Menu,
   Moon,
   PanelLeftClose,
   PanelLeftOpen,
-  Play,
   Search,
   Sun,
 } from "lucide-react";
@@ -52,6 +50,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/index";
+import { APP_VERSION_LABEL } from "@/lib/app-version";
 import { cn } from "@/lib/utils";
 import { AppCommandPalette } from "./AppCommandPalette";
 import {
@@ -351,7 +350,7 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
                   title={aiPresentation.label}
                 >
                   <SignalPulse tone={aiPresentation.tone} active={aiPresentation.pulseActive} />
-                  {`v${process.env.NEXT_PUBLIC_APP_VERSION ?? "3.2.0"}`}
+                  {APP_VERSION_LABEL}
                 </span>
               </div>
               <PropertySwitcher inverted />
@@ -419,47 +418,6 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
 
           {/* Top Bar Right Actions */}
           <div className="flex shrink-0 items-center gap-2">
-            {/* Run full audit split button */}
-            <div className="hidden items-center sm:inline-flex">
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={() => setAutoPilotOpen(true)}
-                icon={<Play className="h-3.5 w-3.5" aria-hidden="true" />}
-                className="rounded-r-none"
-              >
-                Run full audit
-              </Button>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    aria-label="Audit options"
-                    className="rounded-l-none border-l border-brand-fg/20 px-2"
-                  >
-                    <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuLabel>Targeted Diagnostics</DropdownMenuLabel>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onSelect={() => router.push("/audit/pages")}>
-                    Site Crawl &amp; Pages
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => router.push("/audit/headings")}>
-                    Heading Structure (H1–H6)
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => router.push("/audit/images")}>
-                    Image Optimization
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => router.push("/audit/sitemap")}>
-                    XML Sitemap Audit
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
-
             <Button
               variant="secondary"
               size="sm"

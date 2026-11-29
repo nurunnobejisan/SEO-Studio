@@ -97,7 +97,6 @@ export function AiSettingsClient() {
       <PageHeader
         title="AI"
         description="Self-hosted model status and a deterministic-safe connectivity test. No hosted AI provider is contacted."
-        breadcrumbs={[{ label: "Settings", href: "/settings/ai-training" }, { label: "AI" }]}
         primaryAction={
           <Button variant="secondary" onClick={() => void load()} disabled={testing}>
             Refresh

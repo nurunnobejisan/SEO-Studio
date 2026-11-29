@@ -45,7 +45,7 @@ const EMPTY_PROPERTY: Property = {
   notes: "",
   petFriendly: true,
   rationaleStyle: "catbird",
-  templateDocUrl: "https://docs.google.com/document/d/1TIGp2n1UAfz_UKGyJl4ZK-jdcITxsjO6EgqRvy1CVSw/edit?usp=sharing",
+  templateDocUrl: "",
   allowedLocations: [],
   excludedLocations: [],
 };
@@ -191,13 +191,13 @@ export default function Studio({
       return;
     }
     setError(null);
-    setBusy("Syncing Semrush exports from Google Drive folder…");
+    setBusy("Syncing keyword exports from your connected folder…");
     try {
       const data = await postJson<IngestResult>("/api/drive-sync", { folderUrlOrId, property });
       setIngest(data);
       await bucketAndSelect(data);
       setStep(3);
-      setNotice(`Synced ${data.stats.files} file(s) from Google Drive.`);
+      setNotice(`Synced ${data.stats.files} file(s) from your connected folder.`);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -205,19 +205,19 @@ export default function Studio({
     }
   }
 
-  async function handleSemrushPull() {
+  async function handleConnectedKeywordPull() {
     if (!propReady) {
-      setError("Enter Property Name, City, and 2-letter State before pulling from Semrush API.");
+      setError("Enter property name, city, and 2-letter state before importing keywords.");
       return;
     }
     setError(null);
-    setBusy("Pulling keywords directly from Semrush API…");
+    setBusy("Importing keywords from your connected source…");
     try {
       const data = await postJson<IngestResult>("/api/semrush-pull", { property });
       setIngest(data);
       await bucketAndSelect(data);
       setStep(3);
-      setNotice(`Pulled ${data.stats.kept} keywords across ${data.stats.files} buckets from Semrush API.`);
+      setNotice(`Imported ${data.stats.kept} keywords across ${data.stats.files} buckets from your connected source.`);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -260,7 +260,7 @@ export default function Studio({
   async function autoGenerateFullReport() {
     if (!setupValid) return;
     setError(null);
-    setBusy("Zero-Touch Auto-Generate: Ingest → Bucket → Select → Generate Google Doc…");
+    setBusy("Zero-Touch Auto-Generate: Ingest → Bucket → Select → Generate report…");
     try {
       const currentIngest = ingest ?? (await uploadAndIngest());
       const nextState = await bucketAndSelect(currentIngest, true);
@@ -273,7 +273,7 @@ export default function Studio({
       });
       setReportDoc(doc);
       setStep(3);
-      setNotice("Zero-Touch Report generated! Review the Google Doc link and Flag Summary below.");
+      setNotice("Zero-Touch report generated! Review the report link and flag summary below.");
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -345,7 +345,7 @@ export default function Studio({
 
   async function generateKeywordReport() {
     if (!state || !allApproved) return;
-    setBusy("Generating rationales (Claude) and building Google Doc…");
+    setBusy("Generating rationales and building the report…");
     setError(null);
     try {
       const payload = savedRunId
@@ -363,7 +363,7 @@ export default function Studio({
         rationales: Array<{ pageId: string; title: string; text: string }>;
       }>("/api/generate-kr", payload);
       setReportDoc(res);
-      setNotice("Keyword Report Google Doc generated!");
+      setNotice("Keyword report generated!");
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -774,7 +774,7 @@ export default function Studio({
               <div className="flex flex-wrap gap-2">
                 <Button onClick={generateKeywordReport} disabled={!allApproved || !!busy}>
                   {busy ? <Spinner /> : null}
-                  {allApproved ? "Generate Keyword Report (Google Doc)" : "Approve every page to generate"}
+                  {allApproved ? "Generate Keyword Report" : "Approve every page to generate"}
                 </Button>
                 <Button variant="secondary" onClick={() => setStep(4)} disabled={!allApproved}>
                   Content Studio →

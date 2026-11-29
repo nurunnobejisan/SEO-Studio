@@ -1,10 +1,11 @@
 "use client";
 
 import * as React from "react";
-import { apiErrorMessage } from "@/lib/api";
+import { apiErrorMessage, isAuthErrorCode } from "@/lib/api";
 import { useRouter, useSearchParams } from "next/navigation";
 import { History, Play, Sparkles } from "lucide-react";
 import { DataTable, FilterTabs, InlineAlert, PageHeader } from "@/components/data/index";
+import { SignInRequired } from "@/components/shell/SignInRequired";
 import { useWorkspace } from "@/components/shell/WorkspaceContext";
 import {
   Badge,
@@ -78,6 +79,7 @@ export function TasksPageClient() {
   });
   const [runBusy, setRunBusy] = React.useState(false);
   const [runError, setRunError] = React.useState<string | null>(null);
+  const [authRequired, setAuthRequired] = React.useState(false);
 
   const [historyTask, setHistoryTask] = React.useState<TaskConfig | null>(null);
   const [historyItems, setHistoryItems] = React.useState<TaskRunItem[]>([]);
@@ -172,6 +174,7 @@ export function TasksPageClient() {
     if (!runModalTask) return;
     setRunBusy(true);
     setRunError(null);
+    setAuthRequired(false);
     try {
       const res = await fetch(`/api/tasks/${runModalTask.id}/run`, {
         method: "POST",
@@ -188,7 +191,11 @@ export function TasksPageClient() {
           },
         }),
       });
-      const json = (await res.json()) as { error?: string };
+      const json = (await res.json().catch(() => ({}))) as { error?: unknown; code?: string };
+      if (isAuthErrorCode(res.status, json)) {
+        setAuthRequired(true);
+        return;
+      }
       if (!res.ok) throw new Error(apiErrorMessage(json) || "Task execution failed.");
       await refreshRuns();
       const finished = runModalTask;
@@ -204,8 +211,9 @@ export function TasksPageClient() {
 
   async function prioritizeRoadmap(task: TaskConfig) {
     setPrioritizing(true);
+    setAuthRequired(false);
     try {
-      await fetch("/api/ai-training", {
+      const res = await fetch("/api/ai-training", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -215,7 +223,15 @@ export function TasksPageClient() {
           feedbackText: `Prioritize roadmap task "${task.name}" (Phase ${task.phase}).`,
         }),
       });
+      const json = (await res.json().catch(() => ({}))) as { error?: unknown; code?: string };
+      if (isAuthErrorCode(res.status, json)) {
+        setAuthRequired(true);
+        return;
+      }
+      if (!res.ok) throw new Error(apiErrorMessage(json) || "Could not prioritize this task.");
       toast.success("Prioritized in AI Training feedback");
+    } catch (err) {
+      toast.error((err as Error).message || "Could not prioritize this task.");
     } finally {
       setPrioritizing(false);
     }
@@ -226,7 +242,6 @@ export function TasksPageClient() {
       <PageHeader
         title="Tasks Suite"
         description="Execute SEO & GEO workflow deliverables with dependency checks and run logs."
-        breadcrumbs={[{ label: "Dashboard", href: "/" }, { label: "Tasks" }]}
         primaryAction={
           <Button
             variant="primary"
@@ -446,7 +461,12 @@ export function TasksPageClient() {
                 onChange={(e) => setPropForm((p) => ({ ...p, state: e.target.value.toUpperCase() }))}
               />
             </div>
-            {runError && <InlineAlert variant="error" title="Task failed" description={runError} />}
+            {authRequired && (
+              <SignInRequired description="Sign in as an operator to run this task or prioritize the roadmap." />
+            )}
+            {runError && !authRequired && (
+              <InlineAlert variant="error" title="Task failed" description={runError} />
+            )}
             <DialogFooter className="border-t-0 px-0 pb-0 pt-2">
               <Button variant="secondary" onClick={() => setRunModalTask(null)}>
                 Cancel

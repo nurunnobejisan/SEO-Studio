@@ -87,7 +87,7 @@ export function IssueTable({
                         type="button"
                         aria-expanded={expanded}
                         onClick={() => setExpandedId(expanded ? null : item.id)}
-                        className="tap-compact flex w-full items-center gap-2.5 text-left font-medium text-text"
+                        className="flex w-full items-center gap-2.5 text-left font-medium text-text"
                       >
                         {expanded ? (
                           <ChevronDown className="h-4 w-4 shrink-0 text-text-muted" aria-hidden="true" />

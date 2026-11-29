@@ -3,12 +3,6 @@
 import * as React from "react";
 import { MoreHorizontal } from "lucide-react";
 import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
   Button,
   DropdownMenu,
   DropdownMenuContent,
@@ -28,7 +22,6 @@ export interface PageActionItem {
 export interface PageHeaderProps {
   title: string;
   description?: string;
-  breadcrumbs?: Array<{ label: string; href?: string }>;
   primaryAction?: React.ReactNode;
   secondaryActions?: PageActionItem[];
   meta?: React.ReactNode;
@@ -38,11 +31,11 @@ export interface PageHeaderProps {
 /**
  * Standard frame header for every app page: single H1, optional one-line
  * description, and actions collapsing into a More menu below 640px.
+ * Breadcrumbs are owned by AppShell only, so pages never render a second trail.
  */
 export function PageHeader({
   title,
   description,
-  breadcrumbs,
   primaryAction,
   secondaryActions = [],
   meta,
@@ -51,24 +44,6 @@ export function PageHeader({
   return (
     <header className={cn("flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-end sm:justify-between", className)}>
       <div className="min-w-0 space-y-1">
-        {breadcrumbs && breadcrumbs.length > 0 && (
-          <Breadcrumb className="mb-1">
-            <BreadcrumbList>
-              {breadcrumbs.map((crumb, index) => (
-                <React.Fragment key={crumb.label}>
-                  {index > 0 && <BreadcrumbSeparator />}
-                  <BreadcrumbItem>
-                    {crumb.href ? (
-                      <BreadcrumbLink href={crumb.href}>{crumb.label}</BreadcrumbLink>
-                    ) : (
-                      <BreadcrumbPage>{crumb.label}</BreadcrumbPage>
-                    )}
-                  </BreadcrumbItem>
-                </React.Fragment>
-              ))}
-            </BreadcrumbList>
-          </Breadcrumb>
-        )}
         <div className="flex flex-wrap items-center gap-2.5">
           <h1 className="truncate text-title text-text">{title}</h1>
           {meta}

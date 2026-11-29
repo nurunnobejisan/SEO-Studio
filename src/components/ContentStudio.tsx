@@ -3,11 +3,9 @@
 import { useMemo, useState } from "react";
 import { apiErrorMessage, apiFetch } from "@/lib/api";
 import {
-  HILTON_BRANDS,
   isHalfAndHalfEligible,
   keywordForSection,
   SECTION_RULES,
-  type HiltonSectionId,
 } from "@/config/hilton-rules";
 import { parseDiffSegments, validateSection } from "@/lib/hilton-validator";
 import {
@@ -21,7 +19,9 @@ import { Button, Spinner } from "@/components/ui/index";
 import { PanelCard as Card } from "@/components/data/index";
 import { TrainingCaptureCard } from "./TrainingCaptureCard";
 
-const EDITABLE_SECTIONS: HiltonSectionId[] = [
+type SectionId = keyof typeof SECTION_RULES;
+
+const EDITABLE_SECTIONS: SectionId[] = [
   "home-headline",
   "home-description",
   "usp-callout",
@@ -229,18 +229,14 @@ export function ContentStudio({ property, onPropertyChange, matrix, runId }: Pro
         <div className="grid grid-cols-1 gap-4 md:grid-cols-6">
           <div className="md:col-span-2">
             <label className="label" htmlFor="content-studio-brand">Brand / vertical profile</label>
-            <select
+            <input
               id="content-studio-brand"
               className="input min-h-11"
               aria-describedby="content-studio-brand-help"
-              value={property.brand}
+              value={property.brand ?? ""}
+              placeholder="Enter the brand for this property"
               onChange={(e) => onPropertyChange({ ...property, brand: e.target.value })}
-            >
-              <option value="">Select brand…</option>
-              {HILTON_BRANDS.map((b) => (
-                <option key={b} value={b}>{b}</option>
-              ))}
-            </select>
+            />
             <div id="content-studio-brand-help" className="mt-1.5 flex items-center gap-2 text-caption">
               <span className="text-slate-500">Pack-specific format eligibility:</span>
               <span
