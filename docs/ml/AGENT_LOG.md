@@ -726,3 +726,10 @@ secret changed. Merge after PR #137 (which carries the orphan-gate fix).
 (D-051). Updated the provider test to cover the no-scope case. No adapter was
 promoted and no live call was made; today's operator status is correctly
 "Not Configured" for the tuned adapter. Merge after PR #138.
+
+## WP6 follow-up — breaker visibility (`ml/v2-wp6-breaker-visibility`)
+
+Operator metrics route and panel now show the circuit breaker's whitelisted
+state per task (`calls` added to the snapshot), so a tripped/probing breaker is
+visible instead of silently dropping traffic (D-052). No mode, scope or env
+change; no prompts or outputs in the response. Merge after PR #140.
