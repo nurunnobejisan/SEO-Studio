@@ -236,6 +236,27 @@ describe("PPTX report", () => {
     expect(names).toContain("ppt/presentation.xml");
     expect(names.filter((name) => /^ppt\/slides\/slide\d+\.xml$/.test(name)).length).toBeGreaterThan(3);
   });
+
+  it("labels the GEO slide provenance when no AI engine was queried", async () => {
+    const zip = await JSZip.loadAsync(await buildAuditPptxReport(makeReport()));
+    const geoSlide = await zip.file("ppt/slides/slide6.xml")?.async("string");
+    expect(geoSlide).toContain("AI visibility / GEO readiness");
+    expect(geoSlide).toContain("Provenance");
+    expect(geoSlide).toContain("unavailable — no AI engine queried (on-page heuristic only)");
+  });
+
+  it("labels provider-derived GEO figures as estimated, never measured", async () => {
+    const base = makeReport();
+    const zip = await JSZip.loadAsync(
+      await buildAuditPptxReport({
+        ...base,
+        aiGeoVisibility: { ...base.aiGeoVisibility, dataAvailable: true },
+      }),
+    );
+    const geoSlide = await zip.file("ppt/slides/slide6.xml")?.async("string");
+    expect(geoSlide).toContain("estimated — AI-citation figures are provider estimates, not a measured citation count");
+    expect(geoSlide).not.toContain("unavailable — no AI engine queried (on-page heuristic only)");
+  });
 });
 
 describe("report file names", () => {

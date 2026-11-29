@@ -37,6 +37,11 @@ PPTX/PDF generation is CPU-heavy.
   placeholders.
 - When `dataProvenance.simulated` is true (only possible with
   `ALLOW_SIMULATED_DATA=1`), all four formats print an explicit warning.
+- The PPTX "AI visibility / GEO readiness" slide carries its own `Provenance` row:
+  `estimated` when provider-derived citation figures are present (they are
+  provider estimates, not a measured citation count), otherwise `unavailable —
+  no AI engine queried (on-page heuristic only)`. This follows the same
+  measured/estimated/unavailable convention as the CSV and provenance slides.
 - The PDF deliberately uses a text layout rather than embedding charts so it
   stays dependency-free and reproducible; the HTML file is the design-complete
   alternative.
