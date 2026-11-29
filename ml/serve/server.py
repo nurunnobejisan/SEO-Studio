@@ -18,7 +18,12 @@ Safety properties (docs/PLATFORM_RUNTIME.md):
   ``503 upstream_not_configured``; it never invents model output.
 - **Optional bearer** — with ``SERVE_API_KEY`` set (or ``--api-key``) every
   ``/v1/*`` request must present ``Authorization: Bearer <key>``; the app
-  sends ``CUSTOM_MODEL_API_KEY`` as that bearer.
+  sends ``CUSTOM_MODEL_API_KEY`` as that bearer. The comparison is
+  constant-time (v2 WP7, D-042).
+- **Rate limiting** — ``/v1/chat/completions`` runs through a per-client
+  token bucket (``--rate-limit-rpm`` / ``--rate-limit-burst``, defaults
+  120/30; 0 disables). Over-limit requests get ``429 rate_limited`` with a
+  ``Retry-After`` header. ``/health`` and ``/v1/models`` stay unlimited.
 - **No prompt logging** — only method, path, status, model id and latency
   are logged; never prompts, page text or client data.
 
@@ -31,17 +36,22 @@ Run::
 from __future__ import annotations
 
 import argparse
+import hmac
 import json
 import os
 import sys
+import threading
 import time
 import urllib.error
 import urllib.request
+from collections.abc import Callable, Mapping
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from typing import Any, Dict, List, Mapping, Optional
+from typing import Any, Optional
 
 from ml.generate import (
     SUPPORTED_TASKS as CONSTRAINED_TASKS,
+)
+from ml.generate import (
     build_json_schema_response_format,
     generate_structured,
 )
@@ -58,6 +68,7 @@ from ml.train.errors import HeavyDepsError
 __all__ = [
     "ServeConfig",
     "ModelGateway",
+    "RateLimiter",
     "build_handler",
     "serve",
     "main",
@@ -65,6 +76,10 @@ __all__ = [
 
 DEFAULT_UPSTREAM_TIMEOUT_S = 60.0
 MAX_BODY_BYTES = 1_000_000
+
+#: v2 WP7 (D-042) — default completion rate limits. 0 disables limiting.
+DEFAULT_RATE_LIMIT_RPM = 120
+DEFAULT_RATE_LIMIT_BURST = 30
 
 
 class ServeConfig:
@@ -81,6 +96,8 @@ class ServeConfig:
         timeout_s: float = DEFAULT_UPSTREAM_TIMEOUT_S,
         adapter: str = "",
         fetch_impl=None,
+        rate_limit_rpm: int = DEFAULT_RATE_LIMIT_RPM,
+        rate_limit_burst: int = DEFAULT_RATE_LIMIT_BURST,
     ) -> None:
         self.registry_path = registry_path
         self.registry = load_registry(_path(registry_path))
@@ -91,9 +108,11 @@ class ServeConfig:
         self.timeout_s = timeout_s
         self.adapter = adapter
         self.fetch_impl = fetch_impl  # injected for tests; None = urllib
+        self.rate_limit_rpm = rate_limit_rpm
+        self.rate_limit_burst = rate_limit_burst
         self.started_at = time.time()
 
-    def resolve(self, requested: str) -> Dict[str, Any]:
+    def resolve(self, requested: str) -> dict[str, Any]:
         """Resolve + servability-gate a requested model id (raises RegistryError)."""
         entry = resolve_model(self.registry, requested)
         if entry is None:
@@ -108,14 +127,57 @@ def _path(raw: str):
     return Path(raw)
 
 
+class RateLimiter:
+    """Per-client token bucket for completion requests (v2 WP7, D-042).
+
+    Stdlib only (D-014), thread-safe (the server is ``ThreadingHTTPServer``),
+    with an injectable clock so tests can drive it deterministically.
+    Refill rate is ``rpm / 60`` tokens per second with a bucket capacity of
+    ``burst``; ``rpm <= 0`` disables limiting entirely.
+    """
+
+    def __init__(
+        self,
+        *,
+        rpm: int = DEFAULT_RATE_LIMIT_RPM,
+        burst: int = DEFAULT_RATE_LIMIT_BURST,
+        now: Optional[Callable[[], float]] = None,
+    ) -> None:
+        self.rpm = int(rpm)
+        self.burst = max(1, int(burst))
+        self.rate_per_sec = self.rpm / 60.0 if self.rpm > 0 else 0.0
+        self.now = now if now is not None else time.monotonic
+        self._buckets: dict[str, tuple[float, float]] = {}
+        self._lock = threading.Lock()
+
+    def acquire(self, key: str) -> tuple[bool, float]:
+        """Try to take one token for ``key``; returns ``(allowed, retry_after_s)``."""
+        if self.rate_per_sec <= 0:
+            return True, 0.0
+        now = self.now()
+        with self._lock:
+            tokens, last = self._buckets.get(key, (float(self.burst), now))
+            tokens = min(float(self.burst), tokens + (now - last) * self.rate_per_sec)
+            if tokens >= 1.0:
+                self._buckets[key] = (tokens - 1.0, now)
+                return True, 0.0
+            self._buckets[key] = (tokens, now)
+            retry_after = (1.0 - tokens) / self.rate_per_sec
+            return False, round(max(0.0, retry_after), 1)
+
+
 class ModelGateway:
     """Request logic, separated from HTTP so tests can call it directly."""
 
     def __init__(self, config: ServeConfig) -> None:
         self.config = config
+        self.rate_limiter = RateLimiter(
+            rpm=config.rate_limit_rpm,
+            burst=config.rate_limit_burst,
+        )
         self._adapter_pipeline = None
 
-    def health(self) -> Dict[str, Any]:
+    def health(self) -> dict[str, Any]:
         registry = self.config.registry
         entries = registry.get("models", [])
         servable = [
@@ -134,8 +196,8 @@ class ModelGateway:
             "totalModels": len(entries),
         }
 
-    def list_models(self) -> Dict[str, Any]:
-        data: List[Dict[str, Any]] = []
+    def list_models(self) -> dict[str, Any]:
+        data: list[dict[str, Any]] = []
         for entry in self.config.registry.get("models", []):
             if not isinstance(entry, Mapping):
                 continue
@@ -147,7 +209,7 @@ class ModelGateway:
                     data.append({"id": alias, "owned_by": "seo-studio"})
         return {"object": "list", "data": data}
 
-    def chat(self, body: Mapping[str, Any]) -> Dict[str, Any]:
+    def chat(self, body: Mapping[str, Any]) -> dict[str, Any]:
         """Validate, gate, forward. Raises ``GatewayError`` with an HTTP status."""
         messages = body.get("messages")
         if not isinstance(messages, list) or not messages:
@@ -167,7 +229,7 @@ class ModelGateway:
         entry = self._resolve_or_raise(str(requested))
         upstream_model = str(entry.get("modelId"))
 
-        payload: Dict[str, Any] = {
+        payload: dict[str, Any] = {
             "model": upstream_model,
             "messages": messages,
             "temperature": _number(body.get("temperature"), default=0.2, lo=0.0, hi=2.0),
@@ -183,7 +245,7 @@ class ModelGateway:
             return _completion_response(upstream_model, text)
         return self._forward(payload, upstream_model)
 
-    def _resolve_or_raise(self, requested: str) -> Dict[str, Any]:
+    def _resolve_or_raise(self, requested: str) -> dict[str, Any]:
         try:
             return self.config.resolve(requested)
         except RegistryError as exc:
@@ -192,7 +254,7 @@ class ModelGateway:
                 raise GatewayError(404, "model_not_found", message) from exc
             raise GatewayError(403, "model_not_servable", message) from exc
 
-    def _forward(self, payload: Dict[str, Any], model_id: str) -> Dict[str, Any]:
+    def _forward(self, payload: dict[str, Any], model_id: str) -> dict[str, Any]:
         if not self.config.upstream:
             raise GatewayError(
                 503,
@@ -238,7 +300,7 @@ class ModelGateway:
         result["model"] = model_id  # the id the client asked for, not the upstream's
         return result
 
-    def _run_adapter(self, payload: Dict[str, Any], *, task: Optional[str] = None) -> str:
+    def _run_adapter(self, payload: dict[str, Any], *, task: Optional[str] = None) -> str:
         """Generate with a locally loaded adapter (heavy deps, lazy import)."""
         pipeline = self._load_adapter()
         prompt = _messages_to_prompt(payload["messages"])
@@ -330,7 +392,7 @@ def _number(value: Any, *, default: float, lo: float, hi: float) -> float:
     return float(value)
 
 
-def _messages_to_prompt(messages: List[Mapping[str, Any]]) -> str:
+def _messages_to_prompt(messages: list[Mapping[str, Any]]) -> str:
     parts = []
     for message in messages:
         role = str(message.get("role", "user"))
@@ -339,7 +401,7 @@ def _messages_to_prompt(messages: List[Mapping[str, Any]]) -> str:
     return "\n".join(parts)
 
 
-def _completion_response(model_id: str, text: str) -> Dict[str, Any]:
+def _completion_response(model_id: str, text: str) -> dict[str, Any]:
     return {
         "id": f"chatcmpl-{int(time.time() * 1000)}",
         "object": "chat.completion",
@@ -363,23 +425,27 @@ def build_handler(gateway: ModelGateway):
             # only, but we suppress it entirely and log our own redacted line.
             pass
 
-        def _send(self, status: int, payload: Mapping[str, Any]) -> None:
+        def _send(self, status: int, payload: Mapping[str, Any], headers: Optional[Mapping[str, str]] = None) -> None:
             body = json.dumps(payload).encode("utf-8")
             self.send_response(status)
             self.send_header("content-type", "application/json")
             self.send_header("content-length", str(len(body)))
+            for name, value in (headers or {}).items():
+                self.send_header(name, value)
             self.end_headers()
             self.wfile.write(body)
 
-        def _error(self, status: int, code: str, message: str) -> None:
-            self._send(status, {"error": {"code": code, "message": message}})
+        def _error(self, status: int, code: str, message: str, headers: Optional[Mapping[str, str]] = None) -> None:
+            self._send(status, {"error": {"code": code, "message": message}}, headers)
 
         def _authorized(self) -> bool:
             expected = gateway.config.api_key
             if not expected:
                 return True
             header = self.headers.get("authorization", "")
-            return header == f"Bearer {expected}"
+            # Constant-time comparison (v2 WP7, D-042): a plain `==` leaks the
+            # token prefix through response timing.
+            return hmac.compare_digest(header.encode("utf-8"), f"Bearer {expected}".encode())
 
         def do_GET(self) -> None:  # noqa: N802 - stdlib signature
             started = time.time()
@@ -428,6 +494,20 @@ def build_handler(gateway: ModelGateway):
                 self._error(400, "bad_request", "request body must be a JSON object")
                 self._log(path, 400, "", started)
                 return
+            # v2 WP7 (D-042) — per-client token bucket on the completion
+            # path only; /health and /v1/models stay unlimited. The client
+            # key is the direct peer address (never a spoofable
+            # X-Forwarded-For header).
+            allowed, retry_after = gateway.rate_limiter.acquire(str(self.client_address[0]))
+            if not allowed:
+                self._error(
+                    429,
+                    "rate_limited",
+                    "completion rate limit exceeded; retry later",
+                    headers={"retry-after": str(max(1, int(round(retry_after))))},
+                )
+                self._log(path, 429, str(body.get("model") or ""), started)
+                return
             model_id = str(body.get("model") or "")
             try:
                 result = gateway.chat(body)
@@ -460,7 +540,7 @@ def serve(config: ServeConfig, host: str, port: int) -> ThreadingHTTPServer:
     return ThreadingHTTPServer((host, port), handler)
 
 
-def main(argv: Optional[List[str]] = None) -> int:
+def main(argv: Optional[list[str]] = None) -> int:
     parser = argparse.ArgumentParser(
         prog="python3 -m ml.serve.server",
         description="OpenAI-compatible gateway for the SEO Studio fine-tuned model",
@@ -486,6 +566,18 @@ def main(argv: Optional[List[str]] = None) -> int:
         help="serve 'unverified' registry entries too (operator smoke tests, D-013)",
     )
     parser.add_argument(
+        "--rate-limit-rpm",
+        type=int,
+        default=DEFAULT_RATE_LIMIT_RPM,
+        help="completion requests per client per minute, 0 disables (default: %(default)s)",
+    )
+    parser.add_argument(
+        "--rate-limit-burst",
+        type=int,
+        default=DEFAULT_RATE_LIMIT_BURST,
+        help="token-bucket capacity (default: %(default)s)",
+    )
+    parser.add_argument(
         "--api-key",
         default=os.environ.get("SERVE_API_KEY", ""),
         help="require 'Authorization: Bearer <key>' on /v1/* (also SERVE_API_KEY)",
@@ -500,6 +592,8 @@ def main(argv: Optional[List[str]] = None) -> int:
             api_key=args.api_key,
             allow_unverified=args.allow_unverified,
             adapter=args.adapter,
+            rate_limit_rpm=args.rate_limit_rpm,
+            rate_limit_burst=args.rate_limit_burst,
         )
     except RegistryError as exc:
         sys.stderr.write(f"registry error: {exc}\n")
