@@ -19,6 +19,7 @@ import {
   decideRow,
   isTrainEligible,
   ReviewRowError,
+  type GoldenCandidateMeta,
   type ReviewRow,
 } from "../src/core/review/queue";
 import {
@@ -50,6 +51,20 @@ function rowFixture(overrides: Partial<ReviewRow> = {}): ReviewRow {
     sourceLicence: "Own",
     enqueuedAt: "2026-11-29T00:00:00.000Z",
     reviewed: false,
+    ...overrides,
+  };
+}
+
+function goldenMeta(overrides: Partial<GoldenCandidateMeta> = {}): GoldenCandidateMeta {
+  return {
+    id: "a".repeat(64),
+    task: "schema_generation",
+    source: "repo-synthetic",
+    licence: "Own",
+    synthetic: true,
+    provenance: "estimated",
+    createdAt: "2026-11-29T00:00:00.000Z",
+    checks: ["jsonld_valid", "grounding"],
     ...overrides,
   };
 }
@@ -182,6 +197,35 @@ describe("review queue store", () => {
     expect(again.enqueued).toBe(0);
   });
 
+  it("keeps producer provenance when syncing unreviewed golden candidates", async () => {
+    const meta = goldenMeta({ id: "b".repeat(64) });
+    const candidate = {
+      ...meta,
+      input: { url: "https://example.com/", text: "Hotel Aurora Portland." },
+      output: { "@type": "Hotel", name: "Hotel Aurora" },
+      split: "eval",
+      humanReviewed: false,
+      reviewStatus: "pending_human_review",
+      note: "UNREVIEWED CANDIDATE",
+    };
+    await fs.mkdir(path.join(dataDir, "ml-review"), { recursive: true });
+    await fs.writeFile(
+      path.join(dataDir, "ml-review", "golden-candidates.jsonl"),
+      `${JSON.stringify(candidate)}\n${JSON.stringify({ ...candidate, id: "c".repeat(64), humanReviewed: true })}\n`,
+      "utf8",
+    );
+
+    const snapshot = await listQueue();
+    expect(snapshot.rows).toHaveLength(1);
+    const row = snapshot.rows[0];
+    expect(row.refId).toBe(meta.id);
+    expect(row.reviewed).toBe(false);
+    expect(row.goldenCandidate).toEqual(meta);
+    // Declared checks are not fabricated gate passes.
+    expect(row.gateResults).toEqual([]);
+    expect((await syncQueue()).enqueued).toBe(0);
+  });
+
   it("approving a teacher triple flips it to the reviewed tier", async () => {
     await fs.mkdir(dataDir, { recursive: true });
     const triple = {
@@ -266,6 +310,7 @@ describe("review queue store", () => {
       source: "golden_candidate",
       task: "schema_generation",
       candidateOutput: { "@type": "Hotel", name: "Hotel Aurora" },
+      goldenCandidate: goldenMeta(),
     });
     const shadow = rowFixture({
       id: "rq_shadow_ok",
@@ -296,15 +341,37 @@ describe("review queue store", () => {
       id: string;
       source: string;
       synthetic: boolean;
+      provenance: string;
+      createdAt: string;
+      humanReviewed: boolean;
+      reviewedBy: string;
+      checks: string[];
       split: string;
       note: string;
     };
     expect(goldenOut.id).toMatch(/^[0-9a-f]{64}$/);
-    expect(goldenOut.source).toBe("review_queue");
-    expect(goldenOut.synthetic).toBe(false);
+    // Approval adds review marks; it never rewrites producer evidence.
+    expect(goldenOut.source).toBe("repo-synthetic");
+    expect(goldenOut.synthetic).toBe(true);
+    expect(goldenOut.provenance).toBe("estimated");
+    expect(goldenOut.createdAt).toBe("2026-11-29T00:00:00.000Z");
+    expect(goldenOut.humanReviewed).toBe(true);
+    expect(goldenOut.reviewedBy).toBe("op-1");
+    expect(goldenOut.checks).toEqual(["jsonld_valid", "grounding"]);
 
     // SFT export contains only approved teacher triples — none here.
     expect(await exportApproved("sft")).toBe("");
+  });
+
+  it("refuses to export a golden row without producer provenance", async () => {
+    const golden = rowFixture({
+      id: "rq_golden_no_meta",
+      source: "golden_candidate",
+      task: "schema_generation",
+    });
+    await seedQueueFile([golden]);
+    await recordDecision({ id: "rq_golden_no_meta", action: "approve", reviewer: "op-1" });
+    expect(await exportApproved("golden")).toBe("");
   });
 
   it("rejects a decision on an unknown row", async () => {
@@ -358,6 +425,7 @@ describe("review queue API auth", () => {
       id: "rq_export_ok",
       source: "golden_candidate",
       task: "metadata_generation",
+      goldenCandidate: goldenMeta({ task: "metadata_generation" }),
     });
     await seedQueueFile([golden]);
     await recordDecision({ id: "rq_export_ok", action: "approve", reviewer: "op-1" });

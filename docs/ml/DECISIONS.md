@@ -945,3 +945,27 @@ state keeps observability without creating a new data-egress path.
 **Reverse.** Adding free-text failure details to the snapshot requires a new
 decision proving they contain no client-derived content; the default stays
 numeric/categorical only.
+
+### D-053 — Human approval preserves golden candidate evidence
+
+**Date.** 2026-11-29 (v2 WP9 follow-up).
+
+**Decision.** Review rows carry an optional `goldenCandidate` metadata block
+(source, licence, synthetic, provenance, createdAt, declared checks) copied
+from `ml/eval/propose_golden_v2.py` candidates during `syncQueue()`.
+`exportApproved("golden")` now emits that evidence unchanged and adds explicit
+`humanReviewed: true`, `reviewedBy`, `reviewStatus` and `createdAt`. Rows
+without producer metadata are skipped rather than assigned invented
+`source: review_queue` / `provenance: measured` / `synthetic: false` values.
+Producer `checks` remain declarations — they are never turned into passed gate
+results. Migration `0008` mirrors the new column for the Supabase path (not
+applied by the agent).
+
+**Reason.** The old export changed evidence provenance during a human decision
+and produced golden rows the v2 checker structurally rejects (unknown source,
+missing review marks). Approval is a decision about correctness, not a
+measurement that upgrades estimated/synthetic data to measured.
+
+**Reverse.** Reverting to hard-coded provenance requires a decision proving the
+producer metadata is unavailable *and* an explicit golden-schema exemption;
+it is not a test-only change. No golden row was approved by the agent here.

@@ -733,3 +733,13 @@ Operator metrics route and panel now show the circuit breaker's whitelisted
 state per task (`calls` added to the snapshot), so a tripped/probing breaker is
 visible instead of silently dropping traffic (D-052). No mode, scope or env
 change; no prompts or outputs in the response. Merge after PR #140.
+
+## WP9 follow-up — truthful golden export (`ml/v2-wp9-golden-export-provenance`)
+
+Golden-candidate provenance now survives the review queue and export instead of
+being rewritten to `measured`/`review_queue`/`synthetic: false`; rows without
+that metadata fail closed and are not exported (D-053). `syncQueue()` also
+accepts the unreviewed candidate shape emitted by `propose_golden_v2.py`
+without auto-approving it. Added migration `0008` for schema parity (not
+applied). No golden row was approved or fabricated; golden-v2 remains at 0
+human-reviewed rows. Merge after PR #141.
