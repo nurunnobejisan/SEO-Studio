@@ -70,10 +70,12 @@ export function GeoOverviewClient() {
     }
   }, []);
 
-  const geo = auditReport?.aiGeoVisibility;
-  const schemasDetected = auditReport?.schemaValidation.schemasDetected ?? [];
-  const headlineScore = importedScore ?? geo?.visibilityScore ?? null;
-  const isProviderConnected = importedScore !== null || Boolean(geo?.dataAvailable);
+  const blocked = Boolean(auditReport?.blocked);
+  const geo = blocked ? null : auditReport?.aiGeoVisibility;
+  const schemasDetected = blocked ? [] : (auditReport?.schemaValidation.schemasDetected ?? []);
+  // A blocked audit must not display a stale imported score as if it were current.
+  const headlineScore = blocked ? null : (importedScore ?? geo?.visibilityScore ?? null);
+  const isProviderConnected = !blocked && (importedScore !== null || Boolean(geo?.dataAvailable));
 
   const city = activeProperty.city || "the local market";
   const name = activeProperty.name || "Target property";
@@ -135,6 +137,15 @@ export function GeoOverviewClient() {
           variant="error"
           title="GEO audit failed"
           description={auditError}
+          onRetry={() => void runFullWebsiteAudit()}
+        />
+      )}
+
+      {blocked && (
+        <InlineAlert
+          variant="warning"
+          title="GEO signals not measured"
+          description={auditReport?.blocked?.reason ?? "The page could not be read."}
           onRetry={() => void runFullWebsiteAudit()}
         />
       )}

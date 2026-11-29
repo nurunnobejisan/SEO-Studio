@@ -63,6 +63,26 @@ this task):
 - Tests: `tests/platform-health.test.ts` (200 without a session, no secrets,
   ephemeral storage mapping, signed-out message, warning badge).
 
+## #5 + #6 — A blocked page is never scored
+
+- `runFullWebsiteAudit()` now detects `!offline && (!fetchOk || statusCode === 0
+  || statusCode >= 400)` immediately after the live fetch and returns
+  `buildBlockedReport()`: `overallScore: null`, every dimension score `null`,
+  `aiGeoVisibility: null`, `geoAudit: null`, `issues: []`, `actionPlan: []`, and
+  `blocked: { statusCode, reason, server }`. The old path scored empty HTML as
+  ~90 because unflagged rule categories default to 100.
+- Extended `FullWebsiteAuditReport` and the export Zod schema for nullable
+  scores/geo plus `blocked`; no zero is used as a missing-value sentinel.
+- Consumers: CSV/HTML/PDF/PPTX writers print "not available" / "Not measured"
+  and a blocked banner; Dashboard health card, GEO radar, Audit Overview and
+  Issue pages show explicit blocked alerts; the view-model raises a single
+  "audit blocked" issue and no fabricated HTTPS/sitemap/title/TTFB findings;
+  history/trend points accept `null` as a gap; brain prose and extension parser
+  report the blocked reason; `/api/full-audit` mirrors `blocked` at top level.
+- Tests: `tests/blocked-audit.test.ts` (403, failed fetch, no fabricated
+  issues/vitals/exports, 200 still scores) and
+  `tests/full-audit-blocked-route.test.ts` (API response shape).
+
 ## #19 — Copy actions report failure
 
 - Added `src/lib/clipboard.ts` with `copyToClipboard()` returning a boolean, and
@@ -77,6 +97,17 @@ this task):
   in the browser) and declared a permanent config redirect in
   `next.config.mjs`.
 - Tests: `tests/daily-session-redirect.test.ts` (308 declaration and no page).
+- Follow-up `0589639`: `tests/python/test_repo_links.py` now recognises routes
+  declared in `next.config.mjs` redirects, and the DAILY_SESSION route guard
+  asserts a 308 config redirect instead of a deleted `page.tsx`. `docs/DAILY_SESSION.md`
+  was updated to match.
+
+### Test-stability commit `fe96ac8`
+
+`tests/security.test.ts` tampered with the last two base64url characters of a
+signature; those bits can decode to the same bytes, so the assertion was flaky
+depending on the token's expiry. It now flips a real signature byte. Auth code
+is unchanged.
 
 ### Note on commit `e68d859`
 

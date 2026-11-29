@@ -19,7 +19,13 @@ type AuditReport = Awaited<ReturnType<typeof runFullWebsiteAudit>>;
 export async function fullAuditTool(targetUrl: string, maxPages = 10): Promise<ToolResult<AuditReport>> {
   try {
     const report = await runFullWebsiteAudit({ targetUrl, maxPages, includeGsc: true, includeGeo: true });
-    return { name: "full_audit", available: true, provenance: "measured", data: report };
+    return {
+      name: "full_audit",
+      available: true,
+      provenance: report.blocked ? "unavailable" : "measured",
+      reason: report.blocked ? report.blocked.reason : undefined,
+      data: report,
+    };
   } catch (err) {
     return {
       name: "full_audit",

@@ -181,14 +181,16 @@ export function DashboardPageClient() {
       ? currentCounts.notices - prevCounts.notices
       : null;
 
-  const lastCrawlText = auditReport
-    ? `Last crawl: ${new Date(auditReport.createdAt).toLocaleString("en-US", {
-        month: "short",
-        day: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-      })}`
-    : "Last crawl: Not run yet";
+  const lastCrawlText = auditReport?.blocked
+    ? `Crawl blocked (HTTP ${auditReport.blocked.statusCode}) — no score measured`
+    : auditReport
+      ? `Last crawl: ${new Date(auditReport.createdAt).toLocaleString("en-US", {
+          month: "short",
+          day: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+        })}`
+      : "Last crawl: Not run yet";
 
   const progressPct = readyTasks.length > 0 ? Math.round((completedCount / readyTasks.length) * 100) : 0;
 
@@ -236,6 +238,15 @@ export function DashboardPageClient() {
         />
       )}
 
+      {auditReport?.blocked && (
+        <InlineAlert
+          variant="warning"
+          title="Audit blocked — no score measured"
+          description={`${auditReport.blocked.reason} Add an allow-list entry for SEO StudioSeoBot/3.0 or audit a staging URL, then run again.`}
+          onRetry={() => void runFullWebsiteAudit()}
+        />
+      )}
+
       {auditLoading && (
         <CrawlPulseScene
           active
@@ -276,8 +287,8 @@ export function DashboardPageClient() {
         />
         <KpiTile
           label="Pages crawled"
-          value={auditReport ? Math.max(1, auditReport.crawlability.discoveredSitemaps.length) : null}
-          caption={auditReport ? "Sitemaps & target root" : "Not measured"}
+          value={currentCounts.pagesCrawled}
+          caption={auditReport?.blocked ? "No page was read" : auditReport ? "Sitemaps & target root" : "Not measured"}
         />
       </section>
 
@@ -305,22 +316,24 @@ export function DashboardPageClient() {
           <CardContent className="divide-y divide-border/50">
             <MetricRow
               label="Indexable status"
-              value={auditReport ? (auditReport.crawlability.isIndexable ? "Indexable" : "Blocked") : null}
+              value={auditReport?.blocked ? null : auditReport ? (auditReport.crawlability.isIndexable ? "Indexable" : "Blocked") : null}
             />
             <MetricRow
               label="Average response time"
-              value={auditReport ? `${auditReport.technicalHealth.responseTimeMs} ms` : null}
+              value={auditReport?.blocked ? null : auditReport ? `${auditReport.technicalHealth.responseTimeMs} ms` : null}
             />
             <MetricRow
               label="Canonical self-referencing"
-              value={auditReport ? (auditReport.crawlability.isCanonicalSelfReferencing ? "Yes" : "No") : null}
+              value={auditReport?.blocked ? null : auditReport ? (auditReport.crawlability.isCanonicalSelfReferencing ? "Yes" : "No") : null}
             />
             <MetricRow
               label="Internal / External links"
               value={
-                auditReport
-                  ? `${auditReport.crawlability.totalInternalLinksDiscovered} / ${auditReport.crawlability.totalExternalLinksDiscovered}`
-                  : null
+                auditReport?.blocked
+                  ? null
+                  : auditReport
+                    ? `${auditReport.crawlability.totalInternalLinksDiscovered} / ${auditReport.crawlability.totalExternalLinksDiscovered}`
+                    : null
               }
             />
           </CardContent>

@@ -30,7 +30,8 @@ export interface AiEngineStatus {
 
 export interface AuditHistoryEntry {
   date: string;
-  score: number;
+  /** null when the target was blocked — recorded as a gap, not a zero score. */
+  score: number | null;
   issues: number;
 }
 

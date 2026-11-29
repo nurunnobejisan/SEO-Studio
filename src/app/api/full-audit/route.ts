@@ -27,6 +27,9 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({
       success: true,
+      // Top-level mirror so API clients can detect a blocked crawl without
+      // reaching into the report; scores inside it are null, never zero.
+      blocked: report.blocked ?? null,
       report,
     });
   } catch (err) {
@@ -53,6 +56,9 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json({
       success: true,
+      // Top-level mirror so API clients can detect a blocked crawl without
+      // reaching into the report; scores inside it are null, never zero.
+      blocked: report.blocked ?? null,
       report,
     });
   } catch (err) {

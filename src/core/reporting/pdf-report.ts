@@ -58,11 +58,14 @@ function wrap(text: string, size: number): string[] {
   return lines.length > 0 ? lines : [""];
 }
 
-function scoreBand(score: number): string {
+function scoreBand(score: number | null): string {
+  if (score === null) return "Not measured";
   if (score >= 80) return "Good";
   if (score >= 60) return "Needs work";
   return "Poor";
 }
+
+const scoreText = (score: number | null): string => (score === null ? "not available" : String(score));
 
 function buildLines(report: FullWebsiteAuditReport): Line[] {
   const r = report;
@@ -81,10 +84,21 @@ function buildLines(report: FullWebsiteAuditReport): Line[] {
   push(r.targetUrl, "regular", 10, 2);
   push(`Generated ${new Date(r.createdAt).toUTCString()} · Report ${r.id}`, "regular", 9, 12);
 
-  push(`Overall score: ${r.overallScore}/100 (${scoreBand(r.overallScore)})`, "bold", 14, 8);
+  if (r.blocked) {
+    push(`AUDIT BLOCKED — ${r.blocked.reason}`, "bold", 12, 4);
+    push("No score or page-level signal was measured.", "regular", 10, 8);
+  }
   push(
-    `Technical ${r.scores.technical} · On-page ${r.scores.onPage} · Headings ${r.scores.headings} · ` +
-      `Images ${r.scores.images} · Schema ${r.scores.schema} · GEO readiness ${r.scores.aiVisibility}`,
+    r.overallScore === null
+      ? "Overall score: Not measured"
+      : `Overall score: ${r.overallScore}/100 (${scoreBand(r.overallScore)})`,
+    "bold",
+    14,
+    8,
+  );
+  push(
+    `Technical ${scoreText(r.scores.technical)} · On-page ${scoreText(r.scores.onPage)} · Headings ${scoreText(r.scores.headings)} · ` +
+      `Images ${scoreText(r.scores.images)} · Schema ${scoreText(r.scores.schema)} · GEO readiness ${scoreText(r.scores.aiVisibility)}`,
     "regular",
     10,
     10,
@@ -140,14 +154,18 @@ function buildLines(report: FullWebsiteAuditReport): Line[] {
   }
 
   heading("AI / GEO visibility");
-  push(`GEO readiness score: ${r.aiGeoVisibility.visibilityScore}/100 (${r.aiGeoVisibility.dataAvailable ? "measured citations" : "on-page heuristic only"})`);
-  push(r.aiGeoVisibility.methodology);
-  if (r.aiGeoVisibility.dataAvailable) {
-    const e = r.aiGeoVisibility.estimatedCitationsAcrossEngines;
-    push(`Citations — Google AI Overviews: ${e.googleAiOverviews}, Perplexity: ${e.perplexity}, ChatGPT Search: ${e.chatgptSearch}, Claude: ${e.claude}`);
-  }
-  for (const rec of r.aiGeoVisibility.recommendations.slice(0, 6)) {
-    push(`- ${rec}`);
+  if (!r.aiGeoVisibility) {
+    push("Not available — the page was blocked, so no GEO signal was measured.");
+  } else {
+    push(`GEO readiness score: ${r.aiGeoVisibility.visibilityScore}/100 (${r.aiGeoVisibility.dataAvailable ? "measured citations" : "on-page heuristic only"})`);
+    push(r.aiGeoVisibility.methodology);
+    if (r.aiGeoVisibility.dataAvailable) {
+      const e = r.aiGeoVisibility.estimatedCitationsAcrossEngines;
+      push(`Citations — Google AI Overviews: ${e.googleAiOverviews}, Perplexity: ${e.perplexity}, ChatGPT Search: ${e.chatgptSearch}, Claude: ${e.claude}`);
+    }
+    for (const rec of r.aiGeoVisibility.recommendations.slice(0, 6)) {
+      push(`- ${rec}`);
+    }
   }
 
   heading("Prioritized action plan");

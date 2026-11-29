@@ -16,6 +16,7 @@
  */
 
 import type { GeoAuditReport } from "../../../rules/geo/types.ts";
+import type { AuditIssue } from "../../../rules/types.ts";
 
 export type SeverityLevel = "critical" | "high" | "medium" | "low" | "info";
 
@@ -186,21 +187,29 @@ export interface AlgorithmImpactSummary {
   riskRating: "low" | "medium" | "high";
 }
 
+/** Present when the crawler could not read the target page. No score is inferred. */
+export interface BlockedAuditInfo {
+  statusCode: number;
+  reason: string;
+  server: string;
+}
+
 export interface FullWebsiteAuditReport {
   id: string;
   targetUrl: string;
   domain: string;
   createdAt: string;
   durationMs: number;
-  overallScore: number; // 0 - 100
+  /** `null` when the page could not be read — never substitute a zero score. */
+  overallScore: number | null; // 0 - 100
   scores: {
-    technical: number;
-    onPage: number;
-    headings: number;
-    images: number;
-    schema: number;
-    gsc: number;
-    aiVisibility: number;
+    technical: number | null;
+    onPage: number | null;
+    headings: number | null;
+    images: number | null;
+    schema: number | null;
+    gsc: number | null;
+    aiVisibility: number | null;
   };
   technicalHealth: TechnicalHealth;
   crawlability: CrawlabilityIndexability;
@@ -210,7 +219,12 @@ export interface FullWebsiteAuditReport {
   searchConsole: GscPerformanceSummary;
   keywordsAndGaps: KeywordContentGapSummary;
   schemaValidation: SchemaValidationSummary;
-  aiGeoVisibility: AiGeoVisibilitySummary;
+  /** `null` when the page was blocked; no page-level signals were measured. */
+  aiGeoVisibility: AiGeoVisibilitySummary | null;
+  /** Raw rule issues; empty for a blocked page. */
+  issues?: AuditIssue[];
+  /** Non-null only when the page could not be fetched/read. */
+  blocked?: BlockedAuditInfo | null;
   /** Deterministic llms.txt / AI-crawler / citability / drift checks (null when GEO is disabled). */
   geoAudit?: GeoAuditReport | null;
   algorithmImpact: AlgorithmImpactSummary;

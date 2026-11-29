@@ -116,7 +116,8 @@ export function DistributionChart({
 
 export interface TrendPoint {
   date: string;
-  score: number;
+  /** null for a blocked crawl: no score was measured, so don't plot a zero. */
+  score: number | null;
   issues?: number;
 }
 

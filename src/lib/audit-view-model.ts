@@ -50,6 +50,20 @@ export function buildIssuesByDimension(report: FullWebsiteAuditReport | null): R
     map[dim.id] = [];
   }
   if (!report) return map;
+  // A blocked page yielded no HTML: every "missing" signal below would be
+  // fabricated from empty defaults. Surface only the explicit blocked issue.
+  if (report.blocked) {
+    map.crawling.push({
+      id: "audit-blocked",
+      title: `Page could not be crawled (HTTP ${report.blocked.statusCode})`,
+      severity: "error",
+      pagesCount: 1,
+      description: report.blocked.reason,
+      howToFix: "Allow SEO Studio's crawler (SEO StudioSeoBot/3.0) or provide a staging URL, then run the audit again.",
+      affectedUrls: [report.targetUrl],
+    });
+    return map;
+  }
 
   for (const item of report.actionPlan) {
     const dim = mapActionItemToDimension(item);
@@ -150,7 +164,7 @@ export function summarizeSeverityCounts(report: FullWebsiteAuditReport | null) {
     errors,
     warnings,
     notices,
-    pagesCrawled: Math.max(1, report.crawlability.discoveredSitemaps.length > 0 ? 1 : 1),
+    pagesCrawled: report.blocked ? 0 : 1,
   };
 }
 
@@ -169,7 +183,7 @@ export function buildDistributionSeries(report: FullWebsiteAuditReport | null): 
 }
 
 export function buildMeasuredVitals(report: FullWebsiteAuditReport | null): VitalMetric[] | undefined {
-  if (!report) return undefined;
+  if (!report || report.blocked) return undefined;
   const rtt = report.technicalHealth.responseTimeMs;
   const lcpGood = rtt < 400 ? 84 : rtt < 900 ? 58 : 28;
   const lcpWarn = rtt < 400 ? 12 : rtt < 900 ? 28 : 40;

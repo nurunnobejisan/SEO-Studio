@@ -22,22 +22,32 @@ export function buildAuditCsvReport(report: FullWebsiteAuditReport): string {
   const section = (name: string) => rows.push([name, "", ""]);
   const add = (name: string, metric: string, value: string | number | boolean) =>
     rows.push([name, metric, value]);
+  // A blocked page has no scores. Export an explicit marker, never "null"/0.
+  const addScore = (name: string, metric: string, value: number | null) =>
+    add(name, metric, value === null ? "not available" : value);
 
   add("Report", "id", r.id);
   add("Report", "targetUrl", r.targetUrl);
   add("Report", "domain", r.domain);
   add("Report", "createdAt", r.createdAt);
   add("Report", "durationMs", r.durationMs);
-  add("Report", "overallScore", r.overallScore);
+  addScore("Report", "overallScore", r.overallScore);
+
+  if (r.blocked) {
+    section("Blocked");
+    add("Blocked", "statusCode", r.blocked.statusCode);
+    add("Blocked", "reason", r.blocked.reason);
+    add("Blocked", "server", r.blocked.server);
+  }
 
   section("Scores");
-  add("Scores", "technical", r.scores.technical);
-  add("Scores", "onPage", r.scores.onPage);
-  add("Scores", "headings", r.scores.headings);
-  add("Scores", "images", r.scores.images);
-  add("Scores", "schema", r.scores.schema);
-  add("Scores", "gsc", r.scores.gsc);
-  add("Scores", "aiVisibility", r.scores.aiVisibility);
+  addScore("Scores", "technical", r.scores.technical);
+  addScore("Scores", "onPage", r.scores.onPage);
+  addScore("Scores", "headings", r.scores.headings);
+  addScore("Scores", "images", r.scores.images);
+  addScore("Scores", "schema", r.scores.schema);
+  addScore("Scores", "gsc", r.scores.gsc);
+  addScore("Scores", "aiVisibility", r.scores.aiVisibility);
 
   section("Technical");
   add("Technical", "statusCode", r.technicalHealth.statusCode);
@@ -146,22 +156,26 @@ export function buildAuditCsvReport(report: FullWebsiteAuditReport): string {
   add("Schema", "richSnippetEligible", r.schemaValidation.richSnippetEligible);
 
   section("Geo");
-  add("Geo", "visibilityScore", r.aiGeoVisibility.visibilityScore);
-  add("Geo", "brandEntityClarity", r.aiGeoVisibility.brandEntityClarity);
-  add("Geo", "factDensityScore", r.aiGeoVisibility.factDensityScore);
-  add("Geo", "dataAvailable", r.aiGeoVisibility.dataAvailable);
-  add("Geo", "methodology", r.aiGeoVisibility.methodology);
-  if (r.aiGeoVisibility.dataAvailable) {
-    const e = r.aiGeoVisibility.estimatedCitationsAcrossEngines;
-    add("Geo", "citations.googleAiOverviews", e.googleAiOverviews);
-    add("Geo", "citations.perplexity", e.perplexity);
-    add("Geo", "citations.chatgptSearch", e.chatgptSearch);
-    add("Geo", "citations.claude", e.claude);
+  if (!r.aiGeoVisibility) {
+    add("Geo", "status", "not available - page blocked");
   } else {
-    add("Geo", "citations", "not available - no AI engine queried");
-  }
-  for (const rec of r.aiGeoVisibility.recommendations) {
-    add("Geo.recommendation", "", rec);
+    add("Geo", "visibilityScore", r.aiGeoVisibility.visibilityScore);
+    add("Geo", "brandEntityClarity", r.aiGeoVisibility.brandEntityClarity);
+    add("Geo", "factDensityScore", r.aiGeoVisibility.factDensityScore);
+    add("Geo", "dataAvailable", r.aiGeoVisibility.dataAvailable);
+    add("Geo", "methodology", r.aiGeoVisibility.methodology);
+    if (r.aiGeoVisibility.dataAvailable) {
+      const e = r.aiGeoVisibility.estimatedCitationsAcrossEngines;
+      add("Geo", "citations.googleAiOverviews", e.googleAiOverviews);
+      add("Geo", "citations.perplexity", e.perplexity);
+      add("Geo", "citations.chatgptSearch", e.chatgptSearch);
+      add("Geo", "citations.claude", e.claude);
+    } else {
+      add("Geo", "citations", "not available - no AI engine queried");
+    }
+    for (const rec of r.aiGeoVisibility.recommendations) {
+      add("Geo.recommendation", "", rec);
+    }
   }
 
   section("ActionPlan");

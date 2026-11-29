@@ -17,14 +17,16 @@ function escapeHtml(value: unknown): string {
     .replace(/'/g, "&#39;");
 }
 
-function scoreClass(score: number): string {
+function scoreClass(score: number | null): string {
+  if (score === null) return "muted";
   if (score >= 80) return "good";
   if (score >= 60) return "warn";
   return "bad";
 }
 
-function scoreRow(label: string, score: number): string {
-  return `<tr><th>${escapeHtml(label)}</th><td><span class="pill ${scoreClass(score)}">${score}</span></td></tr>`;
+function scoreRow(label: string, score: number | null): string {
+  const value = score === null ? "Not measured" : String(score);
+  return `<tr><th>${escapeHtml(label)}</th><td><span class="pill ${scoreClass(score)}">${value}</span></td></tr>`;
 }
 
 function unavailableRow(label: string, available: boolean, detail: string): string {
@@ -101,10 +103,12 @@ export function buildAuditHtmlReport(report: FullWebsiteAuditReport): string {
     <div class="meta">${escapeHtml(r.targetUrl)} · ${escapeHtml(new Date(r.createdAt).toUTCString())} · Report ${escapeHtml(r.id)}</div>
   </header>
 
+  ${r.blocked ? `<div style="border:1px solid #f59e0b;background:#fffbeb;padding:12px 16px;border-radius:8px;margin-bottom:20px"><strong>Audit blocked</strong> — ${escapeHtml(r.blocked.reason)} No score or page-level signal was measured.</div>` : ""}
+
   <div class="hero">
     <div>
       <div class="meta">Overall score</div>
-      <div class="score">${r.overallScore}<span style="font-size:16px;color:#64748b">/100</span></div>
+      <div class="score">${r.overallScore === null ? "Not measured" : r.overallScore}${r.overallScore === null ? "" : '<span style="font-size:16px;color:#64748b">/100</span>'}</div>
     </div>
     <table style="width:auto">
       ${scoreRow("Technical", r.scores.technical)}
@@ -155,8 +159,8 @@ export function buildAuditHtmlReport(report: FullWebsiteAuditReport): string {
   <h2>Data sources</h2>
   ${unavailableRow("Search Console", gsc.isConnected, gsc.isConnected ? `${gsc.totalClicks} clicks / ${gsc.totalImpressions} impressions (${gsc.periodDays}d)` : "connect Google Search Console credentials")}
   ${unavailableRow("Keyword volumes", keywords.totalTargetKeywords > 0, keywords.totalTargetKeywords > 0 ? `${keywords.totalTargetKeywords} keywords tracked` : "no keyword-volume provider connected")}
-  ${unavailableRow("AI / GEO citations", geo.dataAvailable, geo.dataAvailable ? `${geo.estimatedCitationsAcrossEngines.googleAiOverviews + geo.estimatedCitationsAcrossEngines.perplexity + geo.estimatedCitationsAcrossEngines.chatgptSearch + geo.estimatedCitationsAcrossEngines.claude} citations across engines` : "no AI engine was queried — score is on-page readiness only")}
-  <p class="muted">${escapeHtml(geo.methodology)}</p>
+  ${unavailableRow("AI / GEO citations", Boolean(geo?.dataAvailable), geo?.dataAvailable ? `${geo.estimatedCitationsAcrossEngines.googleAiOverviews + geo.estimatedCitationsAcrossEngines.perplexity + geo.estimatedCitationsAcrossEngines.chatgptSearch + geo.estimatedCitationsAcrossEngines.claude} citations across engines` : "no AI engine was queried — score is on-page readiness only")}
+  <p class="muted">${escapeHtml(geo?.methodology ?? "Not available — the page was blocked.")}</p>
 
   <h2>Action plan</h2>
   ${topActions.length > 0 ? `<table><thead><tr><th>Priority</th><th>Action</th><th>Impact</th><th>Effort</th></tr></thead><tbody>${actionRows}</tbody></table>` : `<p class="muted">No issues were raised by the rules engine.</p>`}
