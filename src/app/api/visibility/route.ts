@@ -5,6 +5,9 @@ import { detectGaps } from "@/core/visibility/gap-detector";
 import { runVisibilityTracker, summarizeResults } from "@/core/visibility/tracker";
 import { listVisibilityRuns, saveVisibilityRun } from "@/core/visibility/store";
 import { buildGapPatchPlans } from "../../../../healing/gap-plans";
+import { buildCitabilityScore } from "../../../../rules/geo/citability";
+import type { PageSnapshot } from "../../../../rules/types";
+import { buildGeoVisibilityScore, labelProviderMetrics } from "@/core/visibility/score";
 import { isAuthenticatedPrincipal, principalFromRequest } from "@/lib/platform/auth";
 import type {
   PromptIntent,
@@ -158,6 +161,21 @@ function importedRun(
   };
 }
 
+/** Accept an already-crawled page snapshot for the additive on-page component. */
+function parsePageSnapshot(value: unknown): PageSnapshot | null {
+  if (!value || typeof value !== "object") return null;
+  const candidate = value as Partial<PageSnapshot>;
+  if (
+    typeof candidate.url !== "string" ||
+    typeof candidate.hostname !== "string" ||
+    !Array.isArray(candidate.headings) ||
+    !Array.isArray(candidate.jsonLd)
+  ) {
+    return null;
+  }
+  return candidate as PageSnapshot;
+}
+
 export async function GET(req: NextRequest) {
   const principal = await principalFromRequest({ header: (name: string) => req.headers.get(name) });
   if (!isAuthenticatedPrincipal(principal)) {
@@ -179,6 +197,8 @@ export async function GET(req: NextRequest) {
         finishedAt: run.finishedAt,
         summary: run.summary,
       })),
+      // Additive: no page snapshot is stored with a run, so this is provider-only.
+      geoScore: runs[0] ? buildGeoVisibilityScore({ citability: null, summary: runs[0].summary }) : null,
     },
     { headers: NO_STORE },
   );
@@ -233,6 +253,7 @@ export async function POST(req: NextRequest) {
     await saveVisibilityRun(run);
     const gaps = detectGaps(run);
     const plans = buildGapPatchPlans(gaps);
+    const snapshot = parsePageSnapshot(body.pageSnapshot);
     return NextResponse.json(
       {
         success: true,
@@ -241,6 +262,19 @@ export async function POST(req: NextRequest) {
         // Reviewable only; nothing is applied without operator approval.
         patchPlans: plans,
         providers: adapterStatus(),
+        // Additive provenance-typed score and labelled provider metrics.
+        geoScore: buildGeoVisibilityScore({
+          citability: snapshot ? buildCitabilityScore(snapshot) : null,
+          summary: run.summary,
+        }),
+        providerMetrics: labelProviderMetrics(run.summary.byProvider),
+        recommendations: plans.map((plan) => ({
+          planId: plan.planId,
+          prompt: plan.prompt,
+          severity: plan.severity,
+          status: plan.status,
+          autoApply: plan.autoApply,
+        })),
       },
       { headers: NO_STORE },
     );

@@ -75,6 +75,11 @@ npm run geo:drift -- baseline.json current.json --threshold 5
   separately.
 - Gap fixes become `pending_approval` plans in `healing/`; nothing is applied
   automatically.
+- A single score is reported with provenance: `estimated` when the on-page
+  citability heuristic is blended with measured answers, `measured` when only
+  answers were measured, and `unavailable` (score `null`) when no provider
+  answered. AI Overviews stays `unavailable` by design. See
+  [visibility tracking](VISIBILITY_TRACKING.md).
 
 ## 6. Never fabricate
 
