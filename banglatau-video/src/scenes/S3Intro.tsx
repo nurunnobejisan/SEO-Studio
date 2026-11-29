@@ -72,19 +72,19 @@ export const S3: React.FC = () => {
                 <div style={{fontSize: 34, color: COLORS.emerald, letterSpacing: 2, fontFamily: FONTS.inter}}>
                   DATABASE STATE
                 </div>
-                <div style={{marginTop: 22}}>
+                <div style={{marginTop: box.portrait ? 22 : 14}}>
                   <Mono size={36}>
                     {'balance   → 450\ntransfer  → 500\nstatus    → success'}
                   </Mono>
                 </div>
-                <div style={{marginTop: 26}}>
+                <div style={{marginTop: box.portrait ? 26 : 16}}>
                   <Check ok />
                 </div>
               </GlassCard>
             </Reveal>
           </div>
         </div>
-        <Reveal delay={170} y={20} style={{marginTop: box.portrait ? 46 : 26}}>
+        <Reveal delay={170} y={20} style={{marginTop: box.portrait ? 46 : 12}}>
           <Body size={42} color={COLORS.gold}>
             Correct state. Required info. Every time.
           </Body>

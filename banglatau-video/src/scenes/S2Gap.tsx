@@ -143,7 +143,7 @@ export const S2: React.FC = () => {
           <Reveal delay={190} y={20}>
             <Body size={box.portrait ? 40 : 34} style={{marginBottom: box.portrait ? 20 : 10}}>What has to work, every time:</Body>
           </Reveal>
-          <div style={{display: 'flex', gap: box.portrait ? 16 : 10, flexWrap: box.portrait ? 'wrap' : 'nowrap', maxWidth: box.width}}>
+          <div style={{display: 'flex', gap: box.portrait ? 16 : 10, flexWrap: 'wrap', maxWidth: box.width}}>
             <FailureChip text="Get the cash out — fail" delay={206} />
             <FailureChip text="Wrong number — fail" delay={222} />
             <FailureChip text="Cancel after dispatch — fail" delay={238} />

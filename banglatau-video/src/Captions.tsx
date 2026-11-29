@@ -1,6 +1,6 @@
 import React from 'react';
 import {AbsoluteFill, interpolate, useCurrentFrame, useVideoConfig} from 'remotion';
-import captionsJson from '../public/captions.json';
+import captionsJson from './captions.json';
 import {COLORS, FONTS, hasBengali} from './theme';
 import {FPS} from './timing';
 

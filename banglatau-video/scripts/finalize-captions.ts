@@ -138,7 +138,9 @@ for (const caption of MERGED) {
   }
 }
 
-fs.writeFileSync(filePath, JSON.stringify(fitted, null, 2));
+const serialized = JSON.stringify(fitted, null, 2);
+fs.writeFileSync(filePath, serialized);
+fs.writeFileSync(path.join(process.cwd(), 'src', 'captions.json'), serialized);
 fs.writeFileSync(
   path.join(process.cwd(), 'scripts', 'transcript-final.txt'),
   fitted.map((caption) => `[${(caption.startMs / 1000).toFixed(2)}–${(caption.endMs / 1000).toFixed(2)}] ${caption.text}`).join('\n') + '\n',
