@@ -28,6 +28,11 @@ Status values: `not started` · `in progress` · `done`.
 | 20 | v2: classifier training discipline (`WP5`, follow-up pass) | in progress | stacked `ml/v2-wp5-classifier` |
 | 21 | v2: circuit breaker (`WP6`, follow-up pass) | in progress | stacked `ml/v2-wp6-circuit-breaker` |
 | 22 | v2: serving hardening (`WP7`, follow-up pass) | in progress | stacked `ml/v2-wp7-serving-hardening` |
+| 23 | v2: Tier 2 golden coverage gates (`WP4`, second pass) | in progress | [#118](https://github.com/nurunnobejisan/SEO-Studio/pull/118) |
+| 24 | v2: classifier parity + 0.85 gate (`WP5`, second pass) | in progress | [#119](https://github.com/nurunnobejisan/SEO-Studio/pull/119) |
+| 25 | v2: durable metrics + measured breaker trips (`WP6`, second pass) | in progress | [#124](https://github.com/nurunnobejisan/SEO-Studio/pull/124) |
+| 26 | v2: production serving + deploy artifacts (`WP7`, second pass) | in progress | [#127](https://github.com/nurunnobejisan/SEO-Studio/pull/127) |
+| 27 | v2: extension source-scan guard (`WP8`, second pass) | in progress | [#129](https://github.com/nurunnobejisan/SEO-Studio/pull/129) |
 
 ---
 
@@ -453,3 +458,4 @@ was not produced by `ml/eval/run_eval.py`.
 | 2026-11-27 | 4 | (serving shipped, no model run yet) | — | — | — | — | — | gateway serves only `ready` registry entries; with no adapter there is nothing to number |
 | 2026-11-27 | 5 | (runbook + promotion + endpoint eval shipped, no model run yet) | — | — | — | — | — | score log stays untouched until a real `run_eval` report exists |
 | 2026-11-28 | 6–10 | (v1 readiness code & docs on `ml/wp1`..`ml/wp11`, no GPU run yet) | — | — | — | — | — | v1 golden frozen (`52` cases); golden v2 awaiting `75/75` human review; no scores until `run_eval.py` executes |
+| 2026-11-29 | 13–27 | (all v2 PRs open, no GPU run yet) | — | — | — | — | — | second follow-up pass added Tier 2 coverage gates, a 0.85 classifier gate, durable metrics, fail-closed serving and an extension source scan; golden v2 still has 0 human-reviewed rows, so no score exists |
