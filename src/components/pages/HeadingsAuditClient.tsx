@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { apiErrorMessage } from "@/lib/api";
 import { Download, Heading, Play } from "lucide-react";
 import { DataTable, FilterTabs, InlineAlert, KpiTile, PageHeader } from "@/components/data/index";
 import { CrawlPulseScene } from "@/components/motion/TelemetryScenes";
@@ -76,7 +77,7 @@ export function HeadingsAuditClient() {
       });
       const data = (await res.json()) as HeadingAuditResponse;
       if (!res.ok) {
-        throw new Error(data.error || "Failed to execute heading audit.");
+        throw new Error(apiErrorMessage(data, "Failed to execute heading audit."));
       }
       setResult(data);
     } catch (err) {

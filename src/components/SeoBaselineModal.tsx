@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { apiFetch } from "@/lib/api";
+import { apiErrorMessage, apiFetch } from "@/lib/api";
 import { GenerationProgressModal } from "./GenerationProgressModal";
 import { Button } from "@/components/ui/index";
 import { PanelCard as Card } from "@/components/data/index";
@@ -141,7 +141,7 @@ export function SeoBaselineModal({ defaultProperty, onClose, onCompleted }: Prop
         }),
       });
       const json = await res.json();
-      if (!res.ok) throw new Error(json.error || "Failed to generate baseline deck.");
+      if (!res.ok) throw new Error(apiErrorMessage(json, "Failed to generate baseline deck."));
       setResult(json as BaselineResult);
       onCompleted();
     } catch (e) {

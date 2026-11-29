@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { apiFetch } from "@/lib/api";
+import { apiErrorMessage, apiFetch } from "@/lib/api";
 import {
   HILTON_BRANDS,
   isHalfAndHalfEligible,
@@ -112,7 +112,7 @@ export function ContentStudio({ property, onPropertyChange, matrix, runId }: Pro
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "Hilton copy generation failed");
+      if (!res.ok) throw new Error(apiErrorMessage(data, "Hilton copy generation failed"));
       const generated: Record<string, string> = data.sections ?? {};
       setProposedCopy(generated);
       setAiDraft({ ...generated });

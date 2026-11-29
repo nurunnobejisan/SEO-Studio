@@ -6,6 +6,8 @@
  * handlers (`src/app/api/*`).
  */
 
+import { readCookie, SESSION_COOKIE, verifySessionToken } from "../platform/session";
+
 export const OPERATOR_TOKEN_ENV = "SEO_STUDIO_API_BEARER_TOKEN";
 
 /**
@@ -28,7 +30,7 @@ export const PROTECTED_GET_ROUTE_PREFIXES: readonly string[] = [
 ];
 
 export type OperatorAuthResult =
-  | { ok: true; authenticated: boolean; mode: "token" | "dev_unconfigured" }
+  | { ok: true; authenticated: boolean; mode: "token" | "session" | "dev_unconfigured" }
   | { ok: false; authenticated: false; status: 401; code: string; message: string };
 
 async function timingSafeStringEqual(a: string, b: string): Promise<boolean> {
@@ -80,14 +82,35 @@ export async function hasOperatorToken(req: { headers: Headers }): Promise<boole
 }
 
 /**
+ * Accepts a signed `cw_session` cookie issued by `/api/platform/session` as an
+ * alternative to the shared bearer token. Read-only roles never authorize API
+ * writes. Web Crypto only, so this stays Edge-safe for middleware.
+ */
+async function hasOperatorSession(req: { headers: Headers }): Promise<boolean> {
+  try {
+    const token = readCookie(req.headers.get("cookie"), SESSION_COOKIE);
+    if (!token) return false;
+    const principal = await verifySessionToken(token);
+    return Boolean(principal && principal.role !== "viewer");
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Enforces operator bearer authentication.
  *
+ * - A valid signed `cw_session` cookie with a non-viewer role is accepted first.
  * - When `SEO_STUDIO_API_BEARER_TOKEN` is configured: constant-time compare
  *   against `Authorization: Bearer <token>`. Invalid/missing -> `401`.
  * - When unset in `NODE_ENV === "development"`: allows with a one-line warning.
  * - When unset in production (or test / any non-development env): fails closed with `401`.
  */
 export async function requireOperator(req: { headers: Headers }): Promise<OperatorAuthResult> {
+  if (await hasOperatorSession(req)) {
+    return { ok: true, authenticated: true, mode: "session" };
+  }
+
   const expected = process.env[OPERATOR_TOKEN_ENV]?.trim() ?? "";
   if (!expected) {
     if (process.env.NODE_ENV === "development") {
@@ -110,7 +133,7 @@ export async function requireOperator(req: { headers: Headers }): Promise<Operat
       authenticated: false,
       status: 401,
       code: "unauthorized",
-      message: "Unauthorized: Invalid or missing Bearer token.",
+      message: "Unauthorized: Invalid or missing Bearer token or operator session.",
     };
   }
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { apiErrorMessage } from "@/lib/api";
 import { Button } from "@/components/ui/index";
 
 interface ClientEmailProps {
@@ -69,7 +70,7 @@ SEO Studio Team`;
       });
       const data = await res.json();
       if (!res.ok || data.error) {
-        throw new Error(data.error || "Failed to process email dispatch.");
+        throw new Error(apiErrorMessage(data, "Failed to process email dispatch."));
       }
 
       setStatusType("success");
