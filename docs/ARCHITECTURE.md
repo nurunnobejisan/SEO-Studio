@@ -6,6 +6,11 @@
 
 This document outlines the software architecture, design patterns, data contracts, and execution pipelines of **SEO & GEO Studio**.
 
+> **v4 roadmap:** the read-only architecture decision record for the four v4 workstreams is
+> [`docs/adr/ADR-v4-00-roadmap.md`](adr/ADR-v4-00-roadmap.md). It records verified starting facts,
+> corrections, data models, risks, acceptance tests, and the decisions that still need operator
+> sign-off before implementation starts.
+
 ---
 
 ## 1. Architectural Overview & Design Principles
