@@ -2,6 +2,8 @@
 
 This is our own operating playbook. It is deliberately conservative: every
 recommendation is either measured, labelled as an estimate, or omitted.
+A full walkthrough of the workflow on one illustrative property lives in
+[WORKED_EXAMPLE.md](WORKED_EXAMPLE.md).
 
 ## 1. Crawl access first
 
