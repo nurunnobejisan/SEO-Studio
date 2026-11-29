@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { Download, Heading, Play } from "lucide-react";
-import { DataTable, FilterTabs, InlineAlert, KpiTile, PageHeader } from "@/components/data/index";
+import { DataTable, FilterTabs, InlineAlert, KpiTile, PageHeader, UnresolvedPagesAlert } from "@/components/data/index";
 import { CrawlPulseScene } from "@/components/motion/TelemetryScenes";
 import { useWorkspace } from "@/components/shell/WorkspaceContext";
 import {
@@ -198,14 +198,21 @@ export function HeadingsAuditClient() {
       )}
 
       {result && (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <KpiTile label="Pages audited" value={result.summary.totalPagesAudited} />
-          <KpiTile label="Total headings" value={result.summary.totalHeadingsAudited} />
-          <KpiTile label="Missing H1" value={result.summary.pagesMissingH1Count} />
-          <KpiTile label="Skipped levels" value={result.summary.pagesWithSkippedLevelsCount} />
-        </div>
+        <>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <KpiTile label="Pages audited" value={result.summary.totalPagesAudited} />
+            <KpiTile label="Total headings" value={result.summary.totalHeadingsAudited} />
+            <KpiTile label="Missing H1" value={result.summary.pagesMissingH1Count} />
+            <KpiTile label="Skipped levels" value={result.summary.pagesWithSkippedLevelsCount} />
+          </div>
+          {result.summary.unresolvedErrors.length > 0 && (
+            <UnresolvedPagesAlert errors={result.summary.unresolvedErrors} kind="pages" />
+          )}
+        </>
       )}
 
+      {!(result && result.summary.totalPagesAudited === 0 && result.summary.unresolvedErrors.length > 0) && (
+      <>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <FilterTabs
           value={filterType}
@@ -289,6 +296,8 @@ export function HeadingsAuditClient() {
           },
         ]}
       />
+      </>
+      )}
 
       <InlineAlert
         variant="notice"

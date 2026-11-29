@@ -63,6 +63,18 @@ this task):
 - Tests: `tests/platform-health.test.ts` (200 without a session, no secrets,
   ephemeral storage mapping, signed-out message, warning badge).
 
+## #7 — Heading audit shows its errors
+
+- `crawlWebsiteHeadings()` only emits "All audited pages exhibit clean…" when at
+  least one page was audited and no errors occurred. Zero audited pages now
+  report "No pages could be audited — see errors below." (partial failures get
+  a counted variant).
+- New shared `UnresolvedPagesAlert` lists every `summary.unresolvedErrors`
+  string (URL + status) on both `/audit/headings` and `/audit/images`; when zero
+  pages were audited the empty heading table is replaced by the alert.
+- Tests: `tests/heading-audit-errors.test.ts` (403 → no pass message, alert
+  renders each URL, 200 still reports clean, alert hidden with no errors).
+
 ## #5 + #6 — A blocked page is never scored
 
 - `runFullWebsiteAudit()` now detects `!offline && (!fetchOk || statusCode === 0

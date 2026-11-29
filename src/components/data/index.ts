@@ -13,5 +13,6 @@ export * from "./PanelCard";
 export * from "./ScoreRing";
 export * from "./SeverityFilter";
 export * from "./StatusIcon";
+export * from "./UnresolvedPagesAlert";
 export * from "./VitalsBar";
 export * from "./charts";
