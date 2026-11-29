@@ -53,6 +53,7 @@ export function createHealingRunner(
       throw new NoConnectorError(job.targetUrl);
     }
     const report = await deps.resolveReport(job.targetUrl);
+    const patches = deps.patches;
     return runHealingPipeline({
       report,
       connector,
@@ -60,7 +61,7 @@ export function createHealingRunner(
       events: deps.events,
       queue: deps.approvals,
       rollbackStore: deps.rollbackStore,
-      onPatch: deps.patches ? (patch) => void deps.patches!.put(patch) : undefined,
+      onPatch: patches ? (patch) => { patches.put(patch); } : undefined,
       now: deps.now,
     });
   };
@@ -145,6 +146,10 @@ export function createScanWorker(options: ScanWorkerOptions): ScanWorker {
 
   return {
     tick,
+    /**
+     * Long-running worker process only. Never call `start()` from a serverless
+     * API route: use `tick()` from a cron-signed endpoint instead (ADR-v4-00 §2.1).
+     */
     start() {
       if (timer) {
         return;

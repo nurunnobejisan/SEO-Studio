@@ -581,6 +581,12 @@ describe("Phase 4 — router precedence", () => {
     expect(decision.provider?.id).toBe("claude");
   });
 
+  it("does not route other tier1 tasks to the fine-tuned provider", () => {
+    expect(routeTask("structured_extraction", [claude, gemini, tuned]).provider?.id).toBe("gemini");
+    expect(routeTask("page_classification", [claude, gemini, tuned]).provider?.id).toBe("gemini");
+    expect(routeTask("alt_text_generation", [claude, gemini, tuned]).provider?.id).toBe("gemini");
+  });
+
   it("ignores the fine-tuned provider when it is not configured", () => {
     const unconfigured = { ...tuned, configured: false };
     const decision = routeTask("metadata_generation", [gemini, unconfigured]);

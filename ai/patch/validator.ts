@@ -19,32 +19,17 @@ import type {
   PatchValidationResult,
 } from "../types.ts";
 import { ALLOWED_CMS_FIELDS, isAllowedCmsField, parseFixPatch } from "./schema.ts";
+import { FIELD_TRIAGE_RISK } from "../../healing/triage.ts";
 
 export const TITLE_MAX_CHARS = 60;
 export const META_DESCRIPTION_MAX_CHARS = 160;
 
-/** Operational risk assigned to each CMS field when a mutation touches it. */
-export const FIELD_RISK: Record<string, PatchRisk> = {
-  title: "low",
-  meta_description: "low",
-  h1: "medium",
-  heading_text: "low",
-  heading_structure: "medium",
-  image_alt_text: "low",
-  image_url: "medium",
-  image_dimensions: "low",
-  canonical_url: "medium",
-  meta_robots: "high",
-  viewport_meta: "low",
-  internal_link_url: "medium",
-  link_rel: "low",
-  og_title: "low",
-  og_description: "low",
-  og_image: "low",
-  twitter_card: "low",
-  json_ld_schema: "medium",
-  body_content: "high",
-};
+/**
+ * Operational risk assigned to each CMS field when a mutation touches it.
+ * Single source of truth: `healing/triage.ts` owns the roadmap-aligned table so
+ * validation and deployment triage can never disagree (ADR-v4-00 §1).
+ */
+export const FIELD_RISK: Record<string, PatchRisk> = FIELD_TRIAGE_RISK;
 
 /** Fields whose content must satisfy the SERP budgets. */
 const LENGTH_BUDGETS: Record<string, number> = {

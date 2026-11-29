@@ -185,12 +185,13 @@ describe("Phase 4 — Issue triage", () => {
       createdAt: NOW,
       mutations: [
         { field: "meta_description", action: "replace" as const, before: null, after: "New", risk: "low" as const, autoApply: false },
-        { field: "canonical_url", action: "replace" as const, before: null, after: TARGET_URL, risk: "medium" as const, autoApply: false },
+        { field: "canonical_url", action: "replace" as const, before: null, after: TARGET_URL, risk: "high" as const, autoApply: false },
       ],
     };
     const triage = triagePatch(patch, report.issues);
     expect(triage.mutations[0]).toMatchObject({ field: "meta_description", risk: "low" });
-    // canonical is escalated to "high" by the roadmap field table even though the model said medium.
+    // canonical_url is "high" in the shared roadmap field table used by both
+    // validation and deployment triage.
     expect(triage.mutations[1]).toMatchObject({ field: "canonical_url", risk: "high" });
     expect(triage.overallRisk).toBe("high");
     // The canonical escalation makes the patch ineligible for silent auto-deploy.
@@ -228,7 +229,7 @@ describe("Phase 4 — Approval gate & auto-pilot", () => {
     createdAt: NOW,
     mutations: [
       { field: "meta_description", action: "replace" as const, before: null, after: "New", risk: "low" as const, autoApply: false },
-      { field: "canonical_url", action: "replace" as const, before: null, after: TARGET_URL, risk: "medium" as const, autoApply: false },
+      { field: "canonical_url", action: "replace" as const, before: null, after: TARGET_URL, risk: "high" as const, autoApply: false },
       { field: "meta_robots", action: "manual_review" as const, before: null, after: null, risk: "high" as const, autoApply: false },
     ],
   };

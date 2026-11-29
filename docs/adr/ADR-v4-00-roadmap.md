@@ -1,9 +1,12 @@
 # ADR-v4-00 — SEO Studio v4 roadmap execution architecture
 
-- **Status:** Proposed — PR #0, for operator review. No production code changes in this PR.
+- **Status:** Proposed — PR #0 (GitHub #92), for operator review. The follow-up hardening commit
+  fixes the ADR-fixing items that are safe to land without starting a workstream; it does **not**
+  implement WS1–WS4.
 - **Date:** 2026-11-29
 - **Baseline:** `origin/main` @ `1084211` (PR #0 branch `v4/0-roadmap-adr`).
-- **Scope:** Read-only inventory and design for workstreams 1–4. Workstream N+1 does not start
+- **Scope:** Inventory and design for workstreams 1–4, plus small doc/test/guard fixes recorded in
+  §1. Workstream N+1 does not start
   until workstream N's PR is green on
   `npm run typecheck && npm run lint && npm test && npm run lint:seo && npm run test:seo && npm run train:validate`
   (plus `pytest tests/python` when `ml/` changes).
@@ -24,23 +27,22 @@ correction or qualification.
 | 3 | "Neither factory is referenced from `src/` — the loop is not wired into the app" | **Half wrong.** Literally true for `src/`, but the factories **are** used by `platform/gateway.ts:245-252`, `platform/durable.ts:124`, `platform/worker.ts:56-65`, and `platform/index.ts:26`. The gateway is mounted into the Next app at `src/app/api/platform/[...path]/route.ts` through the `globalThis`-memoised `src/lib/platform/runtime.ts`, which persists to NDJSON via `createJsonFileAdapter`. So approvals/schedules have HTTP routes, but there is **no cron tick, no durable shared store, and no serverless-safe worker invocation**. | `platform/gateway.ts:388` routes (`v1/schedules`, `v1/approvals`, `v1/deployments`), `src/lib/platform/runtime.ts:40-63,104-110`. |
 | 4 | `cms/` has `deploy.ts` + wordpress/webflow/shopify/custom adapters + `vault.ts`/`credentials.ts` | **Correct** | Also `factory.ts`, `oauth/{state,shopify}.ts`, `runtime/seo-autofix.ts`, `types.ts`, `index.ts`. `cms/deploy.ts:86-183` already does snapshot → apply → verify → restore-on-fail. |
 | 5 | `src/core/outcomes/` has record/measure/store/windows | **Correct** | `record.ts`, `measure.ts`, `store.ts`, `windows.ts`, `types.ts`, `index.ts`. Gap: `store.ts` writes JSONL to `seoStudioDataFile`; `ChangeEvent.tenantId` is **optional** (`types.ts:27`) and there is **no `property_id` anywhere** in the outcome model. |
-| 6 | `ai/router.ts`: Tier 1 → cheap model / v1 QLoRA adapter (`V1_ADAPTER_TASKS` only); Tier 2 → frontier for `rag_synthesis` and entity-gap | **Partly wrong.** The lists exist (`router.ts:18-40`), but `routeTask()` (`:112-139`) never calls `isV1AdapterTask`; any configured `seo-studio-tuned` provider is picked for **all** Tier 1 tasks. The real allow-list is enforced in `src/core/claude.ts:369-374` (plus `AI_ADAPTER_MODE` / `AI_ADAPTER_CANARY_PCT` in `src/core/ai/adapter-mode.ts` and the model registry). WS3 must not assume the router is the gate. | `ai/router.ts:42-44,120-123`; `src/core/claude.ts:371-374,417-421`. |
+| 6 | `ai/router.ts`: Tier 1 → cheap model / v1 QLoRA adapter (`V1_ADAPTER_TASKS` only); Tier 2 → frontier for `rag_synthesis` and entity-gap | **Partly wrong.** The lists exist (`router.ts:18-40`), but `routeTask()` (`:112-139`) never calls `isV1AdapterTask`; any configured `seo-studio-tuned` provider is picked for **all** Tier 1 tasks. The real serving allow-list is enforced in `src/core/claude.ts:369-374` (plus `AI_ADAPTER_MODE` / `AI_ADAPTER_CANARY_PCT` in `src/core/ai/adapter-mode.ts` and the model registry). **Fixed in PR #0 follow-up:** `routeTask()` now calls `isV1AdapterTask`, so the router no longer offers the adapter to other Tier 1 tasks; `claude.ts` remains the effective serving gate. | `ai/router.ts:42-44,112-138`; `tests/custom-model-provider.test.ts`; `src/core/claude.ts:371-374,417-421`. |
 | 7 | `ml/train/config.py` allow-lists bases by licence; `Qwen/Qwen3.5-*` (Apache-2.0) allowed | **Correct, with a caveat.** The entry is a **pattern** (`config.py:54`) and `resolve_base_model()` matches on a `startswith` of the final path segment (`:77-84`). No exact Qwen3.5 repo id has been verified against a model card yet. | `ml/train/config.py:44-55,68-90`. |
 | 8 | `ml/eval/golden/cases.jsonl`: 52 frozen cases, hash in `docs/ml/DATA_CARD.md` | **Correct.** SHA-256 `3d9514129d6a694fed90fa9a52039806bfa687e6b51c757998b4e05bcd6a3a84`, 52 rows, 14 schema / 12 metadata / 10 rag / 8 classification / 8 entity-gap. | `ml/eval/golden/cases.jsonl`, `docs/ml/DATA_CARD.md:5-16`. |
-| 9 | Source mix: repo-synthetic 19, commoncrawl 14, wikidata 7, google-search-central 7, schemaorg 5 | **Correct for the JSONL.** But `docs/ml/DATA_CARD.md:49-60` claims repo-synthetic **26**, wikidata **9**, GSC **12** (sum 66, not 52). The card's source table is stale; its licence column and per-task table are right. Do **not** "fix" the JSONL to match the card — the hash is frozen. | Counted from JSONL; `docs/ml/DATA_CARD.md:49-60`. |
-| 10 | Several repo-synthetic cases name a real client (The Nines, Portland) | **Correct and worse than stated.** Six cases reference `thenines.com` / `domainHash e4810d425bbb39d9`: 5 `repo-synthetic` plus **one `commoncrawl`-sourced `page_classification` case**. The Nines appears twice in `src/data/trained-properties.json` (311 entries total). `DATA_CARD.md:80-81` says "two thenines.com pages are real" — true for distinct URLs, misleading for case count. | `ml/eval/golden/cases.jsonl` rows 1, 2, 3, 15, 16, 37; `src/data/trained-properties.json:443,3023`. |
-| 11 | `ml/eval/golden_v2/cases.jsonl` is EMPTY; gate ≥75 + ≥75, `humanReviewed:true`, zero leakage | **Correct.** `scripts/check-golden-v2.ts:155` enforces `humanReviewed: true`; `:186-193` enforces 75/75. **Gap:** the script checks leakage against the *train file* only (`:57-93`) — it does **not** check leakage against v1 golden hosts/hashes, although `golden_v2/README.md:12-14` requires it. Must be added before promotion. | `scripts/check-golden-v2.ts`, `ml/eval/golden_v2/README.md:10-32`. |
+| 9 | Source mix: repo-synthetic 19, commoncrawl 14, wikidata 7, google-search-central 7, schemaorg 5 | **Correct for the JSONL.** But `docs/ml/DATA_CARD.md:49-60` claims repo-synthetic **26**, wikidata **9**, GSC **12** (sum 66, not 52). **Fixed in PR #0 follow-up:** the card's source table now matches the JSONL; its licence column and per-task table were already right. The JSONL and its frozen hash are unchanged. | Counted from JSONL; `docs/ml/DATA_CARD.md:49-70`. |
+| 10 | Several repo-synthetic cases name a real client (The Nines, Portland) | **Correct and worse than stated.** Six cases reference `thenines.com` / `domainHash e4810d425bbb39d9`: 5 `repo-synthetic` plus **one `commoncrawl`-sourced `page_classification` case**. The Nines appears twice in `src/data/trained-properties.json` (311 entries total). **Fixed in PR #0 follow-up:** `DATA_CARD.md` now states the six-case count and marks the file internal-only; the frozen JSONL is unchanged and must never be re-exported publicly. | `ml/eval/golden/cases.jsonl` rows 1, 2, 3, 15, 16, 37; `src/data/trained-properties.json:443,3023`; `docs/ml/DATA_CARD.md`. |
+| 11 | `ml/eval/golden_v2/cases.jsonl` is EMPTY; gate ≥75 + ≥75, `humanReviewed:true`, zero leakage | **Correct.** `scripts/check-golden-v2.ts:155` enforces `humanReviewed: true`; `:186-193` enforces 75/75. **Fixed in PR #0 follow-up:** the script now also rejects host/domainHash overlap with the frozen v1 golden set (`--golden-v1`), as `golden_v2/README.md:12-14` requires. | `scripts/check-golden-v2.ts`, `tests/golden-v2-check.test.ts`, `ml/eval/golden_v2/README.md:10-32`. |
 | 12 | `src/data/trained-properties.json` = 311 properties | **Correct.** | Parsed as a 311-element array. |
-| 13 | "no in-memory schedulers / setInterval in serverless" (global rule) | **Existing violation to remove, not to copy:** `platform/worker.ts:118-154` uses `setInterval` plus `void tick().catch(...)`, and `platform/worker.ts:63` uses `void deps.patches!.put(patch)`. The v4 tick must not inherit these. | `platform/worker.ts:63,118-154`. |
+| 13 | "no in-memory schedulers / setInterval in serverless" (global rule) | **Partly fixed in PR #0 follow-up:** the unawaited patch write is gone and `start()` is documented as long-running-worker-only. The `setInterval` poller remains for the standalone worker; the v4 cron-signed tick must call `tick()` and never `start()`. | `platform/worker.ts:47-67,146-158`. |
 
 ### Additional risks found while reading
 
-- **Risk tiers disagree across layers.** `ai/patch/validator.ts:27-47` calls `canonical_url`
-  `medium` and `json_ld_schema` `medium`; `healing/triage.ts:19-39` calls `canonical_url`
-  `high` and `json_ld_schema` `low`. `healing/pipeline.ts:70` takes the conservative maximum,
-  so a schema-only fix is `medium` at deploy time and can **never** be auto-approved under a
-  `low` ceiling, despite `docs/SELF_HEALING_PIPELINE.md:67` listing "missing basic JSON-LD" as
-  low risk. Resolve in WS1 (recommend: one risk table in `healing/triage.ts`; validator imports it).
+- **Risk tiers disagreed across layers — fixed in PR #0 follow-up.** `ai/patch/validator.ts` now
+  imports `FIELD_TRIAGE_RISK` from `healing/triage.ts`, so both layers use the same table:
+  `canonical_url` is `high`, `json_ld_schema` is `low`, `title` is `medium`. A schema-only fix is
+  now genuinely `low` at deploy time, matching `docs/SELF_HEALING_PIPELINE.md:67`, while title and
+  canonical changes stay gated.
 - **RLS is enabled but has no policies.** `supabase/migrations/0001_init.sql` and `0005_enterprise_clients.sql`
   call `enable row level security` without any `create policy`; `src/lib/supabase.ts:12-13` uses
   `SUPABASE_SERVICE_ROLE_KEY`, which bypasses RLS entirely. Adding policies alone would not
@@ -49,11 +51,22 @@ correction or qualification.
 - **Existing platform state is not durable across instances.** `src/lib/platform/runtime.ts`
   caches a singleton on `globalThis` backed by `.platform-data` NDJSON (or `/tmp` on Vercel).
   This is why overlapping ticks can double-run today.
-- **Unawaited writes exist in the current worker.** `platform/worker.ts:63` uses
-  `void deps.patches!.put(patch)`, and `platform/gateway.ts:557` calls `patches.put(patch)`
-  without awaiting it. The v4 tick must not inherit either pattern.
+- **Unawaited writes in the current worker — fixed in PR #0 follow-up.** `platform/worker.ts`
+  now calls the synchronous `PatchStore.put` directly inside the callback. The v4 tick must still
+  avoid `void db…`/`void fetch…` patterns for async writes.
 - **No `vercel.json` exists.** Scheduling must be added explicitly (Vercel Cron or GitHub
   Actions calling a signed endpoint).
+
+### PR #0 follow-up disposition
+
+Fixed in this PR: router allow-list (§1 #6), stale data-card counts (§1 #9), client-data warning
+(§1 #10), golden-v1 leakage guard (§1 #11), risk-tier unification (Additional risks), and the
+unawaited patch write (§1 #13).
+
+Still open and deliberately **not** guessed: RLS policies and tenant mapping (§2.2 — operator
+decision), `vercel.json` / cron choice (§2.1 — operator decision), public-benchmark client scrubbing
+(WS4), exact Qwen3.5 repo id/licence and any retrain (WS3), and the `/api/operator/tick` lease
+design (WS1).
 
 ---
 
@@ -154,7 +167,8 @@ used in request paths. `operator_events` is append-only: only `insert` is grante
 5. "Learn" is not wired: rejection/edit does not produce a training triple.
 6. No per-property Operator page, diff-view inbox, deployment history/rollback button, outcome
    chart, or pending-approval digest.
-7. Risk-tier tables disagree (see §1).
+7. ~~Risk-tier tables disagree~~ **Fixed in PR #0 follow-up** — validator now imports the single
+   table from `healing/triage.ts` (see §1).
 
 ### Proposed data model (migration `supabase/migrations/0006_operator_v4.sql`)
 
@@ -316,13 +330,15 @@ No new persisted tables in WS2. Extend the pure contracts:
 1. **Stop condition:** golden_v2 is empty. `propose_golden_v2.py --in <held-out>` needs a
    held-out input file that does not exist in the repo; 75+75 reviewed cases cannot be
    manufactured here. Report progress only; never set `humanReviewed: true`.
-2. `scripts/check-golden-v2.ts` lacks the v1-golden leakage check required by its README.
+2. ✅ **Fixed in PR #0 follow-up:** `scripts/check-golden-v2.ts` now enforces the v1-golden
+   host/hash exclusion required by its README.
 3. No `docs/ml/ADAPTER_LIMIT_REPORT.md` yet; no per-task adapter vs frontier vs deterministic
    comparison with confidence intervals. **Do not proceed past this report unless the adapter is
    demonstrably the bottleneck on named tasks.**
 4. Exact `Qwen/Qwen3.5-*` repo id and licence card are unverified.
-5. `routeTask()` is not the adapter gate (§1 #6); WS3 must not "move" tasks by editing only the
-   router — `src/core/claude.ts`, registry `readyTasks` (D-036), and validator fallback must agree.
+5. `routeTask()` is no longer an allow-list leak (§1 #6 — fixed in PR #0 follow-up), but it is
+   still not the serving gate; WS3 must not "move" tasks by editing only the router —
+   `src/core/claude.ts`, registry `readyTasks` (D-036), and validator fallback must agree.
 
 ### Proposed data model
 
@@ -366,7 +382,8 @@ No new application tables. Artifacts:
 
 ### PR series / docs
 
-- PR 3a: golden_v2 leakage check + review queue + progress report (may end at "blocked on review").
+- PR 3a: golden_v2 review queue + progress report (may end at "blocked on review"; the leakage
+  check landed in PR #0 follow-up).
 - PR 3b: adapter-limit evidence report (stop if it does not justify a change).
 - PR 3c: Experiment A (Qwen3.5) behind gates.
 - PR 3d: Experiment B (Tier 2 canary) behind gates.
