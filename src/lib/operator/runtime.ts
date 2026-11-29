@@ -22,6 +22,7 @@ import { buildSnapshotFromHtml, runAudit } from "../../../rules/index.ts";
 import type { AuditReport } from "../../../rules/types.ts";
 import {
   createSupabaseApprovalQueue,
+  createSupabaseDeploymentRecorder,
   createSupabaseHealingEventBus,
   createSupabaseIssueSink,
   createSupabaseRollbackStore,
@@ -82,11 +83,12 @@ function productionRuntime(): OperatorTickRuntime {
       tenantId: context.scope.tenantId,
       propertyId: context.scope.propertyId,
     };
-    const [events, approvals, rollbackStore, issueSink] = await Promise.all([
+    const [events, approvals, rollbackStore, issueSink, deployments] = await Promise.all([
       createSupabaseHealingEventBus(scope),
       createSupabaseApprovalQueue(scope),
       createSupabaseRollbackStore(scope),
       createSupabaseIssueSink(scope),
+      createSupabaseDeploymentRecorder(scope),
     ]);
 
     const { platform } = await getPlatformRuntime();
@@ -101,8 +103,10 @@ function productionRuntime(): OperatorTickRuntime {
       rollbackStore,
       now: () => new Date().toISOString(),
       onResult: async (result) => {
-        // Failed verification rolls back and opens/reopens an issue for the
-        // same property; it is never reported as a success.
+        // One durable deployment row per run feeds the Operator UI's history and
+        // one-call rollback. A failed verification is recorded as `failed` and
+        // also opens/reopens an issue for the same property — never as success.
+        await deployments.record(result);
         if (result.status === "rolled_back" && result.verification) {
           await issueSink.openFailedVerificationIssue(failedVerificationIssueInput(result));
         }

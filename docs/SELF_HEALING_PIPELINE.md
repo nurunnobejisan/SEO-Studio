@@ -263,13 +263,34 @@ without sending anything. `tests/operator-api.test.ts`,
 `tests/operator-digest-migration.test.ts` and `tests/operator-ui.test.ts` cover
 isolation, exact restore, idempotency, the RLS guard and a tenant-neutral SSR.
 
-## Remaining Phase 4 items
+### WS1 follow-up — durable deployment ledger
 
-- Host the scheduler worker (BullMQ / Cloud Scheduler) that drains due jobs and
-  calls `runHealingPipeline`, wired to CMS publish webhooks.
-- Back `RollbackStore` with PostgreSQL/Redis instead of memory.
+The `deployments` table had readers (Operator UI state, one-call rollback) but no
+writer, so it stayed empty in production. `createSupabaseDeploymentRecorder`
+(`healing/supabase-adapters.ts`) now writes exactly one tenant/property-scoped row
+per healed run, keyed by `idempotency_key = runId`; `src/lib/operator/runtime.ts`
+awaits it in `onResult` before the tick completes. Everything is derived from the
+claimed job scope — no browser-supplied tenant id. A successful deploy is
+`deployed`, a failed re-verification is `failed` (with verification errors, after
+the exact snapshot rollback and `healing_issues` write), and a run that never
+attempted deployment writes no row. Retries deduplicate. This makes the Operator
+deployment list and rollback real, and satisfies ADR §3 acceptance #3. Covered by
+`tests/operator-deployment-ledger.test.ts` and the updated two-tenant
+`tests/operator-e2e.test.ts`. No new migration is needed: migration `0006` already
+defines the table and its RLS policy.
+
+## Earlier Phase 4 items (historical — mostly delivered by WS1)
+
+These predated the v4 roadmap; the parenthetical notes record what actually
+shipped so they are not mistaken for outstanding work:
+
+- Host the scheduler worker that drains due jobs and calls `runHealingPipeline`
+  (delivered by PR 1b/1c as the signed `/api/operator/tick` + Vercel Cron; the
+  long-running `platform/worker.ts start()` remains an alternative).
+- Back `RollbackStore` with PostgreSQL/Redis instead of memory (delivered:
+  Supabase `rollback_snapshots` with RLS in production).
 - Wire the Chrome-extension side panel to `HealingEventBus` and the approval
-  queue (approve/reject + live diff preview; the diff is already produced by
-  `previewPatchDiff`).
+  queue (still open; the diff is produced by `previewPatchDiff`).
 - Surface `HealingRunResult` as a dashboard with before/after diffs, per-run
-  timeline and one-click manual rollback.
+  timeline and one-click manual rollback (dashboard and one-call rollback shipped
+  in PR 1d; before/after diff rendering is still open).
