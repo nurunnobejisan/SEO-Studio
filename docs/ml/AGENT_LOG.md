@@ -712,3 +712,9 @@ PR #130's Node CI failed the orphan-module gate because the predict-only
 classifier port is intentionally not imported (D-044). Added a narrow, tested
 allow-list entry in `scripts/find-orphans.py` (D-049); no app routing changed
 and no additional dormant modules are permitted implicitly. Merge after PR #130.
+## WP9 follow-up — weekly workflow guard (`ml/v2-wp9-weekly-workflow-guard`)
+
+Added `tests/python/test_ml_weekly_workflow.py` (D-050) to enforce the
+scheduled-job hard limits from the workflow itself: build datasets and open a
+reports-only PR, nothing else. No workflow behaviour, trigger, permission or
+secret changed. Merge after PR #137 (which carries the orphan-gate fix).
