@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { apiFetch } from "@/lib/api";
+import { apiErrorMessage, apiFetch } from "@/lib/api";
 import { downloadBase64WithCountdown, downloadTextWithCountdown } from "@/lib/download-manager";
 import { Button } from "@/components/ui/index";
 import { PanelCard as Card } from "@/components/data/index";
@@ -97,7 +97,7 @@ export function AutoPilotModal({
       };
     };
     if (!startRes.ok || !startJson.data) {
-      throw new Error(startJson.error || "Site crawl failed to start.");
+      throw new Error(apiErrorMessage(startJson) || "Site crawl failed to start.");
     }
 
     let current = startJson.data;
@@ -124,7 +124,7 @@ export function AutoPilotModal({
         };
       };
       if (!stepRes.ok || !stepJson.data) {
-        throw new Error(stepJson.error || "Site crawl batch failed.");
+        throw new Error(apiErrorMessage(stepJson) || "Site crawl batch failed.");
       }
       current = stepJson.data;
       updateStep("site-crawl", {
@@ -197,7 +197,7 @@ export function AutoPilotModal({
             };
           };
           if (!res.ok || !json.data) {
-            throw new Error(json.error || `${step.label} failed`);
+            throw new Error(apiErrorMessage(json) || `${step.label} failed`);
           }
           const isFlagged = json.status === "Flagged" || (json.flags?.length ?? 0) > 0;
           updateStep(step.id, {

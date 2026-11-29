@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { apiErrorMessage } from "@/lib/api";
 import { useSearchParams } from "next/navigation";
 import { Globe, Play } from "lucide-react";
 import { DataTable, FilterTabs, InlineAlert, KpiTile, PageHeader } from "@/components/data/index";
@@ -86,7 +87,7 @@ export function AuditPagesClient() {
 
       const crawlJson = await crawlRes.json();
       if (!crawlRes.ok) {
-        throw new Error(crawlJson.error || "Site crawl failed.");
+        throw new Error(apiErrorMessage(crawlJson) || "Site crawl failed.");
       }
 
       const summary = crawlJson.data?.siteSummary ?? {};

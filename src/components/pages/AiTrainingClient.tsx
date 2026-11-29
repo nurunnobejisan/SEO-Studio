@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { apiErrorMessage } from "@/lib/api";
 import Link from "next/link";
 import { Plus, RotateCcw } from "lucide-react";
 import { DataTable, InlineAlert, KpiTile, PageHeader } from "@/components/data/index";
@@ -111,7 +112,7 @@ export function AiTrainingClient() {
         }),
       });
       const json = (await res.json()) as { error?: string; rules?: TrainingRule[]; history?: TrainingChangeEntry[] };
-      if (!res.ok) throw new Error(json.error || "Could not save rule.");
+      if (!res.ok) throw new Error(apiErrorMessage(json) || "Could not save rule.");
       if (json.rules) setRules(json.rules);
       if (json.history) setHistory(json.history);
       setFeedbackText("");

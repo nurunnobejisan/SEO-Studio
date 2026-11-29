@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { apiErrorMessage } from "@/lib/api";
 import { Download, Image as ImageIcon, Play } from "lucide-react";
 import { DataTable, FilterTabs, InlineAlert, KpiTile, PageHeader } from "@/components/data/index";
 import { CrawlPulseScene } from "@/components/motion/TelemetryScenes";
@@ -77,7 +78,7 @@ export function ImagesAuditClient() {
       });
       const data = (await res.json()) as ImageAuditResponse;
       if (!res.ok || !data.success) {
-        throw new Error(data.error || "Image optimization audit failed.");
+        throw new Error(apiErrorMessage(data) || "Image optimization audit failed.");
       }
       setResult(data);
     } catch (err) {

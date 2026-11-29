@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { apiErrorMessage } from "@/lib/api";
 import { Map, Play } from "lucide-react";
 import { DataTable, FilterTabs, InlineAlert, KpiTile, PageHeader } from "@/components/data/index";
 import { CrawlPulseScene } from "@/components/motion/TelemetryScenes";
@@ -63,7 +64,7 @@ export function SitemapAuditClient() {
       });
       const data = await res.json();
       if (!res.ok || data.error) {
-        throw new Error(data.error || "Failed to inspect sitemap.");
+        throw new Error(apiErrorMessage(data) || "Failed to inspect sitemap.");
       }
       setResult(data as SitemapAuditResult);
       setSelectedCategory("All");

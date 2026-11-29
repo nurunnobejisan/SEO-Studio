@@ -22,6 +22,7 @@ import {
   Input,
   Switch,
 } from "@/components/ui";
+import { apiErrorMessage } from "@/lib/api";
 
 interface Property {
   id: string;
@@ -118,7 +119,7 @@ async function api<T>(url: string, init?: RequestInit): Promise<T> {
   });
   const body = await response.json().catch(() => ({}));
   if (!response.ok) {
-    throw new Error(String((body as { error?: string }).error) || `Request failed (${response.status})`);
+    throw new Error(apiErrorMessage(body) || `Request failed (${response.status})`);
   }
   return body as T;
 }

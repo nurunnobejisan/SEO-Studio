@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { apiErrorMessage } from "@/lib/api";
 import type { FullWebsiteAuditReport } from "@/core/full-audit/types";
 import type { TaskStatus } from "@/tasks/tasks.config";
 import {
@@ -208,7 +209,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       });
       const json = (await res.json()) as { error?: string; property?: ActiveProperty };
       if (!res.ok || !json.property) {
-        throw new Error(json.error || "Could not auto-detect property from URL.");
+        throw new Error(apiErrorMessage(json) || "Could not auto-detect property from URL.");
       }
       selectProperty(json.property);
       return json.property;
@@ -302,7 +303,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
           report?: FullWebsiteAuditReport;
         };
         if (!res.ok || !json.report) {
-          throw new Error(json.details || json.error || "Full website audit failed.");
+          throw new Error(apiErrorMessage(json) || "Full website audit failed.");
         }
 
         setAuditReport((prev) => {

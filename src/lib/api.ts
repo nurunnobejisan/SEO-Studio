@@ -1,6 +1,39 @@
 /** Typed API & fetch helpers with operator bearer token injection for internal Next.js routes. */
 
 export const OPERATOR_TOKEN_STORAGE_KEY = "seo_studio_api_bearer_token";
+
+/**
+ * Extracts a human-readable message from an API error body.
+ *
+ * Internal routes use both `{ error: "text" }` and
+ * `{ error: { code, message } }`; interpolating either shape directly produces
+ * `[object Object]`. Returns `undefined` when no displayable text is available,
+ * so callers can supply their own fallback.
+ */
+export function apiErrorMessage(body: unknown): string | undefined {
+  if (!body || typeof body !== "object") return undefined;
+
+  const error = (body as Record<string, unknown>).error;
+  if (typeof error === "string") {
+    return error.trim() || undefined;
+  }
+  if (!error || typeof error !== "object") return undefined;
+
+  const record = error as Record<string, unknown>;
+  const code = typeof record.code === "string" ? record.code.trim() : "";
+  const message = typeof record.message === "string" ? record.message.trim() : "";
+
+  if (code === "unauthorized") {
+    return "You're not signed in. Open /sign-in and enter the operator token.";
+  }
+  if (code === "operator_auth_unconfigured") {
+    const configHint =
+      "Set PLATFORM_SESSION_SECRET, PLATFORM_OPERATOR_TOKEN and SEO_STUDIO_API_BEARER_TOKEN " +
+      "in Vercel for both Production and Preview.";
+    return message ? `${message} ${configHint}` : `Operator authentication is not configured. ${configHint}`;
+  }
+  return message || code || undefined;
+}
 const EXTENSION_SYNC_CONFIG_KEY = "seo_studio_api_sync_config";
 
 /** Reads the operator bearer token saved in client config storage, if any. */
@@ -70,9 +103,9 @@ export async function postJson<T>(url: string, body: unknown): Promise<T> {
     headers,
     body: JSON.stringify(body),
   });
-  const data = (await res.json().catch(() => ({}))) as { error?: string };
+  const data: unknown = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error(data.error ?? `${url} failed (${res.status})`);
+    throw new Error(apiErrorMessage(data) || `${url} failed (${res.status})`);
   }
   return data as T;
 }
@@ -83,9 +116,9 @@ export async function postFormData<T>(url: string, form: FormData): Promise<T> {
     headers: operatorAuthHeaders(),
     body: form,
   });
-  const data = (await res.json().catch(() => ({}))) as { error?: string };
+  const data: unknown = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error(data.error ?? `${url} failed (${res.status})`);
+    throw new Error(apiErrorMessage(data) || `${url} failed (${res.status})`);
   }
   return data as T;
 }
