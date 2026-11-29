@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { HILTON_BRANDS, isHalfAndHalfEligible } from "@/config/hilton-rules";
 import portfolioProperties from "@/data/trained-properties.json";
+import { cleanTrainedProperties } from "@/data/property-hygiene";
 import { DEFAULT_RULES } from "@/config/rules";
 import { BUCKETS } from "@/lib/engine/bucket";
 import type { Property, SitemapPage, TemplateId } from "@/lib/types";
@@ -25,7 +26,19 @@ interface PortfolioEntry {
   backlinkSlidesUrl?: string;
 }
 
-const PORTFOLIO = portfolioProperties as PortfolioEntry[];
+// Template rows / empty-url stubs are filtered defensively (see property-hygiene).
+const PORTFOLIO = cleanTrainedProperties(portfolioProperties as PortfolioEntry[]);
+
+/**
+ * Index of the portfolio entry matching the current property. Name alone is
+ * ambiguous: the taxonomy keeps same-name properties (vanity vs brand.com), so
+ * match name + url first and fall back to name only.
+ */
+function findPortfolioIndex(name: string | undefined, url: string | undefined): number {
+  if (!name) return -1;
+  const exact = PORTFOLIO.findIndex((p) => p.name === name && p.url === (url ?? ""));
+  return exact !== -1 ? exact : PORTFOLIO.findIndex((p) => p.name === name);
+}
 
 export function PropertySetup({
   property,
@@ -58,8 +71,9 @@ export function PropertySetup({
 
   const set = <K extends keyof Property>(k: K, v: Property[K]) => onChange({ ...property, [k]: v });
 
-  function selectPortfolioProperty(name: string) {
-    const picked = PORTFOLIO.find((p) => p.name === name);
+  function selectPortfolioProperty(indexValue: string) {
+    // Option values are PORTFOLIO indexes, not names — two entries can share a name.
+    const picked = indexValue === "" ? undefined : PORTFOLIO[Number(indexValue)];
     if (!picked) return;
     const metaNotes = [
       picked.propertyType || picked.category ? `Type: ${picked.propertyType || picked.category}` : "",
@@ -79,7 +93,7 @@ export function PropertySetup({
   }
 
   return (
-    <Card title="1. Property Setup" subtitle="Quick-pick from your 132 trained client properties or enter details manually.">
+    <Card title="1. Property Setup" subtitle={`Quick-pick from your ${PORTFOLIO.length} trained client properties or enter details manually.`}>
       <div className="mb-5 rounded-2xl border border-slate-200 bg-slate-50/80 p-4">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
           <label className="text-caption font-bold uppercase tracking-wider text-slate-600">
@@ -95,12 +109,15 @@ export function PropertySetup({
         </div>
         <select
           className="input bg-white"
-          value={PORTFOLIO.some((p) => p.name === property.name) ? property.name : ""}
+          value={(() => {
+            const i = findPortfolioIndex(property.name, property.url);
+            return i === -1 ? "" : String(i);
+          })()}
           onChange={(e) => selectPortfolioProperty(e.target.value)}
         >
           <option value="">Select a property from portfolio ({PORTFOLIO.length})…</option>
           {filteredPortfolio.map((p) => (
-            <option key={`${p.name}-${p.url}`} value={p.name}>
+            <option key={`${p.name}-${p.url}`} value={String(PORTFOLIO.indexOf(p))}>
               {p.name}
               {p.category || p.propertyType ? ` [${p.category || p.propertyType}]` : ""}
               {p.city && p.state ? ` — ${p.city}, ${p.state}` : ""}
@@ -108,7 +125,7 @@ export function PropertySetup({
           ))}
         </select>
         {(() => {
-          const activeEntry = PORTFOLIO.find((p) => p.name === property.name);
+          const activeEntry = PORTFOLIO[findPortfolioIndex(property.name, property.url)];
           if (!activeEntry?.slidesUrl && !activeEntry?.backlinkSlidesUrl) return null;
           return (
             <div className="mt-2 flex flex-wrap gap-4 text-caption text-slate-600">

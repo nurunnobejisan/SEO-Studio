@@ -65,6 +65,12 @@ describe("SSRF: private / reserved address classification", () => {
   it("normalizes a public URL", async () => {
     await expect(assertEgressAllowed("https://example.com/path")).resolves.toBe("https://example.com/path");
   });
+
+  // DNS is stubbed by tests/setup/hermetic-dns.ts, so these are deterministic.
+  it("blocks a public-looking hostname that resolves to private space (DNS rebinding)", async () => {
+    await expect(assertEgressAllowed("https://rebind.private.test/")).rejects.toBeInstanceOf(EgressBlockedError);
+    await expect(assertEgressAllowed("https://rebind.loopback.test/")).rejects.toBeInstanceOf(EgressBlockedError);
+  });
 });
 
 describe("Rate limiting", () => {

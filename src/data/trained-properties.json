@@ -1069,17 +1069,6 @@
     "status": "Active"
   },
   {
-    "name": "Hotel Elysium",
-    "brand": "Independent",
-    "city": "",
-    "state": "",
-    "url": "",
-    "propertyType": "Independent",
-    "category": "SMB Independent",
-    "projectType": "Ongoing",
-    "status": "Active"
-  },
-  {
     "name": "Hotel Per La (Brand)",
     "brand": "Soft Brand",
     "city": "",
@@ -1227,17 +1216,6 @@
     "propertyType": "Branded",
     "category": "Branded",
     "projectType": "Backlink",
-    "status": "Active"
-  },
-  {
-    "name": "Klondike Cabins",
-    "brand": "Independent",
-    "city": "",
-    "state": "",
-    "url": "",
-    "propertyType": "Independent",
-    "category": "SMB Independent",
-    "projectType": "Ongoing",
     "status": "Active"
   },
   {
@@ -1557,17 +1535,6 @@
       "perplexity"
     ],
     "notes": "Boutique beachfront property on Okaloosa Island featuring The Remedy restaurant, oceanfront balconies, and Hilton Honors integration."
-  },
-  {
-    "name": "Template",
-    "brand": "Independent",
-    "city": "",
-    "state": "",
-    "url": "",
-    "propertyType": "",
-    "category": "",
-    "projectType": "",
-    "status": ""
   },
   {
     "name": "Tempo Washington DC Downtown - DCALL (OTO)",

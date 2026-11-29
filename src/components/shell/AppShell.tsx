@@ -18,6 +18,14 @@ import {
 } from "lucide-react";
 import { BrandMark } from "@/components/BrandMark";
 import { SignalPulse } from "@/components/motion";
+import { aiStatusLabel, type AiEngineState } from "./ai-status";
+
+const AI_STATE_TONE: Record<AiEngineState, "brand" | "success" | "warning" | "error"> = {
+  loading: "brand",
+  ready: "success",
+  not_configured: "warning",
+  error: "error",
+};
 import {
   Avatar,
   AvatarFallback,
@@ -340,7 +348,7 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
               <div className="flex items-center justify-between px-1">
                 <span className="text-caption font-semibold text-sidebar-text">SEO &amp; GEO Studio</span>
                 <span className="inline-flex items-center gap-1.5 text-caption text-sidebar-text/70">
-                  <SignalPulse tone="brand" active={aiStatus.loaded} />
+                  <SignalPulse tone={AI_STATE_TONE[aiStatus.state]} active={aiStatus.state === "ready"} />
                   v3.0
                 </span>
               </div>
@@ -354,7 +362,21 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
             />
           </div>
 
-          <div className="border-t border-sidebar-active pt-3 text-caption text-sidebar-text/70">
+          <div className="space-y-1.5 border-t border-sidebar-active pt-3 text-caption text-sidebar-text/70">
+            <div className="flex items-center justify-between gap-2 px-1" aria-live="polite">
+              <span className="truncate" title={aiStatus.provider || undefined}>
+                {aiStatusLabel(aiStatus)}
+              </span>
+              {aiStatus.state === "error" && (
+                <button
+                  type="button"
+                  onClick={() => void refreshRuns()}
+                  className="shrink-0 font-medium text-brand hover:underline"
+                >
+                  Retry
+                </button>
+              )}
+            </div>
             <div className="flex items-center justify-between px-1">
               <span>Training rules</span>
               <Link href="/settings/ai-training" className="nums font-medium text-brand hover:underline">

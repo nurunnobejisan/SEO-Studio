@@ -108,11 +108,16 @@ export async function GET(req: Request) {
     hasOperatorToken(req),
   ]);
   const history = listChangeHistory();
+  // Counts are safe to expose publicly; rule text is operator-only. The shell
+  // footer and dashboard read activeRulesCount so public visitors no longer
+  // see "0 active" just because the `rules` array is withheld.
+  const activeRulesCount = rules.filter((r) => r.active).length;
 
   if (!authenticated) {
     return NextResponse.json({
       authenticated: false,
       rulesCount: rules.length,
+      activeRulesCount,
       historyCount: history.length,
       provider: getActiveAiProviderLabel(),
       // True only when the keyless Pollinations fallback was explicitly opted in.
@@ -124,6 +129,7 @@ export async function GET(req: Request) {
     authenticated: true,
     rules,
     rulesCount: rules.length,
+    activeRulesCount,
     historyCount: history.length,
     provider: getActiveAiProviderLabel(),
     // True only when the keyless Pollinations fallback was explicitly opted in.

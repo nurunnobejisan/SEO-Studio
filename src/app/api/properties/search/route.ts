@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import trainedPropertiesData from "@/data/trained-properties.json";
+import { cleanTrainedProperties } from "@/data/property-hygiene";
 
 export interface PropertySummary {
   name: string;
@@ -10,7 +11,9 @@ export interface PropertySummary {
   category?: string;
 }
 
-const PROPERTIES = trainedPropertiesData as PropertySummary[];
+// Defensive: template rows / empty-url stubs never reach the picker even if
+// they slip back into the JSON (CI also guards the file itself).
+const PROPERTIES = cleanTrainedProperties(trainedPropertiesData as PropertySummary[]);
 
 /**
  * Searches trained client properties server-side so client bundles never

@@ -3,6 +3,16 @@
 import * as React from "react";
 import type { FullWebsiteAuditReport } from "@/core/full-audit/types";
 import type { TaskStatus } from "@/tasks/tasks.config";
+import {
+  AI_STATUS_TIMEOUT_MS,
+  INITIAL_AI_STATUS,
+  deriveAiEngineStatus,
+  failedAiEngineStatus,
+  type AiEngineStatus,
+  type AiTrainingStatusResponse,
+} from "./ai-status";
+
+export type { AiEngineStatus, AiEngineState } from "./ai-status";
 
 export interface ActiveProperty {
   name: string;
@@ -19,13 +29,6 @@ export interface TaskRunSummary {
   outputUrl: string | null;
   flags: Array<{ code: string; message: string; severity: string }>;
   createdAt: string;
-}
-
-export interface AiEngineStatus {
-  provider: string;
-  activeRules: number;
-  providerIsFreeOnline: boolean;
-  loaded: boolean;
 }
 
 export interface AuditHistoryEntry {
@@ -83,12 +86,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   const [commandPaletteOpen, setCommandPaletteOpen] = React.useState(false);
   const [latestRuns, setLatestRuns] = React.useState<Record<string, TaskRunSummary>>({});
   const [runsLoaded, setRunsLoaded] = React.useState(false);
-  const [aiStatus, setAiStatus] = React.useState<AiEngineStatus>({
-    provider: "",
-    activeRules: 0,
-    providerIsFreeOnline: false,
-    loaded: false,
-  });
+  const [aiStatus, setAiStatus] = React.useState<AiEngineStatus>(INITIAL_AI_STATUS);
 
   const [auditReport, setAuditReport] = React.useState<FullWebsiteAuditReport | null>(null);
   const [previousAuditReport, setPreviousAuditReport] = React.useState<FullWebsiteAuditReport | null>(null);
@@ -220,33 +218,42 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const refreshRuns = React.useCallback(async () => {
-    try {
-      const [summaryRes, trainingRes] = await Promise.all([
-        fetch("/api/tasks/summary", { cache: "no-store" }),
-        fetch("/api/ai-training", { cache: "no-store" }),
-      ]);
-      if (summaryRes.ok) {
-        const data = (await summaryRes.json()) as { runs?: Record<string, TaskRunSummary> };
-        if (data.runs) setLatestRuns(data.runs);
+    // The two requests settle independently: a slow or failing training
+    // endpoint must never block run summaries, and the AI indicator must always
+    // reach a terminal state (ready / not_configured / error).
+    const loadSummary = async () => {
+      try {
+        const summaryRes = await fetch("/api/tasks/summary", { cache: "no-store" });
+        if (summaryRes.ok) {
+          const data = (await summaryRes.json()) as { runs?: Record<string, TaskRunSummary> };
+          if (data.runs) setLatestRuns(data.runs);
+        }
+      } catch {
+        // ignore transient network errors
+      } finally {
+        setRunsLoaded(true);
       }
-      if (trainingRes.ok) {
-        const tData = (await trainingRes.json()) as {
-          provider?: string;
-          providerIsFreeOnline?: boolean;
-          rules?: Array<{ active: boolean }>;
-        };
-        setAiStatus({
-          provider: tData.provider || "Provider not configured",
-          activeRules: (tData.rules ?? []).filter((r) => r.active).length,
-          providerIsFreeOnline: tData.providerIsFreeOnline === true,
-          loaded: true,
+    };
+
+    const loadAiStatus = async () => {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), AI_STATUS_TIMEOUT_MS);
+      try {
+        const trainingRes = await fetch("/api/ai-training", {
+          cache: "no-store",
+          signal: controller.signal,
         });
+        if (!trainingRes.ok) throw new Error(`HTTP ${trainingRes.status}`);
+        const tData = (await trainingRes.json()) as AiTrainingStatusResponse;
+        setAiStatus(deriveAiEngineStatus(tData));
+      } catch {
+        setAiStatus((prev) => failedAiEngineStatus(prev));
+      } finally {
+        clearTimeout(timer);
       }
-    } catch {
-      // ignore transient network errors
-    } finally {
-      setRunsLoaded(true);
-    }
+    };
+
+    await Promise.all([loadSummary(), loadAiStatus()]);
   }, []);
 
   React.useEffect(() => {

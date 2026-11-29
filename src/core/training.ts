@@ -278,10 +278,13 @@ export async function listTrainingRules(taskId?: string | null): Promise<AiTrain
   const missingSeeds = DEFAULT_SEED_RULES.filter((seed) => !dbIds.has(seed.id));
 
   if (missingSeeds.length > 0) {
-    // Auto-seed newly added core rules into Supabase
-    void db
-      .from("ai_training_rules")
-      .upsert(
+    // Auto-seed newly added core rules into Supabase. Awaited on purpose: on
+    // serverless (Vercel) the function may be frozen as soon as the response is
+    // returned, so a fire-and-forget write can silently never land. A failed
+    // seed is logged and never fails the read — the seeds are still returned
+    // from memory below.
+    try {
+      const { error: seedError } = await db.from("ai_training_rules").upsert(
         missingSeeds.map((seed) => ({
           id: seed.id,
           task_id: seed.taskId,
@@ -292,8 +295,13 @@ export async function listTrainingRules(taskId?: string | null): Promise<AiTrain
           active: seed.active,
           created_at: seed.createdAt,
         }))
-      )
-      .then(undefined, () => {});
+      );
+      if (seedError) {
+        console.warn("[training] seed upsert failed:", seedError.message);
+      }
+    } catch (seedErr) {
+      console.warn("[training] seed upsert failed:", seedErr instanceof Error ? seedErr.message : seedErr);
+    }
   }
 
   const combined = [...dbRows, ...missingSeeds];
