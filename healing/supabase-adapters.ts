@@ -868,3 +868,75 @@ export async function createSupabaseIssueSink(scope: OperatorScope): Promise<Ope
     },
   };
 }
+
+/* ------------------------------------------------------- deployment ledger --- */
+
+/**
+ * Writes one durable, tenant-scoped `deployments` row per healed run. The table
+ * is the source for the Operator UI's deployment list and one-call rollback, so
+ * a run that deploys (or attempts to) must be recorded exactly once.
+ */
+export interface OperatorDeploymentRecorder {
+  record(
+    result: HealingRunResult,
+  ): Promise<{ id: string; status: string; deduplicated: boolean } | null>;
+}
+
+function deploymentStatusFor(result: HealingRunResult): string | null {
+  if (!result.deployment && !result.verification) return null;
+  // A failed re-verification auto-rolls back; the ADR requires the deployment
+  // itself to be marked failed (the rollback is audited separately as an event).
+  if (result.status === "rolled_back") return "failed";
+  if (result.status === "deployed") return "deployed";
+  if (result.status === "queued") return "queued";
+  if (result.status === "failed") return "failed";
+  return null; // rejected/awaiting approval: no deployment to record
+}
+
+export async function createSupabaseDeploymentRecorder(
+  scope: OperatorScope,
+): Promise<OperatorDeploymentRecorder> {
+  await assertOperatorScope(scope);
+  const { client, tenantId, propertyId } = scope;
+
+  return {
+    async record(result) {
+      const status = deploymentStatusFor(result);
+      if (!status) return null;
+      const key = result.runId;
+
+      const { data: existing, error: readError } = await client
+        .from("deployments")
+        .select("*")
+        .eq("tenant_id", tenantId)
+        .eq("property_id", propertyId)
+        .eq("idempotency_key", key)
+        .maybeSingle();
+      if (readError) throw new Error(`failed to read deployment: ${stringifyError(readError)}`);
+      if (existing) {
+        return { id: String(existing.id), status: String(existing.status), deduplicated: true };
+      }
+
+      const { data, error } = await client
+        .from("deployments")
+        .insert({
+          tenant_id: tenantId,
+          property_id: propertyId,
+          cms_target: result.targetUrl,
+          snapshot_id: result.snapshotId,
+          status,
+          applied: result.deployment?.applied ?? 0,
+          errors: result.verification?.errors ?? result.deployment?.errors ?? [],
+          idempotency_key: key,
+          deployed_at: result.deployment?.timestamp ?? result.finishedAt,
+          created_at: result.startedAt,
+          updated_at: result.finishedAt,
+        })
+        .select()
+        .single();
+      if (error) throw new Error(`failed to record deployment: ${stringifyError(error)}`);
+      if (!data) throw new Error("failed to record deployment: no row returned");
+      return { id: String(data.id), status, deduplicated: false };
+    },
+  };
+}

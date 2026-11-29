@@ -10,6 +10,7 @@ import { createCustomConnector, createMemoryPatchRegistry } from "../cms/index.t
 import type { CmsTarget } from "../cms/types.ts";
 import {
   createSupabaseApprovalQueue,
+  createSupabaseDeploymentRecorder,
   createSupabaseHealingEventBus,
   createSupabaseIssueSink,
   createSupabaseRollbackStore,
@@ -87,11 +88,12 @@ function seeded() {
 
 async function runFor(client: FakeOperatorSupabase, url: string, tenant: string, property: string, verifyOk: boolean) {
   const scope = { client, tenantId: tenant, propertyId: property };
-  const [events, approvals, rollbackStore, issueSink] = await Promise.all([
+  const [events, approvals, rollbackStore, issueSink, deployments] = await Promise.all([
     createSupabaseHealingEventBus(scope),
     createSupabaseApprovalQueue(scope),
     createSupabaseRollbackStore(scope),
     createSupabaseIssueSink(scope),
+    createSupabaseDeploymentRecorder(scope),
   ]);
   const { registry, connector } = connectorFor(url, verifyOk);
   const runner = createHealingRunner({
@@ -103,6 +105,7 @@ async function runFor(client: FakeOperatorSupabase, url: string, tenant: string,
     policy: { enabled: true, maxRisk: "low" },
     now: () => NOW,
     onResult: async (result) => {
+      await deployments.record(result);
       if (result.status === "rolled_back" && result.verification) {
         await issueSink.openFailedVerificationIssue(failedVerificationIssueInput(result));
       }
@@ -127,6 +130,9 @@ describe("WS1 PR 1c — two-tenant end-to-end loop", () => {
     expect(a.result.verification?.httpOk).toBe(true);
     expect(a.registry.get(URL_A)).not.toBeNull();
     expect(client.tables.get("healing_issues") ?? []).toHaveLength(0);
+    expect(client.tables.get("deployments") ?? []).toMatchObject([
+      { tenant_id: TENANT_A, property_id: PROPERTY_A, status: "deployed", cms_target: URL_A },
+    ]);
 
     const b = await runFor(client, URL_B, TENANT_B, PROPERTY_B, false);
     expect(b.result.status).toBe("rolled_back");
@@ -140,6 +146,12 @@ describe("WS1 PR 1c — two-tenant end-to-end loop", () => {
       status: "open",
       category: "verification_failed",
     });
+    // ADR §3 acceptance: the failed re-verification marks the deployment failed
+    // (and it is still rolled back exactly), never reported as a success.
+    expect(client.tables.get("deployments") ?? []).toMatchObject([
+      { tenant_id: TENANT_A, property_id: PROPERTY_A, status: "deployed" },
+      { tenant_id: TENANT_B, property_id: PROPERTY_B, status: "failed" },
+    ]);
 
     // Tenant A cannot read tenant B's proposal through its own queue.
     const approvalsA = await createSupabaseApprovalQueue({
