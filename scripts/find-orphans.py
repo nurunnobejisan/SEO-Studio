@@ -12,6 +12,8 @@ and 1 otherwise, so this can be wired into CI as a hard gate.
 
 Allow-listed (intentionally unreachable) modules:
   * ``src/tasks/site-crawl/prompt.ts``  (loaded dynamically by the crawl task)
+  * ``src/core/ai/page-classifier.ts``  (predict-only port, dormant until a
+    human measures >= 0.85 macro-F1 and promotes a model — D-044/D-049)
   * any file whose basename matches ``*.config.*`` (build/tooling configs)
 """
 
@@ -51,12 +53,15 @@ def allowlisted(path: Path) -> bool:
     rel = path.resolve().relative_to(ROOT).as_posix()
     if rel == "src/tasks/site-crawl/prompt.ts":
         return True
+    if rel == "src/core/ai/page-classifier.ts":
+        # Deliberately not imported: the app keeps its deterministic routing
+        # until a measured adapter is promoted (D-044). This entry is narrow
+        # and tested; do not add dormant modules without a decision.
+        return True
     if path.name.count(".") >= 2 and ".config." in path.name:
         return True
     # *.config.*  (basename contains ".config.")
-    if re.search(r"\.config\.", path.name):
-        return True
-    return False
+    return bool(re.search(r"\.config\.", path.name))
 
 
 def resolve_specifier(spec: str, importing: Path) -> Path | None:
@@ -181,9 +186,6 @@ def entry_points() -> set[Path]:
             # strip leading "src/"
             if src.startswith("src/"):
                 src = src[4:]
-            cand = ext / src
-            # resolve extensionless
-            resolved = resolve_specifier("./" + src, html) if False else None
             # simpler: try direct relative to ext root
             for c in [ext / src, *([Path(str(ext / src).rsplit(".", 1)[0] + e) for e in EXTENSIONS])]:
                 if c.is_file():
