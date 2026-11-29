@@ -269,6 +269,35 @@ def test_cli_build_then_fit_end_to_end(tmp_path: Path) -> None:
     assert report["macroF1"] is None or isinstance(report["macroF1"], float)
 
 
+def test_fit_report_records_the_085_gate_without_inventing_a_score() -> None:
+    from ml.train.build_classifier import fit_classifier
+    from ml.retrieve.classifier import CLASSIFIER_GATE_MACRO_F1
+
+    _model, unmeasured = fit_classifier([], [])
+    assert unmeasured["gateMacroF1"] == 0.85
+    assert CLASSIFIER_GATE_MACRO_F1 == 0.85
+    assert unmeasured["macroF1"] is None
+    assert unmeasured["gatePassed"] is None, "no score must never read as a pass"
+
+    train_rows = [
+        _row({"output": {"pageType": "hotel_homepage"}, "input": {"url": f"https://h{i}.example/", "text": f"hotel {i} rooms"}})
+        for i in range(6)
+    ] + [
+        _row({"output": {"pageType": "faq"}, "input": {"url": f"https://f{i}.example/faq", "text": f"question {i} answer"}})
+        for i in range(6)
+    ]
+    eval_rows = [
+        _row({"output": {"pageType": "hotel_homepage"}, "input": {"url": f"https://eval-h{i}.example/", "text": f"rooms suite {i}"}})
+        for i in range(6)
+    ] + [
+        _row({"output": {"pageType": "faq"}, "input": {"url": f"https://eval-f{i}.example/faq", "text": f"faq {i} help"}})
+        for i in range(6)
+    ]
+    _model, measured = fit_classifier(train_rows, eval_rows)
+    assert isinstance(measured["macroF1"], float)
+    assert isinstance(measured["gatePassed"], bool)
+
+
 def test_default_outputs_live_in_gitignored_data_build() -> None:
     from ml.train.build_classifier import (
         DEFAULT_EVAL,

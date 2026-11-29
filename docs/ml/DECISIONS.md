@@ -749,3 +749,25 @@ smaller but explicit requirement closes that hole without inventing data.
 
 **Reverse.** Change the constant and re-review the coverage rationale in a
 new decision; never lower it in code alone.
+
+### D-044 — The classifier port shares one deterministic feature hash and stays off until measured
+
+**Date.** 2026-11-29 (v2 WP5 follow-up).
+
+**Decision.** `ml/retrieve/classifier.py` now hashes text tokens with the
+first 8 bytes of SHA-256 (id `sha256-8`), a digest available unchanged in
+Node's `crypto`. `src/core/ai/page-classifier.ts` ports **only** feature
+extraction and `predict`, refuses models whose `featureHash`/`version`
+disagree, and is imported by no runtime path. The fit report carries
+`gateMacroF1: 0.85` and `gatePassed: null` when no honest score exists.
+The app's page-type behaviour stays exactly as it was until a human trains on
+real labelled rows, scores >= 0.85 on golden v2 and promotes the model.
+
+**Reason.** The v1 BLAKE2b personalisation cannot be reproduced by Node
+built-ins, so a byte-identical TS port was impossible. No model has been
+trained yet, so switching the hash invalidates nothing. A missing score must
+never be read as a passing gate.
+
+**Reverse.** If a trained model with the old hash must be kept, reintroduce a
+pure-TS BLAKE2b implementation and add a new hash id; never silently change
+the hash under an existing model.

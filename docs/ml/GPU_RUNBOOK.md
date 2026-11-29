@@ -121,6 +121,12 @@ python3 -m ml.train.build_classifier fit
 npm run train:validate          # governance + golden gates still green
 ```
 
+**Classifier gate (v2 WP5 follow-up, D-044):** `classifier_macro_f1 >= 0.85`
+on golden v2 before `src/core/ai/page-classifier.ts` may be imported by the
+app. The TS port is feature/predict only and refuses models without
+`featureHash: sha256-8`. A report with `macroF1: null` leaves the current
+page-type behaviour unchanged.
+
 **DPO ship gate (same chain as Step 5):** the DPO adapter must **beat the SFT
 adapter on the golden set** (at temperature 0, same endpoint protocol) and
 **no golden gate may regress** (`jsonld_valid >= 95%`, `invented_metrics = 0`,
