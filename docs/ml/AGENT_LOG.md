@@ -102,6 +102,52 @@ entry instead of creating a second one. Dry runs and queued patches create no
 rollback entry and perform no write. Tests use CMS fakes only. Decisions
 D-061–D-063 recorded. PR: #133.
 
+### WP8 — Per-property training consent (`ml/v3-wp8-property-training-consent`)
+
+Client-derived content now has one explicit, auditable gate. The pure rules in
+`src/core/training/consent.ts` default every property to `trainingConsent:
+false`; only a current, explicit `true` decision for the exact property id
+passes. `src/lib/training/consent-store.ts` persists each grant/revocation in
+runtime-only `data/training-consent.jsonl` (git-ignored), and
+`/api/training-consent` accepts changes only from an authenticated non-viewer
+principal. `updatedBy` comes from the verified session, never the request body.
+The AI Training settings page exposes grant/revoke for an operator-entered
+property id and lists the current decisions.
+
+The shadow recorder now carries `propertyId` and the consent snapshot it saw,
+but that snapshot is **not** trusted at training time. `exportApproved()`
+re-reads the current consent records for every SFT/DPO export, includes the
+property id in exported metadata, and drops rows whose consent was revoked
+after the human approved them. Python builders (`build_sft.py`, `build_dpo.py`,
+`build_classifier.py`, `build_tier2.py`) re-read the same JSONL through
+`ml/train/consent.py`; a first-party row without a property id, without a
+current grant, or with a malformed consent file is refused. An explicit
+revocation therefore removes rows from **future** builds without rewriting old
+review decisions.
+
+No consent was granted by the agent, no training row was emitted, and no model
+was trained, promoted, or deployed. `data/training-consent.jsonl` is absent from
+this checkout, so the gate is closed for every property. Golden/eval-only files
+were not changed or used as training data. Decisions D-064–D-068 recorded.
+
+**Tests added/updated:** TS consent rules, store persistence, API auth/actor,
+shadow-recorder propagation, export exclusion on missing/revoked consent, and
+Python consent parsing plus SFT/DPO/classifier/Tier 2 refusal paths.
+
+**Check results (WP8):**
+
+- `npm run typecheck` — clean
+- `npm run lint` — no warnings/errors
+- `npm test` — 115 files, **896 tests passed**
+- `npm run test:ts` — 27 passed
+- `npm run test:seo` — 10 gates + 59 tests passed
+- `npm run train:validate` — golden v2 + sources + 17 dataset cards in sync
+- `npm run ml:golden:check` — golden set matches frozen hash
+- `npm run ml:golden-v2:check` — 0/75 human-reviewed cases (allow-partial)
+- `npm run build` — production build succeeds
+- `python3 -m pytest tests/python -q` — **535 passed, 1 skipped**
+- `ruff check` on touched Python — clean
+
 ---
 
 # SEO-Studio AI SEO Model (v1) — Agent Log
@@ -399,9 +445,9 @@ Built this run (decision D-036):
 - **Shadow producer** `src/lib/review/shadow-recorder.ts` — in
   `AI_ADAPTER_MODE=shadow`, adapter-vs-standard disagreements are appended to
   the WP1 queue file `ml-review/shadow-disagreements.jsonl` (bounded at 5000
-  rows, deduped, `consent: false` until the v3 per-property flag exists, so
-  the DPO builder refuses them by default). Failures are swallowed — never
-  breaks generation.
+  rows, deduped, `consent: false` unless the v3 WP8 per-property flag is
+  explicitly granted, so the DPO builder refuses them by default). Failures
+  are swallowed — never breaks generation.
 - **Tests** — `tests/python/test_ml_ready_tasks.py` (22): provenance variants,
   hand-edit refusal, gate thresholds, missing/tying baselines, promote
   end-to-end writes provenance, refused promotion leaves the registry

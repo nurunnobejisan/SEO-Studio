@@ -58,6 +58,7 @@ from .build_sft import (
     load_golden_hosts,
 )
 from .config import FIRST_PARTY_SOURCES
+from .consent import ConsentError, is_consented, load_consents
 from .dataset import DEFAULT_GOLDEN, _refuses_golden, golden_fingerprints
 from .errors import DatasetError
 
@@ -171,6 +172,7 @@ def load_decision_records(
                 "decision": "approved",
                 "consent": _meta_of(raw).get("consent", raw.get("consent")),
                 "tenantId": _meta_of(raw).get("tenantId", raw.get("tenantId")),
+                "propertyId": _meta_of(raw).get("propertyId", raw.get("propertyId")),
                 "url": (raw.get("input") or {}).get("url") if isinstance(raw.get("input"), Mapping) else None,
                 "task": raw.get("task"),
                 "synthetic": False,
@@ -235,9 +237,12 @@ def build_dpo_v2(
     pairs: Iterable[Mapping[str, Any]],
     *,
     golden_path: Path = DEFAULT_GOLDEN,
+    consent_path: Optional[Path] = None,
+    consents: Optional[Mapping[str, bool]] = None,
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """Filter, gate, host-split and normalize DPO pairs, returning ``(rows, report)``."""
     registry = load_registry()
+    consent_state = dict(consents) if consents is not None else load_consents(consent_path)
     exact_golden, fragment_golden = golden_fingerprints(golden_path)
     golden_hosts, golden_domain_hashes = load_golden_hosts(golden_path)
 
@@ -273,6 +278,10 @@ def build_dpo_v2(
             tenant = record.get("tenantId")
             if consent is not True or not str(tenant or "").strip():
                 _refuse("missing_consent_or_tenant", origin)
+                continue
+            record_property_id = str(record.get("propertyId") or "").strip()
+            if not record_property_id or not is_consented(record_property_id, consent_state):
+                _refuse("property_consent_missing_or_revoked", origin)
                 continue
 
         synthetic_flag = record.get("synthetic")
@@ -334,6 +343,7 @@ def build_dpo_v2(
                     "split": split,
                     "hostHash": h_hash,
                     "tenantId": str(record.get("tenantId") or ""),
+                    "propertyId": str(record.get("propertyId") or ""),
                     "consent": True,
                     "synthetic": False,
                 },
@@ -353,6 +363,7 @@ def build_dpo_v2(
         "byOrigin": {o: dict(c) for o, c in by_origin.items()},
         "bySplit": dict(by_split),
         "piiStripped": pii_stripped,
+        "consentedPropertyCount": sum(1 for granted in consent_state.values() if granted),
     }
     return kept_rows, report
 
@@ -362,6 +373,12 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
     parser.add_argument("--report", type=Path, default=DEFAULT_REPORT)
     parser.add_argument("--golden", type=Path, default=DEFAULT_GOLDEN)
+    parser.add_argument(
+        "--consent-file",
+        type=Path,
+        default=None,
+        help="Override the per-property training-consent JSONL path",
+    )
     parser.add_argument(
         "--healing-file",
         type=Path,
@@ -389,8 +406,10 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             review_queue_path=args.review_queue,
         )
         pairs, pair_skipped = pair_decisions(records)
-        kept_rows, report = build_dpo_v2(pairs, golden_path=args.golden)
-    except DatasetError as exc:
+        kept_rows, report = build_dpo_v2(
+            pairs, golden_path=args.golden, consent_path=args.consent_file
+        )
+    except (DatasetError, ConsentError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
 

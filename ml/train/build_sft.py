@@ -25,9 +25,10 @@ import json
 import subprocess
 import sys
 from collections import Counter
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Callable, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
+from typing import Any, Optional
 from urllib.parse import urlparse
 
 from ml.clean.pii import strip_pii
@@ -35,6 +36,7 @@ from ml.eval.run_eval import check_invented_metrics, check_jsonld_valid
 from ml.registry import load_registry
 
 from .config import FIRST_PARTY_SOURCES
+from .consent import ConsentError, is_consented, load_consents, property_id_of
 from .dataset import DEFAULT_GOLDEN, _refuses_golden, golden_fingerprints
 from .errors import DatasetError
 
@@ -56,7 +58,7 @@ DEFAULT_REPORT = REPO_ROOT / "data" / "build" / "sft-v2.report.json"
 
 V1_JOBS = ("schema_generation", "metadata_generation")
 
-JOB_ALLOWED_SOURCES: Dict[str, frozenset] = {
+JOB_ALLOWED_SOURCES: dict[str, frozenset] = {
     "schema_generation": frozenset({"wdc-2024", "wdc-tables-2023", "vault", "patches", "triples"}),
     "metadata_generation": frozenset({"vault", "patches", "triples"}),
 }
@@ -105,7 +107,7 @@ def host_hash(host_key: str) -> str:
     return hashlib.sha256(host_key.encode("utf-8")).hexdigest()[:16]
 
 
-def assign_host_split(host_key: str) -> Tuple[str, str]:
+def assign_host_split(host_key: str) -> tuple[str, str]:
     """Deterministically assign a registrable host key into ``train`` (90%) or ``eval`` (10%)."""
     digest = hashlib.sha256(host_key.encode("utf-8")).hexdigest()
     bucket = int(digest[:8], 16) % 100
@@ -113,7 +115,7 @@ def assign_host_split(host_key: str) -> Tuple[str, str]:
     return split, digest[:16]
 
 
-def load_golden_hosts(golden_path: Path = DEFAULT_GOLDEN) -> Tuple[frozenset, frozenset]:
+def load_golden_hosts(golden_path: Path = DEFAULT_GOLDEN) -> tuple[frozenset, frozenset]:
     """Return ``(golden_hosts, golden_domain_hashes)`` read from ``golden_path``."""
     hosts = set()
     domain_hashes = set()
@@ -135,7 +137,7 @@ def load_golden_hosts(golden_path: Path = DEFAULT_GOLDEN) -> Tuple[frozenset, fr
     return frozenset(hosts), frozenset(domain_hashes)
 
 
-def run_ml_label_cli(html: str, url: str) -> Tuple[bool, str]:
+def run_ml_label_cli(html: str, url: str) -> tuple[bool, str]:
     """Validate an HTML fixture through ``scripts/ml-label-cli.ts`` cleanly."""
     if not html.strip():
         return False, "empty_html"
@@ -161,7 +163,7 @@ def run_ml_label_cli(html: str, url: str) -> Tuple[bool, str]:
     return True, "ok"
 
 
-def _meta_of(row: Mapping[str, Any]) -> Dict[str, Any]:
+def _meta_of(row: Mapping[str, Any]) -> dict[str, Any]:
     raw_meta = row.get("metadata")
     if not isinstance(raw_meta, Mapping):
         raw_meta = row.get("meta")
@@ -178,7 +180,7 @@ def _has_explicit_human_review(row: Mapping[str, Any], meta: Mapping[str, Any]) 
     )
 
 
-def _extract_messages_and_output(row: Mapping[str, Any], task: str) -> Tuple[List[Dict[str, str]], Any, str, Optional[str]]:
+def _extract_messages_and_output(row: Mapping[str, Any], task: str) -> tuple[list[dict[str, str]], Any, str, Optional[str]]:
     """Return ``(messages, parsed_output, url, html)`` from either chat or example rows."""
     messages = row.get("messages")
     row_input = row.get("input") if isinstance(row.get("input"), Mapping) else {}
@@ -243,23 +245,26 @@ def build_sft_v2(
     *,
     default_source: Optional[str] = None,
     golden_path: Path = DEFAULT_GOLDEN,
-    html_validator: Optional[Callable[[str, str], Tuple[bool, str]]] = run_ml_label_cli,
+    html_validator: Optional[Callable[[str, str], tuple[bool, str]]] = run_ml_label_cli,
     strip_pii_enabled: bool = True,
-) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
+    consent_path: Optional[Path] = None,
+    consents: Optional[Mapping[str, bool]] = None,
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """Filter, host-split and normalize v1 SFT rows, returning ``(rows, report)``."""
     registry = load_registry()
+    consent_state = dict(consents) if consents is not None else load_consents(consent_path)
     exact_golden, fragment_golden = golden_fingerprints(golden_path)
     golden_hosts, golden_domain_hashes = load_golden_hosts(golden_path)
 
-    kept_rows: List[Dict[str, Any]] = []
+    kept_rows: list[dict[str, Any]] = []
     seen_content: set = set()
     train_hosts: set = set()
     eval_hosts: set = set()
 
     total_read = 0
     refused_by_reason: Counter = Counter()
-    by_job: Dict[str, Counter] = {job: Counter() for job in V1_JOBS}
-    by_source: Dict[str, Counter] = {}
+    by_job: dict[str, Counter] = {job: Counter() for job in V1_JOBS}
+    by_source: dict[str, Counter] = {}
     by_split: Counter = Counter()
 
     def _refuse(reason: str, source_id: str = "unknown") -> None:
@@ -312,6 +317,10 @@ def build_sft_v2(
             tenant = raw.get("tenantId") or meta.get("tenantId")
             if consent is not True or not str(tenant or "").strip():
                 _refuse("missing_consent_or_tenant", source)
+                continue
+            consent_property_id = property_id_of(raw, meta)
+            if not consent_property_id or not is_consented(consent_property_id, consent_state):
+                _refuse("property_consent_missing_or_revoked", source)
                 continue
             if source == "triples":
                 quality = str(meta.get("quality") or raw.get("quality") or "").strip()
@@ -373,7 +382,7 @@ def build_sft_v2(
         else:
             eval_hosts.add(host_key)
 
-        record_meta: Dict[str, Any] = {
+        record_meta: dict[str, Any] = {
             "category": task,
             "task": task,
             "source": source,
@@ -388,6 +397,8 @@ def build_sft_v2(
         if source in FIRST_PARTY_SOURCES:
             record_meta["consent"] = True
             record_meta["tenantId"] = str(raw.get("tenantId") or meta.get("tenantId"))
+            if consent_property_id:
+                record_meta["propertyId"] = consent_property_id
 
         kept_rows.append({"messages": messages, "meta": record_meta})
         by_job[task][split] += 1
@@ -404,7 +415,7 @@ def build_sft_v2(
     if golden_overlap:
         raise DatasetError(f"frozen golden host leaked into eval: {sorted(golden_overlap)}")
 
-    report: Dict[str, Any] = {
+    report: dict[str, Any] = {
         "generatedAt": datetime.now(timezone.utc)
         .replace(microsecond=0)
         .isoformat()
@@ -420,6 +431,7 @@ def build_sft_v2(
         "evalHostCount": len(eval_hosts),
         "hostOverlapCount": len(host_overlap),
         "goldenHostOverlapCount": len(golden_overlap),
+        "consentedPropertyCount": sum(1 for granted in consent_state.values() if granted),
         "goldenSha256": (
             hashlib.sha256(golden_path.read_bytes()).hexdigest()
             if golden_path.is_file()
@@ -429,8 +441,8 @@ def build_sft_v2(
     return kept_rows, report
 
 
-def _load_input_rows(specs: Sequence[str]) -> List[Tuple[Dict[str, Any], Optional[str]]]:
-    loaded: List[Tuple[Dict[str, Any], Optional[str]]] = []
+def _load_input_rows(specs: Sequence[str]) -> list[tuple[dict[str, Any], Optional[str]]]:
+    loaded: list[tuple[dict[str, Any], Optional[str]]] = []
     for raw_spec in specs:
         parts = raw_spec.split("=", 1)
         path = Path(parts[0])
@@ -469,6 +481,12 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument("--report", type=Path, default=DEFAULT_REPORT)
     parser.add_argument("--golden", type=Path, default=DEFAULT_GOLDEN)
     parser.add_argument(
+        "--consent-file",
+        type=Path,
+        default=None,
+        help="Override the per-property training-consent JSONL path",
+    )
+    parser.add_argument(
         "--no-verify-html",
         action="store_true",
         help="Skip invoking scripts/ml-label-cli.ts even if raw html fields are present",
@@ -483,8 +501,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             [row for row, _ in items],
             golden_path=args.golden,
             html_validator=validator,
+            consent_path=args.consent_file,
         )
-    except DatasetError as exc:
+    except (DatasetError, ConsentError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
 

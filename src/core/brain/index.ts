@@ -189,6 +189,9 @@ export async function runBrain(request: BrainRequest): Promise<BrainResult> {
           maxTokens: 1200,
           taskId: "brain-interpret",
           task: "rag_synthesis",
+          // v3 WP8: a shadow-disagreement row must carry the property whose
+          // consent gate controls whether it may later become training data.
+          propertyId: scopedPropertyId,
         });
         await recordLlmUsage();
         provider = "llm";

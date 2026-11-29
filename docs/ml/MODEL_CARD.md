@@ -60,8 +60,9 @@
 - Hallucination risk (invented amenities, ratings, prices) is the primary
   gate target; gates run server-side on every path including the extension
   proxy.
-- Client-derived data trains only with explicit consent; shadow-mode
-  disagreements default to `consent: false` (v3 adds the real flag).
+- Client-derived data trains only with an explicit current per-property
+  `trainingConsent: true` decision; shadow-mode disagreements default to
+  `consent: false` and are re-checked when exported or built (D-064–D-067).
 - Promotion and scope widening are human decisions; no automation may raise
   them.
 

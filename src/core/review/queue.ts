@@ -39,6 +39,8 @@ export interface ReviewRow {
   refId?: string;
   source: ReviewQueueSource;
   task?: string;
+  /** Property whose consent gate controls training export (v3 WP8). */
+  propertyId?: string | null;
   input: unknown;
   candidateOutput: unknown;
   gateResults: GateResult[];
@@ -53,6 +55,8 @@ export interface ReviewedRow {
   refId?: string;
   source: ReviewQueueSource;
   task?: string;
+  /** Property whose consent gate controls training export (v3 WP8). */
+  propertyId?: string | null;
   input: unknown;
   candidateOutput: unknown;
   gateResults: GateResult[];

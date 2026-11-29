@@ -1035,3 +1035,72 @@ entry.
 one for a preview or a withheld patch would pollute the audit trail.
 
 **Reverse.** Any new status that can write must first satisfy D-062.
+
+---
+
+## 2026-11-29 — v3 WP8
+
+### D-064 — Consent decisions are a server-owned registry
+
+**Decision.** `trainingConsent` is stored as an explicit per-property decision
+record in runtime `data/training-consent.jsonl`, not copied from a client
+`Property` payload. The API takes only `propertyId` and the boolean from the
+caller; `updatedBy` comes from the verified session.
+
+**Reason.** A client-supplied property flag could grant itself training rights.
+A separate decision log keeps authorization distinct from ordinary property
+content and preserves who changed it.
+
+**Reverse.** A durable database table may replace the JSONL writer, but it must
+keep the same server-owned actor rule and audit record.
+
+### D-065 — Default false, revocation beats older grants
+
+**Decision.** Missing, malformed, or unknown property ids are unconsented. A
+`false` decision is persisted explicitly; the last decision for a property
+wins, so an old grant cannot be resurrected by deleting a later line.
+
+**Reason.** Silence is not consent, and accidental loss of a revoke line must
+not re-enable training on client data.
+
+**Reverse.** Only a policy change that redefines consent can alter the default;
+never infer consent from review approval or property creation.
+
+### D-066 — Consent is re-checked at export time
+
+**Decision.** Human approval of a review row does not make it trainable.
+`exportApproved()` reads current consent records on every SFT/DPO export,
+threads `propertyId` into exported metadata, and excludes rows without a
+current grant.
+
+**Reason.** A capture-time `metadata.consent: true` snapshot becomes stale after
+revocation. The current decision, not the old snapshot, must govern future
+builds.
+
+**Reverse.** A cached gate may be added only if it is invalidated by every
+grant/revoke write and cannot outlive the export process.
+
+### D-067 — First-party builders fail closed without property provenance
+
+**Decision.** The SFT, DPO, classifier, and Tier 2 builders refuse any
+first-party row without a resolvable `propertyId` and a current `true` consent
+record. The shared reader refuses malformed consent files instead of treating
+them as empty.
+
+**Reason.** A property-less row cannot be checked against a revocation, so it
+cannot safely enter shared weights.
+
+**Reverse.** A new first-party source needs a new decision describing how its
+property scope is proven before it may bypass this check.
+
+### D-068 — Golden/eval data is not a consent bypass
+
+**Decision.** The golden export path remains separate from SFT/DPO training
+exports. WP8 does not change golden files, does not label them as training
+consent, and does not use them to weaken the per-property gate.
+
+**Reason.** Eval-only content must not become a side channel for client data or
+be misreported as consented training data.
+
+**Reverse.** Any change that makes golden rows trainable requires a new licence
+and attribution decision.

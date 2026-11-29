@@ -110,6 +110,12 @@ temp/
 /data/outcome-changes.jsonl
 /data/brain-usage.json
 /data/usage-meter.json
+# v3 WP8: per-property consent decisions and reviewed-row exports are runtime
+# state, never shared weights or committed client data.
+/data/training-consent.jsonl
+/data/ml-review-queue.jsonl
+/data/ml-review/
+/data/review-exports/
 # ------------------------------------------------------------------------------
 # ML / model training artifacts (Phase 0+ — rule 4: never commit weights or
 # crawled data; only small synthetic or hand-written licence-clean examples)

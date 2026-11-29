@@ -31,6 +31,13 @@ interface TrainingRule {
   createdAt: string;
 }
 
+interface TrainingConsentRecord {
+  propertyId: string;
+  trainingConsent: boolean;
+  updatedAt: string;
+  updatedBy: string;
+}
+
 export function AiTrainingClient() {
   const [rules, setRules] = React.useState<TrainingRule[]>([]);
   const [history, setHistory] = React.useState<TrainingChangeEntry[]>([]);
@@ -46,12 +53,17 @@ export function AiTrainingClient() {
   const [feedbackText, setFeedbackText] = React.useState("");
   const [saving, setSaving] = React.useState(false);
 
+  const [consents, setConsents] = React.useState<TrainingConsentRecord[]>([]);
+  const [consentPropertyId, setConsentPropertyId] = React.useState("");
+  const [consentSaving, setConsentSaving] = React.useState(false);
+
   async function loadAll() {
     setLoading(true);
     try {
-      const [sessionRes, trainRes] = await Promise.all([
+      const [sessionRes, trainRes, consentRes] = await Promise.all([
         fetch("/api/platform/session", { cache: "no-store" }),
         fetch("/api/ai-training", { cache: "no-store" }),
+        fetch("/api/training-consent", { cache: "no-store" }),
       ]);
       if (sessionRes.ok) {
         const sess = (await sessionRes.json()) as {
@@ -69,6 +81,10 @@ export function AiTrainingClient() {
         };
         setRules(json.rules ?? []);
         setHistory(json.history ?? []);
+      }
+      if (consentRes.ok) {
+        const json = (await consentRes.json()) as { records?: TrainingConsentRecord[] };
+        setConsents(json.records ?? []);
       }
     } finally {
       setLoading(false);
@@ -130,6 +146,30 @@ export function AiTrainingClient() {
     }
   }
 
+  async function handleConsent(trainingConsent: boolean) {
+    const propertyId = consentPropertyId.trim();
+    if (!propertyId) {
+      toast.error("Enter a property id first.");
+      return;
+    }
+    setConsentSaving(true);
+    try {
+      const res = await fetch("/api/training-consent", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ propertyId, trainingConsent }),
+      });
+      const json = (await res.json()) as { error?: string; records?: TrainingConsentRecord[] };
+      if (!res.ok) throw new Error(json.error || "Could not save consent decision.");
+      setConsents(json.records ?? []);
+      toast.success(trainingConsent ? "Training consent granted" : "Training consent revoked");
+    } catch (err) {
+      toast.error((err as Error).message);
+    } finally {
+      setConsentSaving(false);
+    }
+  }
+
   const activeRules = rules.filter((r) => r.active);
   const filteredRules = React.useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -178,6 +218,73 @@ export function AiTrainingClient() {
             </Button>
           }
         />
+      ) : null}
+
+      {isOperator ? (
+        <section className="rounded border border-border bg-surface-2 p-4" aria-labelledby="training-consent-heading">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 id="training-consent-heading" className="text-heading text-text">Training consent by property</h2>
+              <p className="mt-1 max-w-[80ch] text-caption text-text-muted">
+                Client-derived review rows stay out of every training export until you grant this
+                property explicit consent. Revoking removes its rows from future builds; it does
+                not approve any pending review.
+              </p>
+            </div>
+            <span className="rounded bg-surface px-2 py-1 text-overline uppercase text-text-muted">Default: off</span>
+          </div>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Input
+              aria-label="Property id for training consent"
+              placeholder="Property id"
+              value={consentPropertyId}
+              onChange={(e) => setConsentPropertyId(e.target.value)}
+              className="min-w-64"
+            />
+            <Button
+              variant="primary"
+              size="sm"
+              disabled={consentSaving}
+              onClick={() => void handleConsent(true)}
+            >
+              Grant consent
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={consentSaving}
+              onClick={() => void handleConsent(false)}
+            >
+              Revoke consent
+            </Button>
+          </div>
+          <div className="mt-4 overflow-x-auto rounded border border-border">
+            <table className="w-full text-caption">
+              <thead className="bg-surface text-text-muted">
+                <tr>
+                  <th className="px-3 py-2 text-left">Property</th>
+                  <th className="px-3 py-2 text-left">Status</th>
+                  <th className="px-3 py-2 text-left">Updated by</th>
+                  <th className="px-3 py-2 text-left">Updated at</th>
+                </tr>
+              </thead>
+              <tbody>
+                {consents.length === 0 ? (
+                  <tr><td className="px-3 py-3 text-text-muted" colSpan={4}>No consent decisions recorded.</td></tr>
+                ) : (
+                  consents.map((record) => (
+                    <tr key={record.propertyId} className="border-t border-border">
+                      <td className="px-3 py-2 font-mono">{record.propertyId}</td>
+                      <td className="px-3 py-2">{record.trainingConsent ? "consented" : "revoked"}</td>
+                      <td className="px-3 py-2 text-text-muted">{record.updatedBy}</td>
+                      <td className="px-3 py-2 text-text-muted">{record.updatedAt}</td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </section>
       ) : null}
 
       {!isOperator ? (

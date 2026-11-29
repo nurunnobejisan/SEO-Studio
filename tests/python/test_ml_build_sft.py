@@ -6,7 +6,7 @@ import json
 import subprocess
 import sys
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 if str(REPO_ROOT) not in sys.path:
@@ -16,8 +16,8 @@ from ml.train import build_sft, sft  # noqa: E402
 from ml.train.build_sft import assign_host_split, build_sft_v2, extract_registrable_host  # noqa: E402
 
 
-def _make_schema_row(url: str, source: str = "wdc-2024", **extra: Any) -> Dict[str, Any]:
-    row: Dict[str, Any] = {
+def _make_schema_row(url: str, source: str = "wdc-2024", **extra: Any) -> dict[str, Any]:
+    row: dict[str, Any] = {
         "task": "schema_generation",
         "source": source,
         "provenance": extra.pop("provenance", "measured"),
@@ -32,20 +32,22 @@ def _make_schema_row(url: str, source: str = "wdc-2024", **extra: Any) -> Dict[s
     if source in {"vault", "patches", "triples"}:
         row.setdefault("consent", True)
         row.setdefault("tenantId", "tenant-1")
+        row.setdefault("propertyId", "prop-test")
         if source == "triples":
             row.setdefault("quality", "reviewed")
     row.update(extra)
     return row
 
 
-def _make_meta_row(url: str, source: str = "vault", **extra: Any) -> Dict[str, Any]:
-    row: Dict[str, Any] = {
+def _make_meta_row(url: str, source: str = "vault", **extra: Any) -> dict[str, Any]:
+    row: dict[str, Any] = {
         "task": "metadata_generation",
         "source": source,
         "provenance": extra.pop("provenance", "measured"),
         "synthetic": extra.pop("synthetic", False),
         "consent": True,
         "tenantId": "tenant-1",
+        "propertyId": "prop-test",
         "input": {"url": url, "text": f"Rooms and dining at {url}"},
         "output": {
             "title": f"Suites at {extract_registrable_host(url)}",
@@ -80,7 +82,7 @@ def test_build_sft_v2_filters_sources_synthetic_jsonld_and_isolates_hosts() -> N
             break
     assert eval_host and train_host
 
-    rows: List[Dict[str, Any]] = [
+    rows: list[dict[str, Any]] = [
         # Valid schema rows across subdomains of same host
         _make_schema_row(f"https://www.{train_host}/home", source="wdc-2024"),
         _make_schema_row(f"https://rooms.{train_host}/suites", source="wdc-tables-2023"),
@@ -143,7 +145,9 @@ def test_build_sft_v2_filters_sources_synthetic_jsonld_and_isolates_hosts() -> N
             return False, "bad_markup"
         return True, "ok"
 
-    kept, report = build_sft_v2(rows, html_validator=fake_html_validator)
+    kept, report = build_sft_v2(
+        rows, html_validator=fake_html_validator, consents={"prop-test": True}
+    )
 
     assert len(kept) == 6
     assert report["hostOverlapCount"] == 0
@@ -164,7 +168,7 @@ def test_build_sft_v2_filters_sources_synthetic_jsonld_and_isolates_hosts() -> N
 
 
 def test_build_sft_v2_cli_and_default_sft_loader(tmp_path: Path) -> None:
-    assert sft.DEFAULT_DATA == Path("data/build/sft-v2.jsonl")
+    assert Path("data/build/sft-v2.jsonl") == sft.DEFAULT_DATA
 
     in_path = tmp_path / "inputs.jsonl"
     out_path = tmp_path / "data" / "build" / "sft-v2.jsonl"
@@ -175,9 +179,28 @@ def test_build_sft_v2_cli_and_default_sft_loader(tmp_path: Path) -> None:
         _make_meta_row("https://grand-resort-cli.com/rooms", source="vault"),
     ]
     in_path.write_text("\n".join(json.dumps(r) for r in fixtures) + "\n", encoding="utf-8")
+    consent_path = tmp_path / "training-consent.jsonl"
+    consent_path.write_text(
+        json.dumps(
+            {
+                "propertyId": "prop-test",
+                "trainingConsent": True,
+                "updatedAt": "2026-11-29T00:00:00Z",
+                "updatedBy": "op-1",
+            }
+        )
+        + "\n",
+        encoding="utf-8",
+    )
 
     rc = build_sft.main(
-        ["--in", str(in_path), "--out", str(out_path), "--report", str(report_path), "--no-verify-html"]
+        [
+            "--in", str(in_path),
+            "--out", str(out_path),
+            "--report", str(report_path),
+            "--consent-file", str(consent_path),
+            "--no-verify-html",
+        ]
     )
     assert rc == 0
     assert out_path.is_file()
