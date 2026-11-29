@@ -1,0 +1,1 @@
+{"error":{"code":"operator_auth_unconfigured","message":"Operator authentication is not configured. Set PLATFORM_SESSION_SECRET, PLATFORM_OPERATOR_TOKEN and SEO_STUDIO_API_BEARER_TOKEN in Vercel for both Production and Preview."}}

@@ -1,0 +1,14 @@
+HTTP/1.1 401 Unauthorized
+content-type: application/json
+cross-origin-opener-policy: same-origin
+permissions-policy: camera=(), microphone=(), geolocation=(), payment=()
+referrer-policy: strict-origin-when-cross-origin
+strict-transport-security: max-age=63072000; includeSubDomains; preload
+x-content-type-options: nosniff
+x-frame-options: DENY
+Vary: Accept-Encoding
+Date: Sun, 29 Nov 2026 17:51:11 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+Transfer-Encoding: chunked
+
