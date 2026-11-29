@@ -1,6 +1,6 @@
 # ADR: Trust, Flagship Flow, Outcomes & Hotel Vertical Depth (W0–W3)
 
-- **Status:** Decisions #2–#6 Approved; **Blocked on Base Branch Merge (#92 vs #93)** before `w0-trust` rebase & coding
+- **Status:** Decisions #1–#6 Resolved — Implementing **W0 (`w0-trust`)** rebased onto `main` (`f79d544`)
 - **Date:** 2026-11-29
 - **Author:** Antigravity
 - **Target Branch Sequence:** `w0-trust` -> `w1-flagship` -> `w2-outcomes` -> `w3-hotel-depth` (1 PR per workstream, sequential after green CI)
@@ -371,11 +371,8 @@ Checked against Google Search Central structured data docs (`developers.google.c
 
 Decisions #2–#6 below are **approved and locked** as of `2026-11-29`:
 
-1. **Base branch (`w0-trust` rebase blocker verified on `2026-11-29`):**
-   - `origin/fix/repo-health` does not exist. The instruction was to merge PR #92 (`v4/0-roadmap-adr`) and PR #93 (`fix/ai-status-and-free-tools`) into `main` first, then rebase `w0-trust`.
-   - **Blocker found:** `origin/v4/0-roadmap-adr` (PR #92 @ `2943190`) is currently **failing CI** (`Node · TypeScript · Next.js`: `tests/trained-properties-hygiene.test.ts` failed after `auto: update 2026-11-29 06:54`, while the fix commit `222cba4` landed on `origin/v4/1-operator-loop`), **and** PR #92's `e4181ca` conflicts with PR #93 across **6 shared files** (`src/app/api/ai-training/route.ts`, `src/components/shell/AppShell.tsx`, `src/components/shell/WorkspaceContext.tsx`, `src/components/shell/ai-status.ts`, `src/core/training.ts`, `tests/ai-status.test.ts`).
-   - Meanwhile **PR #93 (`58232bc`) is 9/9 green** (`mergeStateStatus: CLEAN`).
-   - **Recommended order:** Merge PR #93 (`fix/ai-status-and-free-tools`) first (or cherry-pick only PR #92's v4 ADR/ML commits `3f0ec60` + `5807028` cleanly onto `main`), then rebase `w0-trust` onto `main` before coding W0.
+1. **Base branch (`w0-trust` rebased on `main` @ `f79d544`):**
+   - `origin/fix/repo-health` did not exist. Following Decision #1, **PR #93 (`fix/ai-status-and-free-tools`) merged (`637f0c0`)** and **PR #92 (`v4/0-roadmap-adr`) was reconciled and merged (`f79d544`)** into `main`, then `w0-trust` was rebased cleanly onto `origin/main` (`f79d544`) before implementing W0.
 2. **W0.3 Privacy Scope:** Include `src/config/properties.json` (162 entries) and `src/data/trained-keyword-matrices.ts` (`TRAINED_KEYWORD_DELIVERABLES`) alongside `src/data/trained-properties.json` (311 entries on `main`) in both working-tree removal/demo replacement and the prepared maintainer `git filter-repo` commands (never run destructively without explicit maintainer execution).
 3. **Tenant Identity & Auth:** Align `tenant_id` to `principal.organizationId` in `src/lib/platform/auth.ts` as single source of truth; explicitly validate Supabase Auth JWTs on incoming requests, resolve active organization membership, reject mismatched `tenant_id`, and preserve cryptographic signature, expiration, and explicit `organizationId` enforcement for `cw_session` tokens.
 4. **W0.2 Deploy Check Target:** Configure `.github/workflows/deploy-check.yml` against `vars.PRODUCTION_URL` (`https://seo-studio-one.vercel.app` only after the owner confirms Vercel Git is linked to `nurunnobejisan/seo-studio` `main` branch and serves production there).
