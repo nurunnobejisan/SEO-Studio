@@ -75,4 +75,13 @@ describe("cleaned client roster", () => {
     expect(script).toContain("managementCompany");
     expect(script).toContain("normalizeCategory");
   });
+
+  it("validates the roster in the product search route", () => {
+    const route = readFileSync(
+      join(root, "src/app/api/properties/search/route.ts"),
+      "utf8",
+    );
+    expect(route).toContain('from "@/lib/roster-schema"');
+    expect(route).toMatch(/rosterSchema\.parse\(/);
+  });
 });

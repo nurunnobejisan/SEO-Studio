@@ -311,3 +311,13 @@ pages) through the normal UI; no further live hotel crawls were performed.
 | 18 | PASS | `GET /daily-session` returned HTTP 308 with `Location: /` on both instances. |
 | 19 | PASS | On `/keywords`, with `navigator.clipboard.writeText` stubbed to reject, "Copy TSV" showed "Couldn't copy. Use Export CSV instead." and never showed the false success toast. |
 
+## PR follow-up
+
+- CI's `scripts/find-orphans.py` reported `src/lib/roster-schema.ts` as an
+  unreachable product module because only `scripts/dedupe-roster.ts` and tests
+  imported it. The server-side `/api/properties/search` route now validates the
+  roster with `rosterSchema.parse(...)` at startup, so malformed rows fail loudly
+  and the schema is part of the product import graph.
+- Regression: `tests/roster-clean.test.ts` asserts the product route imports and
+  parses with the shared schema; `python3 scripts/find-orphans.py` now passes.
+

@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import trainedPropertiesData from "@/data/trained-properties.json";
+import { rosterSchema } from "@/lib/roster-schema";
 import { requireOperator } from "@/lib/security/operator";
 
 export interface PropertySummary {
@@ -14,7 +15,10 @@ export interface PropertySummary {
   backlinkSlidesUrl?: string;
 }
 
-const PROPERTIES = trainedPropertiesData as PropertySummary[];
+// Validate the roster where it is served, so a malformed row fails loudly
+// instead of being silently searched with missing fields. This also keeps the
+// shared schema reachable from product code, not only from the dedupe script.
+const PROPERTIES = rosterSchema.parse(trainedPropertiesData);
 
 /**
  * Searches trained client properties server-side so client bundles never
