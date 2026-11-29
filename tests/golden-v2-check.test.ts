@@ -53,6 +53,8 @@ function makeCase(i: number, task: "schema_generation" | "metadata_generation" |
             : ["explainer_citation", "invented_metrics", "human_review"],
     note: `Human reviewed case ${i}`,
     humanReviewed: true,
+    reviewedBy: "operator-1",
+    reviewStatus: "approved",
     ...overrides,
   };
 }
@@ -139,7 +141,7 @@ describe("WP9 — golden v2 validator and leakage checks", () => {
       casesPath,
       [
         JSON.stringify(makeCase(1, "entity_gap_analysis", { checks: ["grounding"] })),
-        JSON.stringify(makeCase(2, "rag_synthesis", { checks: ["invented_metrics"], note: "auto-generated" })),
+        JSON.stringify(makeCase(2, "rag_synthesis", { checks: ["invented_metrics"] })),
       ].join("\n") + "\n",
       "utf8",
     );
@@ -148,6 +150,54 @@ describe("WP9 — golden v2 validator and leakage checks", () => {
     expect(res.ok).toBe(false);
     expect(res.errors.some((e) => e.includes("missing required check invented_metrics"))).toBe(true);
     expect(res.errors.some((e) => e.includes("missing required check explainer_citation"))).toBe(true);
-    expect(res.errors.some((e) => e.includes("human_review sample"))).toBe(true);
+  });
+
+  it("requires explicit operator review marks, not a note that merely says review", async () => {
+    const dir = mkdtempSync(path.join(os.tmpdir(), "golden-v2-review-"));
+    tempDirs.push(dir);
+    const casesPath = path.join(dir, "cases.jsonl");
+    writeFileSync(
+      casesPath,
+      [
+        JSON.stringify(makeCase(1, "schema_generation", { reviewedBy: "" })),
+        JSON.stringify(makeCase(2, "metadata_generation", { reviewStatus: "pending" })),
+      ].join("\n") + "\n",
+      "utf8",
+    );
+
+    const res = await evaluateGoldenV2({ casesPath, allowPartial: true });
+    expect(res.ok).toBe(false);
+    expect(res.errors.some((e) => e.includes("non-empty reviewedBy"))).toBe(true);
+    expect(res.errors.some((e) => e.includes("reviewStatus: approved"))).toBe(true);
+  });
+
+  it("rejects v2 cases that overlap the frozen v1 golden set", async () => {
+    const dir = mkdtempSync(path.join(os.tmpdir(), "golden-v2-v1-overlap-"));
+    tempDirs.push(dir);
+    const goldenV1Path = path.join(dir, "golden-v1.jsonl");
+    writeFileSync(
+      goldenV1Path,
+      JSON.stringify({
+        input: {
+          url: "https://thenines.com/",
+          domainHash: sha256("thenines.com").slice(0, 16),
+        },
+      }) + "\n",
+      "utf8",
+    );
+    const casesPath = path.join(dir, "cases.jsonl");
+    writeFileSync(
+      casesPath,
+      [
+        JSON.stringify(makeCase(1, "schema_generation", { input: { url: "https://www.thenines.com/rooms", domainHash: sha256("fresh-hotel.example").slice(0, 16), measured: {}, text: "Hotel" } })),
+        JSON.stringify(makeCase(2, "metadata_generation", { input: { url: "https://fresh-hotel.example/", domainHash: sha256("thenines.com").slice(0, 16), measured: {}, text: "Hotel" } })),
+      ].join("\n") + "\n",
+      "utf8",
+    );
+
+    const res = await evaluateGoldenV2({ casesPath, goldenV1Path, allowPartial: true });
+    expect(res.ok).toBe(false);
+    expect(res.errors.some((e) => e.includes("overlaps with frozen golden v1"))).toBe(true);
+    expect(res.errors.filter((e) => e.includes("overlaps with frozen golden v1"))).toHaveLength(2);
   });
 });

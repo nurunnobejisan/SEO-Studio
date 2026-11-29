@@ -11,11 +11,14 @@ held-out hosts.
 
 1. **Zero leakage** — no case in `ml/eval/golden_v2/cases.jsonl` may share a
    registrable domain host or `domainHash` with any `train` split row (or with
-   `ml/eval/golden/cases.jsonl`).
-2. **Human review required (`D-026`)** — every promoted row in `cases.jsonl` must
-   have `humanReviewed: true`, a non-empty `reviewedBy` operator id, and a
-   clear `note`. Candidate rows emitted by `ml/eval/propose_golden_v2.py` carry
-   `humanReviewed: false` and can never be auto-promoted.
+   `ml/eval/golden/cases.jsonl`). `npm run ml:golden:check` re-checks both
+   exclusions at CI time — proposal-time filtering alone is not sufficient.
+2. **Human review required (`D-026`, `D-054`)** — every promoted row in
+   `cases.jsonl` must have `humanReviewed: true`, a non-empty `reviewedBy`
+   operator id, `reviewStatus: "approved"`, and a clear `note`. Candidate rows
+   emitted by `ml/eval/propose_golden_v2.py` carry `humanReviewed: false` and
+   can never be auto-promoted. The CI checker enforces all three review marks;
+   a note mentioning "review" is not evidence of an operator decision.
 3. **Strict release coverage** — promoting an adapter requires passing the
    `--strict` threshold of `>= 75` `schema_generation` and `>= 75`
    `metadata_generation` cases:

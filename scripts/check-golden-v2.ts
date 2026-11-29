@@ -3,9 +3,11 @@
  * Validate ml/eval/golden_v2/cases.jsonl without modifying the frozen 52-case set.
  *
  * Checks:
- *   - Every row matches MlGoldenCaseSchema and declares humanReviewed === true
+ *   - Every row matches MlGoldenCaseSchema and has explicit human review marks
+ *     (`humanReviewed: true`, non-empty `reviewedBy`, `reviewStatus: approved`)
  *   - Source is present in ml/sources.yaml with matching licence (eval-eligible)
- *   - Zero host / domainHash overlap with training hosts (--train-file)
+ *   - Zero host / domainHash overlap with training hosts (--train-file) or the
+ *     frozen v1 golden set (hard invariant in ml/eval/golden_v2/README.md)
  *   - Coverage targets: >= 75 schema_generation and >= 75 metadata_generation,
  *     plus >= 25 entity_gap_analysis and >= 25 rag_synthesis (v2 WP4 follow-up;
  *     D-043). Tier 2 rows must declare the checks their ship gates measure.
@@ -32,11 +34,13 @@ export const GOLDEN_V2_TIER2_REQUIRED_CHECKS: Record<string, readonly string[]> 
 const ROOT = process.cwd();
 const DEFAULT_V2_PATH = path.join(ROOT, "ml/eval/golden_v2/cases.jsonl");
 const DEFAULT_TRAIN_PATH = path.join(ROOT, "data/build/sft-v2.jsonl");
+const DEFAULT_GOLDEN_V1_PATH = path.join(ROOT, "ml/eval/golden/cases.jsonl");
 const SOURCES_YAML = fileURLToPath(new URL("../ml/sources.yaml", import.meta.url));
 
 export interface GoldenV2CheckOptions {
   casesPath?: string;
   trainFilePath?: string;
+  goldenV1Path?: string;
   allowPartial?: boolean;
   targetPerTask?: number;
 }
@@ -102,6 +106,41 @@ async function loadTrainExclusionKeys(trainFilePath?: string): Promise<{
   return { hosts, domainHashes };
 }
 
+/**
+ * Frozen v1 golden hosts/hashes. The v2 README bans overlap with this set, so
+ * the CI checker must re-check it even for rows a human approved by hand.
+ * Injectable path keeps tests from touching the frozen file.
+ */
+async function loadGoldenV1ExclusionKeys(goldenV1Path: string): Promise<{
+  hosts: Set<string>;
+  domainHashes: Set<string>;
+}> {
+  const hosts = new Set<string>();
+  const domainHashes = new Set<string>();
+  let raw = "";
+  try {
+    raw = await fs.readFile(goldenV1Path, "utf8");
+  } catch {
+    return { hosts, domainHashes };
+  }
+  for (const line of raw.split("\n")) {
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+    try {
+      const obj = JSON.parse(trimmed) as {
+        input?: { url?: string; domainHash?: string };
+      };
+      const dHash = obj.input?.domainHash?.toLowerCase();
+      if (dHash) domainHashes.add(dHash);
+      const host = extractHostKey(obj.input?.url);
+      if (host) hosts.add(host);
+    } catch {
+      // Malformed frozen rows are handled by `npm run ml:golden:check`.
+    }
+  }
+  return { hosts, domainHashes };
+}
+
 export async function evaluateGoldenV2(
   opts: GoldenV2CheckOptions = {},
 ): Promise<GoldenV2CheckResult> {
@@ -137,6 +176,8 @@ export async function evaluateGoldenV2(
   const { hosts: trainHosts, domainHashes: trainHashes } = await loadTrainExclusionKeys(
     opts.trainFilePath ?? DEFAULT_TRAIN_PATH,
   );
+  const { hosts: goldenV1Hosts, domainHashes: goldenV1Hashes } =
+    await loadGoldenV1ExclusionKeys(opts.goldenV1Path ?? DEFAULT_GOLDEN_V1_PATH);
 
   const lines = raw.split("\n").filter((l) => l.trim().length > 0);
   const seenIds = new Set<string>();
@@ -167,6 +208,12 @@ export async function evaluateGoldenV2(
     if (parsedJson.humanReviewed !== true) {
       errors.push(`${where}: golden v2 requires humanReviewed: true before promotion (D-026)`);
     }
+    if (typeof parsedJson.reviewedBy !== "string" || !parsedJson.reviewedBy.trim()) {
+      errors.push(`${where}: golden v2 requires a non-empty reviewedBy operator id (D-054)`);
+    }
+    if (parsedJson.reviewStatus !== "approved") {
+      errors.push(`${where}: golden v2 requires reviewStatus: approved (D-054)`);
+    }
 
     const entry = registry.get(c.source);
     if (!entry) {
@@ -189,6 +236,12 @@ export async function evaluateGoldenV2(
     if (trainHashes.has(dHash)) {
       errors.push(`${where}: domainHash ${dHash} overlaps with training split`);
     }
+    if (host && goldenV1Hosts.has(host)) {
+      errors.push(`${where}: host ${host} overlaps with frozen golden v1`);
+    }
+    if (goldenV1Hashes.has(dHash)) {
+      errors.push(`${where}: domainHash ${dHash} overlaps with frozen golden v1`);
+    }
 
     if (c.task === "schema_generation" || c.task === "metadata_generation") {
       counts[c.task] = (counts[c.task] ?? 0) + 1;
@@ -201,9 +254,8 @@ export async function evaluateGoldenV2(
           errors.push(`${where}: ${c.task} case is missing required check ${required}`);
         }
       }
-      if (!parsedJson.humanReviewedBy && !c.note.toLowerCase().includes("review")) {
-        errors.push(`${where}: Tier 2 case needs a reviewer note (human_review sample)`);
-      }
+      // The `human_review` check is provenance declared above; the actual
+      // operator identity is validated globally for every row (D-054).
     }
   }
 
@@ -238,13 +290,15 @@ async function runCli(): Promise<void> {
   const allowPartial = argv.includes("--allow-partial") && !argv.includes("--strict");
   let casesPath = DEFAULT_V2_PATH;
   let trainFilePath = DEFAULT_TRAIN_PATH;
+  let goldenV1Path = DEFAULT_GOLDEN_V1_PATH;
 
   for (let i = 0; i < argv.length; i += 1) {
     if (argv[i] === "--cases" && argv[i + 1]) casesPath = path.resolve(argv[++i]!);
     if (argv[i] === "--train-file" && argv[i + 1]) trainFilePath = path.resolve(argv[++i]!);
+    if (argv[i] === "--golden-v1" && argv[i + 1]) goldenV1Path = path.resolve(argv[++i]!);
   }
 
-  const res = await evaluateGoldenV2({ casesPath, trainFilePath, allowPartial });
+  const res = await evaluateGoldenV2({ casesPath, trainFilePath, goldenV1Path, allowPartial });
   console.log(`golden v2 (${path.relative(ROOT, casesPath)}): ${res.totalRows} row(s)`);
   for (const task of GOLDEN_V2_TASKS) {
     console.log(`  ${task.padEnd(22)} ${res.counts[task] ?? 0}/${GOLDEN_V2_TARGET_PER_TASK}`);
