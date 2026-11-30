@@ -28,7 +28,7 @@ const DEFAULT_STEPS: GenerationStep[] = [
 export function GenerationProgressModal({
   isOpen,
   title = "Generating SEO Visibility Deck",
-  subtitle = "Building presentation from Semrush audit & keyword workbook...",
+  subtitle = "Building presentation from the active property's audit and keyword workbook...",
   targetName,
   estimatedSeconds = 10,
   steps = DEFAULT_STEPS,

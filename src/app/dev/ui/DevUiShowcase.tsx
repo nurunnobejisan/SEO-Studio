@@ -17,6 +17,7 @@ import {
   KpiTile,
   MetricRow,
   PageHeader,
+  ProvenanceBadge,
   ScoreRing,
   SeverityFilter,
   StatusIcon,
@@ -458,6 +459,11 @@ export function DevUiShowcase() {
             </div>
           </CardHeader>
           <CardContent className="space-y-6">
+            <InlineAlert
+              variant="notice"
+              title="Component preview only"
+              description="Every value in this section is a fabricated sample for design review. It is not measured, imported, or connected for any property, and must not be treated as active property data."
+            />
             <PageHeader
               title="Sample Audit Header"
               description="Fluid workspace frame with single primary CTA and responsive More menu."
@@ -467,11 +473,26 @@ export function DevUiShowcase() {
 
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <div className="surface-card p-4">
-                <ScoreRing score={score} />
+                <ScoreRing score={score} provenance="estimated" />
               </div>
-              <KpiTile label="Errors" value={14} delta={-4} goodWhen="down" sparkline={[24, 21, 18, 14]} caption="vs last crawl" />
-              <KpiTile label="Warnings" value={38} delta={6} goodWhen="down" caption="vs last crawl" />
-              <KpiTile label="Field INP" value={null} />
+              <KpiTile
+                label="Errors"
+                value={14}
+                delta={-4}
+                goodWhen="down"
+                sparkline={[24, 21, 18, 14]}
+                caption="Sample value"
+                provenance="estimated"
+              />
+              <KpiTile
+                label="Warnings"
+                value={38}
+                delta={6}
+                goodWhen="down"
+                caption="Sample value"
+                provenance="estimated"
+              />
+              <KpiTile label="Field INP" value={null} caption="Sample value" provenance="estimated" />
             </div>
 
             <div className="grid gap-4 lg:grid-cols-3">
@@ -485,6 +506,7 @@ export function DevUiShowcase() {
                 ]}
               />
               <VitalsBar
+                provenance="estimated"
                 desktop={[
                   { label: "LCP", goodPct: 78, needsWorkPct: 16, poorPct: 6 },
                   { label: "INP", goodPct: 86, needsWorkPct: 10, poorPct: 4 },
@@ -509,15 +531,21 @@ export function DevUiShowcase() {
               <div className="space-y-4">
                 <CrawlPulseScene label="Crawler active" sublabel="Scanning 24 discovered URLs" />
                 <SerpPixelMeter label="Title pixel budget" pixels={492} limitPx={580} />
-                <GeoRadarSweep
-                  score={78}
-                  engines={[
-                    { name: "ChatGPT", value: 72, connected: true },
-                    { name: "Perplexity", value: 84, connected: true },
-                    { name: "Gemini", value: 65, connected: true },
-                    { name: "AIO", value: null, connected: false },
-                  ]}
-                />
+                <div className="space-y-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="text-caption text-text-muted">Engine citation share (not connected)</p>
+                    <ProvenanceBadge status="unavailable" label="Engine citation share" />
+                  </div>
+                  <GeoRadarSweep
+                    score={null}
+                    engines={[
+                      { name: "ChatGPT", value: null, connected: false },
+                      { name: "Perplexity", value: null, connected: false },
+                      { name: "Gemini", value: null, connected: false },
+                      { name: "AIO", value: null, connected: false },
+                    ]}
+                  />
+                </div>
               </div>
             </div>
 
@@ -546,8 +574,14 @@ export function DevUiShowcase() {
                 selected
               />
               <div className="surface-card p-3.5">
-                <MetricRow label="Indexable pages" value={148} delta={12} goodWhen="up" />
-                <MetricRow label="Average response time" value="184 ms" delta={-24} goodWhen="down" />
+                <MetricRow label="Indexable pages" value={148} delta={12} goodWhen="up" provenance="estimated" />
+                <MetricRow
+                  label="Average response time"
+                  value="184 ms"
+                  delta={-24}
+                  goodWhen="down"
+                  provenance="estimated"
+                />
               </div>
             </div>
 

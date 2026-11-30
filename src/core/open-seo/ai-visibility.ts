@@ -2,12 +2,13 @@
  * AI Visibility & Generative Engine Optimization (GEO) Engine
  * Adapted from open-seo (every-app/open-seo) under MIT License
  *
- * Integrity note (see docs/REPOSITORY_AUDIT.md, C2):
- * SEO Studio cannot query ChatGPT, Perplexity, Claude or Google AI Overviews
- * without a licensed visibility provider. This module therefore reports NO
+ * Integrity note (see docs/SELF_HOSTED_AI.md):
+ * SEO Studio never queries ChatGPT, Perplexity, Claude, Gemini or Google AI
+ * Overviews. Citation data enters the app through CSV import
+ * (`POST /api/visibility` with `{ targetUrl, csv }`); this module reports NO
  * citation metrics unless `ALLOW_SIMULATED_DATA` is explicitly enabled for a
  * demo, in which case the numbers are synthetic and labelled as such. It never
- * invents per-engine rankings or competitor mention counts.
+ * invents per-engine rankings or competitor mention counts as measured data.
  */
 
 import { isSimulatedDataAllowed } from "../data-policy.ts";
@@ -77,7 +78,7 @@ export function evaluateAiVisibility(
       geoRecommendations: GEO_RECOMMENDATIONS,
       dataAvailable: false,
       methodology:
-        "No AI-visibility data source is connected. AI engine citations were not queried, so no visibility score is reported.",
+        "No AI-engine was queried. Import citation data from CSV via POST /api/visibility; no visibility score is reported until then.",
     };
   }
 
@@ -167,6 +168,6 @@ export function evaluateAiVisibility(
     prompts,
     geoRecommendations: GEO_RECOMMENDATIONS,
     dataAvailable: false,
-    methodology: "SIMULATED DATA (ALLOW_SIMULATED_DATA=1). Not a real AI-citation measurement.",
+    methodology: "SIMULATED DATA (ALLOW_SIMULATED_DATA=1). Not a real AI-citation measurement — import real citations from CSV via POST /api/visibility.",
   };
 }

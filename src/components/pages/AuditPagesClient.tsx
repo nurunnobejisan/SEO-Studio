@@ -146,11 +146,6 @@ export function AuditPagesClient() {
       <PageHeader
         title="Crawled Pages"
         description="Inspect HTTP status codes, title lengths, H1 counts, and per-page findings."
-        breadcrumbs={[
-          { label: "Dashboard", href: "/" },
-          { label: "Website Audit", href: "/audit" },
-          { label: "Crawled Pages" },
-        ]}
         primaryAction={
           <Button
             variant="primary"

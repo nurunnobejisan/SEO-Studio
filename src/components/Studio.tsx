@@ -24,7 +24,7 @@ import { TemplateSelector } from "./TemplateSelector";
 import { GenerationProgressModal } from "./GenerationProgressModal";
 import { buildMatrixCapture, captureTrainingTriple, type MatrixCaptureRow } from "@/lib/training-capture";
 import { TrainingCaptureCard } from "./TrainingCaptureCard";
-import { Button, Spinner } from "@/components/ui/index";
+import { Button, Spinner, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/index";
 import { PanelCard as Card, KpiTile } from "@/components/data/index";
 
 type Step = 1 | 2 | 3 | 4;
@@ -45,7 +45,7 @@ const EMPTY_PROPERTY: Property = {
   notes: "",
   petFriendly: true,
   rationaleStyle: "catbird",
-  templateDocUrl: "https://docs.google.com/document/d/1TIGp2n1UAfz_UKGyJl4ZK-jdcITxsjO6EgqRvy1CVSw/edit?usp=sharing",
+  templateDocUrl: "",
   allowedLocations: [],
   excludedLocations: [],
 };
@@ -107,6 +107,42 @@ export default function Studio({
     [bucketed, state?.matrix, pages, property],
   );
 
+  const stepReadiness = useMemo(() => {
+    const missingSetup: string[] = [];
+    if (!propReady) missingSetup.push("complete property name, city, and 2-letter state");
+    if (!hasKeywordsSource) missingSetup.push("add keyword exports, paste data, or sync a source");
+    const setupReason = missingSetup.length
+      ? `Complete Step 1 first: ${missingSetup.join("; ")}.`
+      : null;
+    const matrixReason = !state
+      ? "Build the 78-keyword pool and matrix in Steps 1-2 before reviewing assignments."
+      : null;
+    const approvalReason = !state
+      ? "Build and approve the keyword matrix before opening Content Studio."
+      : !allApproved
+        ? "Approve every matrix row in Step 3 before opening Content Studio."
+        : null;
+    return {
+      1: { enabled: true, reason: null as string | null },
+      2: { enabled: setupValid, reason: setupReason },
+      3: { enabled: !!state, reason: setupReason ?? matrixReason },
+      4: { enabled: allApproved, reason: setupReason ?? matrixReason ?? approvalReason },
+    } satisfies Record<Step, { enabled: boolean; reason: string | null }>;
+  }, [propReady, hasKeywordsSource, setupValid, state, allApproved]);
+
+  const firstIncompleteStep = useMemo<Step>(() => {
+    if (!setupValid) return 1;
+    if (!state) return 2;
+    if (!allApproved) return 3;
+    return 4;
+  }, [setupValid, state, allApproved]);
+
+  const effectiveStep: Step = stepReadiness[step].enabled ? step : firstIncompleteStep;
+
+  useEffect(() => {
+    if (step !== effectiveStep) setStep(effectiveStep);
+  }, [step, effectiveStep]);
+
   async function handleCrawlProperty() {
     if (!property.url?.trim()) return;
     setError(null);
@@ -155,13 +191,13 @@ export default function Studio({
       return;
     }
     setError(null);
-    setBusy("Syncing Semrush exports from Google Drive folder…");
+    setBusy("Syncing keyword exports from your connected folder…");
     try {
       const data = await postJson<IngestResult>("/api/drive-sync", { folderUrlOrId, property });
       setIngest(data);
       await bucketAndSelect(data);
       setStep(3);
-      setNotice(`Synced ${data.stats.files} file(s) from Google Drive.`);
+      setNotice(`Synced ${data.stats.files} file(s) from your connected folder.`);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -169,19 +205,19 @@ export default function Studio({
     }
   }
 
-  async function handleSemrushPull() {
+  async function handleConnectedKeywordPull() {
     if (!propReady) {
-      setError("Enter Property Name, City, and 2-letter State before pulling from Semrush API.");
+      setError("Enter property name, city, and 2-letter state before importing keywords.");
       return;
     }
     setError(null);
-    setBusy("Pulling keywords directly from Semrush API…");
+    setBusy("Importing keywords from your connected source…");
     try {
       const data = await postJson<IngestResult>("/api/semrush-pull", { property });
       setIngest(data);
       await bucketAndSelect(data);
       setStep(3);
-      setNotice(`Pulled ${data.stats.kept} keywords across ${data.stats.files} buckets from Semrush API.`);
+      setNotice(`Imported ${data.stats.kept} keywords across ${data.stats.files} buckets from your connected source.`);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -224,7 +260,7 @@ export default function Studio({
   async function autoGenerateFullReport() {
     if (!setupValid) return;
     setError(null);
-    setBusy("Zero-Touch Auto-Generate: Ingest → Bucket → Select → Generate Google Doc…");
+    setBusy("Zero-Touch Auto-Generate: Ingest → Bucket → Select → Generate report…");
     try {
       const currentIngest = ingest ?? (await uploadAndIngest());
       const nextState = await bucketAndSelect(currentIngest, true);
@@ -237,7 +273,7 @@ export default function Studio({
       });
       setReportDoc(doc);
       setStep(3);
-      setNotice("Zero-Touch Report generated! Review the Google Doc link and Flag Summary below.");
+      setNotice("Zero-Touch report generated! Review the report link and flag summary below.");
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -309,7 +345,7 @@ export default function Studio({
 
   async function generateKeywordReport() {
     if (!state || !allApproved) return;
-    setBusy("Generating rationales (Claude) and building Google Doc…");
+    setBusy("Generating rationales and building the report…");
     setError(null);
     try {
       const payload = savedRunId
@@ -327,7 +363,7 @@ export default function Studio({
         rationales: Array<{ pageId: string; title: string; text: string }>;
       }>("/api/generate-kr", payload);
       setReportDoc(res);
-      setNotice("Keyword Report Google Doc generated!");
+      setNotice("Keyword report generated!");
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -434,34 +470,53 @@ export default function Studio({
           </div>
 
           <div className="flex items-center gap-2">
-            <nav className="flex items-center gap-1 rounded-full border border-slate-200/80 bg-slate-100/80 p-1">
-              {STEPS.map(([n, label]) => {
-                const enabled = n === 1 || n === 2 || (n === 3 && !!state) || (n === 4 && allApproved);
-                return (
-                  <button
-                    key={n}
-                    disabled={!enabled}
-                    onClick={() => setStep(n)}
-                    className={`flex items-center gap-2 rounded-full px-3.5 py-1.5 text-caption font-semibold transition-all ${
-                      step === n
-                        ? "bg-slate-900 text-white shadow-sm"
-                        : enabled
-                          ? "text-slate-600 hover:text-slate-900"
-                          : "text-slate-300"
-                    }`}
-                  >
-                    <span
-                      className={`flex h-5 w-5 items-center justify-center rounded-full text-tiny font-bold ${
-                        step === n ? "bg-brand text-slate-900" : "bg-white text-slate-500"
+            <TooltipProvider delayDuration={150}>
+              <nav aria-label="Content Studio steps" className="flex items-center gap-1 rounded-full border border-slate-200/80 bg-slate-100/80 p-1">
+                {STEPS.map(([n, label]) => {
+                  const readiness = stepReadiness[n];
+                  const enabled = readiness.enabled;
+                  const active = effectiveStep === n;
+                  const button = (
+                    <button
+                      key={n}
+                      type="button"
+                      disabled={!enabled}
+                      aria-current={active ? "step" : undefined}
+                      aria-label={enabled ? `Go to step ${n}: ${label}` : `Step ${n}: ${label}. ${readiness.reason}`}
+                      onClick={() => setStep(n)}
+                      className={`flex min-h-11 items-center gap-2 rounded-full px-3.5 py-2 text-caption font-semibold transition-all focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 ${
+                        active
+                          ? "bg-slate-900 text-white shadow-sm"
+                          : enabled
+                            ? "text-slate-600 hover:text-slate-900"
+                            : "cursor-not-allowed text-slate-400"
                       }`}
                     >
-                      {n}
-                    </span>
-                    <span className="hidden md:inline">{label}</span>
-                  </button>
-                );
-              })}
-            </nav>
+                      <span
+                        className={`flex h-5 w-5 items-center justify-center rounded-full text-tiny font-bold ${
+                          active ? "bg-brand text-slate-900" : "bg-white text-slate-500"
+                        }`}
+                        aria-hidden="true"
+                      >
+                        {n}
+                      </span>
+                      <span className="hidden md:inline">{label}</span>
+                    </button>
+                  );
+                  if (enabled) return button;
+                  return (
+                    <Tooltip key={n}>
+                      <TooltipTrigger asChild>
+                        <span tabIndex={0} className="inline-flex rounded-full outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2">
+                          {button}
+                        </span>
+                      </TooltipTrigger>
+                      <TooltipContent side="bottom">{readiness.reason}</TooltipContent>
+                    </Tooltip>
+                  );
+                })}
+              </nav>
+            </TooltipProvider>
             {(propReady || files.length > 0 || state) && (
               <button
                 type="button"
@@ -489,7 +544,32 @@ export default function Studio({
           </div>
         )}
 
-        {step === 1 && (
+        {effectiveStep !== 4 && firstIncompleteStep < 4 && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-body text-amber-900"
+          >
+            <p className="font-semibold">Content Studio prerequisites are incomplete</p>
+            <p className="mt-1 text-amber-800">
+              {stepReadiness[4].reason ?? "Complete the earlier steps before generating content."}
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {firstIncompleteStep !== effectiveStep && (
+                <Button variant="secondary" onClick={() => setStep(firstIncompleteStep)} className="min-h-11 px-4">
+                  Go to Step {firstIncompleteStep}
+                </Button>
+              )}
+              {firstIncompleteStep === 3 && state && (
+                <span className="inline-flex items-center text-caption text-amber-800">
+                  Review and approve every matrix row below to unlock Step 4.
+                </span>
+              )}
+            </div>
+          </div>
+        )}
+
+        {effectiveStep === 1 && (
           <>
             <div className="rounded-lg border border-dashed border-slate-300 bg-slate-50 px-4 py-3 text-body text-slate-600 dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-400">
               <strong className="font-semibold">Ephemeral storage:</strong> property profiles and
@@ -519,10 +599,6 @@ export default function Studio({
                     setSavedRunId(null);
                     setReportDoc(null);
                   }}
-                  onDriveSync={handleDriveSync}
-                  onSemrushPull={handleSemrushPull}
-                  syncing={!!busy}
-                  canPullSemrush={propReady}
                 />
               </div>
               <div className="lg:col-span-3">
@@ -557,7 +633,7 @@ export default function Studio({
           </>
         )}
 
-        {step === 2 && (
+        {effectiveStep === 2 && (
           <>
             <TemplateSelector
               value={template}
@@ -575,23 +651,29 @@ export default function Studio({
           </>
         )}
 
-        {step === 3 && state && ingest && (
+        {effectiveStep === 3 && state && (
           <>
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-4 lg:grid-cols-8">
-              <KpiTile label="Files" value={ingest.stats.files} />
-              <KpiTile label="Raw rows" value={ingest.stats.rawRows.toLocaleString()} />
-              <KpiTile label="Dupes merged" value={ingest.stats.duplicatesMerged.toLocaleString()} />
-              <KpiTile label="KD N/A cleaned" value={ingest.stats.kdCleaned} />
-              <KpiTile label="Geo dropped" value={ingest.stats.dropped.geo} />
-              <KpiTile label="Low-SV dropped" value={ingest.stats.dropped["low-volume"]} />
-              <KpiTile label="Eligible" value={bucketed.length.toLocaleString()} />
-              <KpiTile
-                label="Pool"
-                value={`${state.allocation.pool.length}/${state.allocation.quota}`}
-              />
-            </div>
+            {ingest ? (
+              <div className="grid grid-cols-2 gap-3 md:grid-cols-4 lg:grid-cols-8">
+                <KpiTile label="Files" value={ingest.stats.files} />
+                <KpiTile label="Raw rows" value={ingest.stats.rawRows.toLocaleString()} />
+                <KpiTile label="Dupes merged" value={ingest.stats.duplicatesMerged.toLocaleString()} />
+                <KpiTile label="KD N/A cleaned" value={ingest.stats.kdCleaned} />
+                <KpiTile label="Geo dropped" value={ingest.stats.dropped.geo} />
+                <KpiTile label="Low-SV dropped" value={ingest.stats.dropped["low-volume"]} />
+                <KpiTile label="Eligible" value={bucketed.length.toLocaleString()} />
+                <KpiTile
+                  label="Pool"
+                  value={`${state.allocation.pool.length}/${state.allocation.quota}`}
+                />
+              </div>
+            ) : (
+              <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-body text-slate-700">
+                Showing the current keyword matrix. Ingest stats are unavailable because this matrix was loaded without a fresh file ingest.
+              </div>
+            )}
 
-            {ingest.files.some((f) => f.error) && (
+            {ingest?.files.some((f) => f.error) && (
               <Card title="File errors">
                 <ul className="list-disc pl-5 text-body text-red-700">
                   {ingest.files.filter((f) => f.error).map((f) => (
@@ -640,7 +722,7 @@ export default function Studio({
               reserve={state.allocation.reserve}
               quota={state.allocation.quota}
               summary={summary}
-              dropped={ingest.dropped}
+              dropped={ingest?.dropped ?? []}
               onRemove={(id) => mutate((s) => removeFromPool(s, id))}
               onAdd={(id) => mutate((s) => addToPool(s, id))}
               onUpdateKeyword={(id, patch) => mutate((s) => updatePoolKeyword(s, id, patch))}
@@ -692,7 +774,7 @@ export default function Studio({
               <div className="flex flex-wrap gap-2">
                 <Button onClick={generateKeywordReport} disabled={!allApproved || !!busy}>
                   {busy ? <Spinner /> : null}
-                  {allApproved ? "Generate Keyword Report (Google Doc)" : "Approve every page to generate"}
+                  {allApproved ? "Generate Keyword Report" : "Approve every page to generate"}
                 </Button>
                 <Button variant="secondary" onClick={() => setStep(4)} disabled={!allApproved}>
                   Content Studio →
@@ -702,13 +784,26 @@ export default function Studio({
           </>
         )}
 
-        {step === 4 && state && (
+        {effectiveStep === 4 && state && allApproved && (
           <ContentStudio
             property={property}
             onPropertyChange={setProperty}
             matrix={state.matrix}
             runId={savedRunId}
           />
+        )}
+
+        {effectiveStep === 4 && !allApproved && (
+          <Card title="Content Studio locked" subtitle="The keyword matrix must be approved before generating copy.">
+            <div className="space-y-4 text-body text-slate-700">
+              <p>{stepReadiness[4].reason}</p>
+              <div className="flex flex-wrap gap-2">
+                <Button variant="secondary" onClick={() => setStep(state ? 3 : firstIncompleteStep)} className="min-h-11 px-4">
+                  {state ? "Review matrix approvals" : `Go to Step ${firstIncompleteStep}`}
+                </Button>
+              </div>
+            </div>
+          </Card>
         )}
       </main>
 

@@ -130,11 +130,6 @@ export function ImagesAuditClient() {
       <PageHeader
         title="Image Optimization Audit"
         description="Inspect image placements, missing alt text, file sizes, dimensions, and WebP conversion candidates."
-        breadcrumbs={[
-          { label: "Dashboard", href: "/" },
-          { label: "Website Audit", href: "/audit" },
-          { label: "Images" },
-        ]}
         secondaryActions={[
           {
             label: "Export XLSX",

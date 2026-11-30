@@ -8,11 +8,13 @@ import { propertySchema, rulesOverrideSchema } from "@/lib/schemas";
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
+const NO_STORE = { "Cache-Control": "no-store" } as const;
+
 const bodySchema = z.object({
   property: propertySchema,
   bucketIds: z.array(z.string()).optional(),
-  database: z.string().default("us"),
-  limitPerBucket: z.number().int().min(5).max(50).default(20),
+  /** Semrush CSV/TSV export text supplied by the operator (no hosted pull). */
+  csv: z.string().optional(),
   rules: rulesOverrideSchema,
 });
 
@@ -39,62 +41,60 @@ function parseSemrushTsv(text: string, groupName: string): ParsedRow[] {
   });
 }
 
-/** Direct Semrush Analytics API pull (optional — requires SEMRUSH_API_KEY). */
+/**
+ * Self-hosted Semrush-data contract (Phase 3):
+ *
+ * `POST /api/semrush-pull` with `{ property, rules, csv?, bucketIds? }`.
+ * `csv` is the text of a Semrush CSV/TSV export (`;`-separated columns with
+ * `Keyword` and `Search Volume` headers). When it is present the rows are
+ * parsed and ingested locally via `ingestParsedFiles`. When absent the route
+ * reports unavailable (`503`) and directs the operator to upload the export
+ * file through the normal file-import path. No hosted Semrush API request is
+ * made and `SEMRUSH_API_KEY` is never read.
+ */
 export async function POST(req: Request) {
-  const apiKey = process.env.SEMRUSH_API_KEY;
-  if (!apiKey) {
+  const parsed = bodySchema.safeParse(await req.json().catch(() => null));
+  if (!parsed.success) {
     return NextResponse.json(
-      { error: "SEMRUSH_API_KEY is not configured. Upload Semrush CSV/XLSX exports or set SEMRUSH_API_KEY." },
-      { status: 503 },
+      { error: "Invalid request", issues: parsed.error.issues },
+      { status: 400, headers: NO_STORE },
     );
   }
 
-  const parsed = bodySchema.safeParse(await req.json().catch(() => null));
-  if (!parsed.success) {
-    return NextResponse.json({ error: "Invalid request", issues: parsed.error.issues }, { status: 400 });
+  const { property, bucketIds, rules, csv } = parsed.data;
+  if (!csv?.trim()) {
+    return NextResponse.json(
+      {
+        error:
+          "Hosted Semrush API pulls are disabled. Upload a Semrush CSV/XLSX export through the file-import path, or POST its CSV text here as `csv`.",
+      },
+      { status: 503, headers: NO_STORE },
+    );
   }
 
-  const { property, bucketIds, database, limitPerBucket, rules } = parsed.data;
   const selectedBuckets = bucketIds?.length
     ? BUCKETS.filter((b) => bucketIds.includes(b.id))
     : BUCKETS.slice(0, 12);
 
-  const results = await Promise.allSettled(
-    selectedBuckets.map(async (b): Promise<ParsedFile | null> => {
-      const seed = `${b.terms[0] ?? b.name} ${property.city}`.trim();
-      const url = new URL("https://api.semrush.com/");
-      url.searchParams.set("type", "phrase_related");
-      url.searchParams.set("key", apiKey);
-      url.searchParams.set("phrase", seed);
-      url.searchParams.set("database", database);
-      url.searchParams.set("export_columns", "Ph,Nq,Kd,Cp");
-      url.searchParams.set("display_limit", String(limitPerBucket));
-
-      const res = await fetch(url.toString(), { signal: AbortSignal.timeout(10_000) });
-      if (!res.ok) return null;
-      const text = await res.text();
-      if (text.startsWith("ERROR")) return null;
-
-      const rows = parseSemrushTsv(text, b.name);
+  const parsedFiles: ParsedFile[] = selectedBuckets
+    .map((bucket): ParsedFile | null => {
+      const rows = parseSemrushTsv(csv, bucket.name);
       if (rows.length === 0) return null;
       return {
-        fileName: `semrush-api-${b.id}.csv`,
+        fileName: `semrush-import-${bucket.id}.csv`,
         rows,
-        sourceGroup: b.name,
+        sourceGroup: bucket.name,
         usedGroupColumn: true,
       };
-    }),
-  );
-
-  const parsedFiles: ParsedFile[] = results
-    .filter((r): r is PromiseFulfilledResult<ParsedFile | null> => r.status === "fulfilled")
-    .map((r) => r.value)
-    .filter((f): f is ParsedFile => f !== null);
+    })
+    .filter((file): file is ParsedFile => file !== null);
 
   if (parsedFiles.length === 0) {
-    return NextResponse.json({ error: "Semrush API returned no keyword rows." }, { status: 502 });
+    return NextResponse.json(
+      { error: "The supplied CSV contained no recognizable Semrush keyword rows." },
+      { status: 422, headers: NO_STORE },
+    );
   }
 
-  return NextResponse.json(ingestParsedFiles(parsedFiles, property, rules));
+  return NextResponse.json(ingestParsedFiles(parsedFiles, property, rules), { headers: NO_STORE });
 }
-

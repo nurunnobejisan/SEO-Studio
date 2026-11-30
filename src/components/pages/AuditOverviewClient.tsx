@@ -27,6 +27,7 @@ import {
 } from "@/components/data/index";
 import { CrawlPulseScene } from "@/components/motion/TelemetryScenes";
 import { useWorkspace } from "@/components/shell/WorkspaceContext";
+import { SignInRequired } from "@/components/shell/SignInRequired";
 import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Skeleton } from "@/components/ui/index";
 import {
   AUDIT_DIMENSIONS,
@@ -56,21 +57,27 @@ export function AuditOverviewClient() {
     auditHistory,
     auditLoading,
     auditError,
+    auditAuthRequired,
     runFullWebsiteAudit,
   } = useWorkspace();
 
   const [exporting, setExporting] = React.useState(false);
+  const [exportError, setExportError] = React.useState<string | null>(null);
 
   async function handleExport(format: "csv" | "html" | "pdf") {
     if (!auditReport) return;
     setExporting(true);
+    setExportError(null);
     try {
       const res = await fetch("/api/audit-report", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ format, report: auditReport }),
       });
-      if (!res.ok) return;
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error((body as { error?: string }).error || `Export failed (${res.status})`);
+      }
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
@@ -78,6 +85,8 @@ export function AuditOverviewClient() {
       a.download = `seo-audit-${auditReport.domain}.${format}`;
       a.click();
       URL.revokeObjectURL(url);
+    } catch (err) {
+      setExportError(err instanceof Error ? err.message : "Export failed.");
     } finally {
       setExporting(false);
     }
@@ -94,7 +103,6 @@ export function AuditOverviewClient() {
             ? `Technical, content, and schema audit for ${activeProperty.url}`
             : "Select a property or enter a URL to audit technical health, headings, images, and GEO signals."
         }
-        breadcrumbs={[{ label: "Dashboard", href: "/" }, { label: "Website Audit" }]}
         secondaryActions={[
           { label: "Issue Report", href: "/audit/issues" },
           { label: "Export CSV", onClick: () => void handleExport("csv"), disabled: !auditReport || exporting },
@@ -113,12 +121,19 @@ export function AuditOverviewClient() {
       />
 
       {auditError && (
-        <InlineAlert
-          variant="error"
-          title="Audit failed"
-          description={auditError}
-          onRetry={() => void runFullWebsiteAudit()}
-        />
+        auditAuthRequired ? (
+          <SignInRequired nextPath="/audit" description={auditError} onRetry={() => void runFullWebsiteAudit()} />
+        ) : (
+          <InlineAlert
+            variant="error"
+            title="Audit failed"
+            description={auditError}
+            onRetry={() => void runFullWebsiteAudit()}
+          />
+        )
+      )}
+      {exportError && (
+        <InlineAlert variant="error" title="Export failed" description={exportError} onRetry={() => setExportError(null)} retryLabel="Dismiss" />
       )}
 
       {auditLoading && (
