@@ -18,6 +18,8 @@ import {
 
 export const dynamic = "force-dynamic";
 
+const NO_STORE = { "Cache-Control": "no-store" } as const;
+
 const createRuleSchema = z.object({
   taskId: z.string().nullable().optional(),
   title: z.string().min(2, "Title is required"),
@@ -117,9 +119,9 @@ export async function GET(req: Request) {
       activeRulesCount,
       historyCount: history.length,
       provider: getActiveAiProviderLabel(),
-      // True only when the keyless Pollinations fallback was explicitly opted in.
+      // Self-hosted only: no hosted or keyless third-party fallback exists.
       providerIsFreeOnline: isFreeOnlineAiEnabled(),
-    });
+    }, { headers: NO_STORE });
   }
 
   return NextResponse.json({
@@ -129,11 +131,11 @@ export async function GET(req: Request) {
     activeRulesCount,
     historyCount: history.length,
     provider: getActiveAiProviderLabel(),
-    // True only when the keyless Pollinations fallback was explicitly opted in.
+    // Self-hosted only: no hosted or keyless third-party fallback exists.
     providerIsFreeOnline: isFreeOnlineAiEnabled(),
     designSettings: getDesignSettings(),
     history,
-  });
+  }, { headers: NO_STORE });
 }
 
 export async function POST(req: Request) {

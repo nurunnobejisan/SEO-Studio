@@ -1,7 +1,14 @@
 /**
- * Rollout mode and deterministic canary bucketing for the v1 fine-tuned
- * SEO Studio adapter (`AI_ADAPTER_MODE`, `AI_ADAPTER_CANARY_PCT`).
+ * Rollout mode and deterministic canary bucketing for the self-hosted own model
+ * (`AI_ADAPTER_MODE`, `AI_ADAPTER_CANARY_PCT`).
+ *
+ * When no explicit value is set, the own model is used as soon as an endpoint
+ * is configured: `CUSTOM_MODEL_ENDPOINT` is an explicit operator opt-in to
+ * self-hosted inference, and `/health` is checked before every call. Setting
+ * `AI_MODE=deterministic` always forces `off`.
  */
+
+import { isDeterministicOnly } from "./models.ts";
 
 export type AdapterMode = "off" | "shadow" | "canary" | "on";
 
@@ -13,14 +20,20 @@ const VALID_ADAPTER_MODES: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * Resolve `AI_ADAPTER_MODE` from env. Defaults conservatively to `"off"` when
- * unset or unrecognized so production traffic never reaches an unpromoted adapter.
+ * Resolve `AI_ADAPTER_MODE` from env. Unrecognized values fail closed to `off`;
+ * an unset value defaults to `on` only when an own-model endpoint is configured
+ * and deterministic-only mode is not requested.
  */
 export function getAdapterMode(
   env: Record<string, string | undefined> = process.env,
 ): AdapterMode {
   const raw = (env.AI_ADAPTER_MODE ?? "").trim().toLowerCase();
-  return VALID_ADAPTER_MODES.has(raw) ? (raw as AdapterMode) : "off";
+  if (VALID_ADAPTER_MODES.has(raw)) {
+    return isDeterministicOnly(env as NodeJS.ProcessEnv) ? "off" : (raw as AdapterMode);
+  }
+  if (raw) return "off";
+  if (isDeterministicOnly(env as NodeJS.ProcessEnv)) return "off";
+  return (env.CUSTOM_MODEL_ENDPOINT ?? "").trim() ? "on" : "off";
 }
 
 /**

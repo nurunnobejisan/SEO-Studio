@@ -1,95 +1,90 @@
 /**
- * Central AI model configuration.
+ * Central AI configuration — 100% self-hosted (Phase 3).
  *
- * Free-first by design: SEO Studio defaults to providers that are usable on a free
- * tier and never *requires* a paid key. A paid key (ANTHROPIC_API_KEY) is opt-in;
- * if it is absent the drafting client falls through the free providers below.
+ * There are only two execution paths:
+ *   - `custom-model`: an OpenAI-compatible endpoint you own
+ *     (`CUSTOM_MODEL_ENDPOINT`, normally `ml/serve/server.py`);
+ *   - `deterministic`: the offline rules/hashing pipeline, which calls no model
+ *     at all.
  *
- * Every model id is env-overridable, so a newer model can be adopted without a
- * code change. The ids here are the current (late-2026) names; the ones that a
- * paid key unlocks are only reached when that key is present.
+ * `AI_MODE=self` (the default) tries the own model first and falls back to
+ * deterministic. `AI_MODE=deterministic` disables the model call entirely.
+ * Hosted LLM providers (Anthropic, Gemini, Groq, OpenRouter, Pollinations,
+ * OpenAI, Perplexity) are deliberately absent — no request path can reach
+ * them, even when their legacy env vars happen to be present.
  */
 
-export type ProviderId = "anthropic" | "gemini" | "groq" | "openrouter" | "pollinations";
+export type AiMode = "self" | "deterministic";
+export type ProviderId = "custom-model" | "deterministic";
 
 export interface ProviderModel {
   id: ProviderId;
   label: string;
-  /** Current model id (or the env override). */
+  /** Model id sent to the endpoint (or the deterministic pipeline id). */
   model: string;
   /** Env var that overrides `model`. */
   envVar: string;
-  /** True when the provider is usable without a paid key. */
-  free: boolean;
-  /** Credential env var(s). Empty for keyless providers (Pollinations). */
+  /** Both paths are free of third-party spend. */
+  free: true;
+  /** Env vars that must be present for the path to be usable. */
   requires: string[];
 }
 
+export const DEFAULT_OWN_MODEL_ID = "seo-studio-unified";
+
+/** Resolve `AI_MODE`; anything other than the literal `deterministic` means `self`. */
+export function getAiMode(env: NodeJS.ProcessEnv = process.env): AiMode {
+  return (env.AI_MODE ?? "").trim().toLowerCase() === "deterministic"
+    ? "deterministic"
+    : "self";
+}
+
+export function isDeterministicOnly(env: NodeJS.ProcessEnv = process.env): boolean {
+  return getAiMode(env) === "deterministic";
+}
+
 /**
- * Resolve the provider/model table from the environment. Defaults favour free
- * tiers; a paid model is only listed (and only used) when its key is set.
+ * The resolved, self-hosted-only provider table in execution order.
+ * No hosted provider is listed, so callers cannot accidentally select one.
  */
 export function resolveProviderModels(env: NodeJS.ProcessEnv = process.env): ProviderModel[] {
-  return [
+  const models: ProviderModel[] = [
     {
-      id: "anthropic",
-      label: "Anthropic Claude",
-      model: env.ANTHROPIC_MODEL || "claude-sonnet-5-5",
-      envVar: "ANTHROPIC_MODEL",
-      free: false,
-      requires: ["ANTHROPIC_API_KEY"],
-    },
-    {
-      id: "gemini",
-      label: "Google Gemini Flash",
-      model: env.GEMINI_MODEL || "gemini-3.8-flash",
-      envVar: "GEMINI_MODEL",
+      id: "custom-model",
+      label: "Own model (self-hosted)",
+      model: (env.CUSTOM_MODEL_ID ?? "").trim() || DEFAULT_OWN_MODEL_ID,
+      envVar: "CUSTOM_MODEL_ID",
       free: true,
-      requires: ["GEMINI_API_KEY", "GOOGLE_AI_API_KEY"],
+      requires: ["CUSTOM_MODEL_ENDPOINT"],
     },
     {
-      id: "groq",
-      label: "Groq Llama",
-      model: env.GROQ_MODEL || "llama-3.3-70b-versatile",
-      envVar: "GROQ_MODEL",
-      free: true,
-      requires: ["GROQ_API_KEY"],
-    },
-    {
-      id: "openrouter",
-      label: "OpenRouter (free models)",
-      model: env.OPENROUTER_MODEL || "meta-llama/llama-3.3-70b-instruct:free",
-      envVar: "OPENROUTER_MODEL",
-      free: true,
-      requires: ["OPENROUTER_API_KEY"],
-    },
-    {
-      id: "pollinations",
-      label: "Pollinations (keyless)",
-      model: env.POLLINATIONS_MODEL || "openai",
-      envVar: "POLLINATIONS_MODEL",
+      id: "deterministic",
+      label: "Deterministic (offline)",
+      model: "deterministic",
+      envVar: "AI_MODE",
       free: true,
       requires: [],
     },
   ];
+  return isDeterministicOnly(env) ? models.filter((m) => m.id === "deterministic") : models;
 }
 
-/** The resolved model id for one provider. */
-export function modelFor(id: ProviderId, env: NodeJS.ProcessEnv = process.env): string {
+/** Model id for a self-hosted provider. Unknown ids resolve to an empty string. */
+export function modelFor(id: string, env: NodeJS.ProcessEnv = process.env): string {
   return resolveProviderModels(env).find((provider) => provider.id === id)?.model ?? "";
 }
 
-/** True when the provider is usable without paying (free tier or keyless). */
-export function isFreeProvider(id: ProviderId): boolean {
-  return resolveProviderModels().find((provider) => provider.id === id)?.free ?? false;
+/** Both supported paths avoid third-party spend. */
+export function isFreeProvider(id: string): boolean {
+  return id === "custom-model" || id === "deterministic";
 }
 
-/**
- * Free providers in the order the drafting client tries them. Anthropic is not
- * included: it is only attempted when its paid key is present.
- */
+/** Providers in execution order: own model, then deterministic (self mode only). */
 export function freeProviderOrder(env: NodeJS.ProcessEnv = process.env): ProviderId[] {
-  return resolveProviderModels(env)
-    .filter((provider) => provider.free)
-    .map((provider) => provider.id);
+  return resolveProviderModels(env).map((provider) => provider.id);
+}
+
+/** Alias with an explicit self-hosted name for new call sites. */
+export function selfHostedProviderOrder(env: NodeJS.ProcessEnv = process.env): ProviderId[] {
+  return freeProviderOrder(env);
 }

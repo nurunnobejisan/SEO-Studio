@@ -64,7 +64,7 @@ export async function runLearningAgent(input: LearningAgentInput): Promise<Learn
       knowledgeCheck: "",
       notePath: null,
       noteSaved: false,
-      noteBlockedReason: `No AI provider configured (active: ${getActiveAiProviderLabel()}). Set ANTHROPIC_API_KEY or GEMINI_API_KEY in .env.local.`,
+      noteBlockedReason: `Own model unavailable (active: ${getActiveAiProviderLabel()}). Set CUSTOM_MODEL_ENDPOINT to an OpenAI-compatible endpoint you own in .env.local.`,
       state: "unavailable",
     });
   }
