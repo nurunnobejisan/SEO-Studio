@@ -139,7 +139,7 @@ export async function runKeywordResearchTask(
 
   if (!isGoogleConfigured()) {
     throw new TaskExecutionError(
-      "Google Workspace credentials are not configured (GOOGLE_SERVICE_ACCOUNT_B64).",
+      "Legacy Google Workspace integration is disabled. Set ALLOW_GOOGLE_WORKSPACE_INTEGRATIONS=true and GOOGLE_SERVICE_ACCOUNT_B64/JSON to opt in.",
       503,
     );
   }

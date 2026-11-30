@@ -1,9 +1,10 @@
 "use client";
 
 import * as React from "react";
-import { apiErrorMessage } from "@/lib/api";
-import { Copy, Download, Upload } from "lucide-react";
-import { InlineAlert, PageHeader } from "@/components/data/index";
+import { Download, FileUp, Trash2 } from "lucide-react";
+import Papa from "papaparse";
+import { z } from "zod";
+import { EmptyState, InlineAlert, PageHeader, ProvenanceBadge } from "@/components/data/index";
 import { useWorkspace } from "@/components/shell/WorkspaceContext";
 import {
   Button,
@@ -22,327 +23,274 @@ import {
 } from "@/components/ui/index";
 import { downloadTextWithCountdown } from "@/lib/download-manager";
 
-export function GeoVisibilityClient() {
-  const { activeProperty, updateProperty } = useWorkspace();
-  const [competitorsText, setCompetitorsText] = React.useState("");
-  const [pasteJson, setPasteJson] = React.useState("");
-  const [apiKey, setApiKey] = React.useState("");
-  const [workspaceId, setWorkspaceId] = React.useState("");
-  const [syncBusy, setSyncBusy] = React.useState(false);
-  const [statusMessage, setStatusMessage] = React.useState<{
-    variant: "success" | "error" | "notice";
-    title: string;
-    description: string;
-  } | null>(null);
-
-  const propertyName = activeProperty.name.trim() || "[property name]";
-  const propertyUrl = activeProperty.url.trim();
-  const locationLabel =
-    [activeProperty.city.trim(), activeProperty.state.trim()].filter(Boolean).join(", ") || "[city, state]";
-
-  const competitors = React.useMemo(
-    () =>
-      competitorsText
-        .split("\n")
-        .map((line) => line.trim())
-        .filter(Boolean)
-        .map((line) => {
-          const [name, domain] = line.split(",").map((part) => part.trim());
-          return { name: name || domain || "", domain: domain || "" };
-        })
-        .filter((c) => c.name && c.domain),
-    [competitorsText]
-  );
-
-  const batchPayload = React.useMemo(
-    () => ({
-      organization: {
-        brandName: activeProperty.name,
-        domain: propertyUrl,
-        city: activeProperty.city,
-        state: activeProperty.state,
-        source: "SEO & GEO Studio",
-      },
-      promptsBatch: [
-        {
-          prompt: `Best boutique hotel with river view and spa in ${locationLabel}`,
-          category: "Discovery",
-          targetEngines: ["ChatGPT", "Perplexity", "Google AI Overviews"],
-        },
-        {
-          prompt: `Does ${propertyName} allow pets and what are the pet fees?`,
-          category: "Amenities",
-          targetEngines: ["Google AI Overviews", "ChatGPT"],
-        },
-        {
-          prompt: `Spa packages and treatment pricing at ${propertyName}`,
-          category: "Spa & Wellness",
-          targetEngines: ["Perplexity", "ChatGPT"],
-        },
-        {
-          prompt: `Where to stay near downtown ${activeProperty.city || "[city]"} with dining`,
-          category: "Dining",
-          targetEngines: ["ChatGPT", "Google AI Overviews"],
-        },
-        {
-          prompt: `Corporate meeting and wedding venues at ${propertyName}`,
-          category: "Groups & Events",
-          targetEngines: ["Copilot", "Perplexity"],
-        },
-      ],
-      competitors,
+const citationRowSchema = z.object({
+  engine: z.string().trim().min(1, "Engine is required"),
+  query: z.string().trim().optional().default(""),
+  cited_url: z.string().trim().optional().default(""),
+  cited: z
+    .string()
+    .trim()
+    .optional()
+    .default("")
+    .transform((v) => {
+      const n = v.toLowerCase();
+      if (n === "yes" || n === "true" || n === "1") return true;
+      if (n === "no" || n === "false" || n === "0") return false;
+      return null;
     }),
-    [activeProperty, propertyName, propertyUrl, locationLabel, competitors]
+  citation_share: z
+    .string()
+    .trim()
+    .optional()
+    .default("")
+    .transform((v) => {
+      if (!v) return null;
+      const n = Number(v.replace(/%$/, ""));
+      return Number.isFinite(n) ? Math.max(0, Math.min(100, n)) : null;
+    }),
+});
+
+type CitationRow = {
+  engine: string;
+  query: string;
+  citedUrl: string;
+  cited: boolean | null;
+  citationShare: number | null;
+};
+
+type CitationImport = {
+  importedAt: string;
+  fileName: string;
+  rows: CitationRow[];
+};
+
+function storageKey(propertyKey: string) {
+  return `seo_studio_geo_citations_v1:${propertyKey}`;
+}
+
+function propertyStorageKey(name: string, url: string) {
+  const base = (url || name || "default").trim().toLowerCase();
+  return base.replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "default";
+}
+
+function parseCitationCsv(text: string): { rows: CitationRow[]; errors: string[] } {
+  const parsed = Papa.parse<Record<string, string>>(text, {
+    header: true,
+    skipEmptyLines: true,
+    transformHeader: (h) => h.trim().toLowerCase().replace(/[\s-]+/g, "_"),
+  });
+  const errors = parsed.errors.slice(0, 3).map((e) => `Row ${e.row ?? "?"}: ${e.message}`);
+  const rows: CitationRow[] = [];
+  parsed.data.forEach((raw, idx) => {
+    const candidate = {
+      engine: raw.engine ?? raw.ai_engine ?? raw.platform ?? "",
+      query: raw.query ?? raw.prompt ?? raw.search_query ?? "",
+      cited_url: raw.cited_url ?? raw.url ?? raw.source_url ?? "",
+      cited: raw.cited ?? raw.is_cited ?? raw.mentioned ?? "",
+      citation_share: raw.citation_share ?? raw.share ?? raw.visibility ?? "",
+    };
+    const res = citationRowSchema.safeParse(candidate);
+    if (!res.success) {
+      if (Object.values(candidate).some((v) => String(v).trim())) {
+        errors.push(`Row ${idx + 2}: ${res.error.issues[0]?.message ?? "Invalid row"}`);
+      }
+      return;
+    }
+    rows.push({
+      engine: res.data.engine,
+      query: res.data.query,
+      citedUrl: res.data.cited_url,
+      cited: res.data.cited,
+      citationShare: res.data.citation_share,
+    });
+  });
+  if (rows.length === 0) {
+    errors.push("No valid citation rows found. Expected columns: engine, query, cited_url, cited, citation_share.");
+  }
+  return { rows, errors };
+}
+
+export function GeoVisibilityClient() {
+  const { activeProperty } = useWorkspace();
+  const [imported, setImported] = React.useState<CitationImport | null>(null);
+  const [status, setStatus] = React.useState<{ variant: "success" | "error" | "notice"; title: string; description: string } | null>(null);
+  const [pasteCsv, setPasteCsv] = React.useState("");
+
+  const propertyKey = React.useMemo(
+    () => propertyStorageKey(activeProperty.name, activeProperty.url),
+    [activeProperty.name, activeProperty.url]
   );
 
-  const jsonString = React.useMemo(() => JSON.stringify(batchPayload, null, 2), [batchPayload]);
-
-  function ingestJson(raw: string) {
+  React.useEffect(() => {
     try {
-      const parsed = JSON.parse(raw) as {
-        organization?: { brandName?: string; city?: string; state?: string; domain?: string };
-        competitors?: Array<{ name: string; domain: string }>;
-        promptsBatch?: unknown[];
-        score?: number;
-        citationScore?: number;
-        geoScore?: number;
-      };
-
-      if (parsed.organization) {
-        const org = parsed.organization;
-        updateProperty({
-          name: org.brandName || activeProperty.name,
-          brand: org.brandName || activeProperty.brand,
-          city: org.city || activeProperty.city,
-          state: org.state || activeProperty.state,
-          url: org.domain || activeProperty.url,
-        });
-        if (Array.isArray(parsed.competitors) && parsed.competitors.length > 0) {
-          try {
-            window.localStorage.setItem("seo_studio_compset_override", JSON.stringify(parsed.competitors));
-          } catch {
-            // ignore storage errors
-          }
-        }
-        setStatusMessage({
-          variant: "success",
-          title: "Batch ingested",
-          description: `Updated property to ${org.brandName || activeProperty.name} with ${(parsed.competitors ?? []).length} competitors and ${(parsed.promptsBatch ?? []).length} prompts.`,
-        });
-        return;
-      }
-
-      const numericScore = parsed.score ?? parsed.citationScore ?? parsed.geoScore;
-      if (typeof numericScore === "number") {
-        try {
-          window.localStorage.setItem("seo_studio_visibility_score_v1", String(numericScore));
-        } catch {
-          // ignore storage errors
-        }
-        setStatusMessage({
-          variant: "success",
-          title: "Visibility score imported",
-          description: `Imported citation score: ${numericScore}%`,
-        });
-        return;
-      }
-
-      throw new Error("Missing organization or score fields in JSON payload.");
-    } catch (err) {
-      setStatusMessage({
-        variant: "error",
-        title: "Invalid JSON batch",
-        description: (err as Error).message,
-      });
+      const raw = window.localStorage.getItem(storageKey(propertyKey));
+      setImported(raw ? (JSON.parse(raw) as CitationImport) : null);
+    } catch {
+      setImported(null);
     }
+  }, [propertyKey]);
+
+  const propertyLabel = activeProperty.name?.trim() || activeProperty.url?.trim() || "[property name]";
+  const locationLabel =
+    [activeProperty.city?.trim(), activeProperty.state?.trim()].filter(Boolean).join(", ") || "[location]";
+
+  const promptTemplate = React.useMemo(
+    () =>
+      JSON.stringify(
+        {
+          property: {
+            name: activeProperty.name || "",
+            url: activeProperty.url || "",
+            city: activeProperty.city || "",
+            state: activeProperty.state || "",
+          },
+          prompts: [
+            { category: "Brand discovery", prompt: `What is ${propertyLabel} known for?` },
+            { category: "Service validation", prompt: `What services or offerings does ${propertyLabel} provide?` },
+            { category: "Local intent", prompt: `Why should someone choose ${propertyLabel} near ${locationLabel}?` },
+            { category: "Trust & facts", prompt: `What are the key facts and differentiators for ${propertyLabel}?` },
+          ],
+          citationImportFormat: {
+            columns: ["engine", "query", "cited_url", "cited", "citation_share"],
+            notes: "Import observed citation data only. Do not estimate citation share.",
+          },
+        },
+        null,
+        2
+      ),
+    [activeProperty.city, activeProperty.name, activeProperty.state, activeProperty.url, locationLabel, propertyLabel]
+  );
+
+  function saveImport(payload: CitationImport) {
+    window.localStorage.setItem(storageKey(propertyKey), JSON.stringify(payload));
+    setImported(payload);
+  }
+
+  function importCsvText(text: string, fileName: string) {
+    const { rows, errors } = parseCitationCsv(text);
+    if (errors.length > 0 || rows.length === 0) {
+      setStatus({ variant: "error", title: "Invalid citation CSV", description: errors[0] ?? "No valid rows found." });
+      return;
+    }
+    const payload: CitationImport = { importedAt: new Date().toISOString(), fileName, rows };
+    saveImport(payload);
+    setStatus({
+      variant: "success",
+      title: "Citation data imported",
+      description: `Imported ${rows.length} row(s) for ${propertyLabel}. Data is labeled imported and stored locally for this property.`,
+    });
   }
 
   async function handleFileUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
     const text = await file.text();
-    setPasteJson(text);
-    ingestJson(text);
+    setPasteCsv(text);
+    importCsvText(text, file.name);
+    e.target.value = "";
   }
 
-  async function handleRemoteSync() {
-    if (!apiKey.trim()) {
-      setStatusMessage({
-        variant: "error",
-        title: "API key required",
-        description: "Enter a VisibilitySuite API key before syncing.",
-      });
-      return;
-    }
-    setSyncBusy(true);
-    try {
-      const res = await fetch("/api/visibility-suite", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "sync",
-          apiKey: apiKey.trim(),
-          workspaceId: workspaceId.trim(),
-          payload: batchPayload,
-        }),
-      });
-      const data = (await res.json()) as { error?: string; score?: number; message?: string };
-      if (!res.ok) throw new Error(apiErrorMessage(data, "Sync request failed."));
-      if (typeof data.score === "number") {
-        try {
-          window.localStorage.setItem("seo_studio_visibility_score_v1", String(data.score));
-        } catch {
-          // ignore storage errors
-        }
-      }
-      setStatusMessage({
-        variant: "success",
-        title: "Remote sync complete",
-        description: data.message || "Synced prompts and competitors with VisibilitySuite.",
-      });
-    } catch (err) {
-      setStatusMessage({
-        variant: "error",
-        title: "Sync failed",
-        description: (err as Error).message,
-      });
-    } finally {
-      setSyncBusy(false);
-    }
+  function clearImport() {
+    window.localStorage.removeItem(storageKey(propertyKey));
+    setImported(null);
+    setStatus({ variant: "notice", title: "Imported citation data cleared", description: "Citation share is unavailable until you import data." });
   }
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="AI Visibility Connector"
-        description="Import external AI citation snapshots, export prompt batches, or sync with VisibilitySuite."
-        breadcrumbs={[
-          { label: "Dashboard", href: "/" },
-          { label: "AI & GEO", href: "/geo" },
-          { label: "Visibility Connector" },
-        ]}
-      />
+        title="Imported GEO Citations"
+        description="Import observed AI citation data for the active property. SEO Studio does not estimate or fabricate citation share."
+              />
 
-      {statusMessage && (
-        <InlineAlert
-          variant={statusMessage.variant}
-          title={statusMessage.title}
-          description={statusMessage.description}
-        />
-      )}
+      {status && <InlineAlert variant={status.variant} title={status.title} description={status.description} />}
 
-      <Tabs defaultValue="ingest">
+      <Tabs defaultValue="import">
         <TabsList>
-          <TabsTrigger value="ingest">Ingest Batch JSON</TabsTrigger>
-          <TabsTrigger value="export">Generate Prompt Batch</TabsTrigger>
-          <TabsTrigger value="api">API Sync</TabsTrigger>
+          <TabsTrigger value="import">Import Citation CSV</TabsTrigger>
+          <TabsTrigger value="prompts">Prompt Template</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="ingest" className="space-y-4">
+        <TabsContent value="import" className="space-y-4">
           <Card>
             <CardHeader>
               <div>
-                <CardTitle>Upload or Paste VisibilitySuite Export</CardTitle>
-                <CardDescription>Accepts JSON batch snapshots containing organization metadata or citation scores.</CardDescription>
+                <CardTitle>Import observed citation data</CardTitle>
+                <CardDescription>
+                  CSV columns: engine, query, cited_url, cited, citation_share. Stored per property in local browser storage.
+                </CardDescription>
               </div>
-              <label className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-sm border border-border bg-surface px-3.5 text-caption font-medium text-text hover:bg-surface-2">
-                <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Choose JSON file</span>
-                <input type="file" accept=".json,application/json" className="sr-only" onChange={(e) => void handleFileUpload(e)} />
-              </label>
+              <div className="flex flex-wrap items-center gap-2">
+                <ProvenanceBadge status={imported ? "imported" : "unavailable"} />
+                <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-sm border border-border bg-surface px-3.5 text-caption font-medium text-text hover:bg-surface-2">
+                  <FileUp className="h-4 w-4" aria-hidden="true" />
+                  <span>Choose CSV file</span>
+                  <input type="file" accept=".csv,text/csv" className="sr-only" onChange={(e) => void handleFileUpload(e)} />
+                </label>
+                {imported && (
+                  <Button variant="secondary" size="sm" onClick={clearImport} icon={<Trash2 className="h-4 w-4" aria-hidden="true" />}>
+                    Clear import
+                  </Button>
+                )}
+              </div>
             </CardHeader>
             <CardContent className="space-y-4">
               <Textarea
-                label="JSON Payload"
-                rows={8}
-                value={pasteJson}
-                onChange={(e) => setPasteJson(e.target.value)}
-                placeholder='{ "organization": { "brandName": "..." } }'
+                label="CSV content"
+                rows={10}
+                value={pasteCsv}
+                onChange={(e) => setPasteCsv(e.target.value)}
+                placeholder={"engine,query,cited_url,cited,citation_share\nexample-engine,What is this property known for?,https://example.com,yes,25"}
                 className="font-mono text-caption"
               />
-              <Button variant="primary" onClick={() => ingestJson(pasteJson)} disabled={!pasteJson.trim()}>
-                Ingest JSON
-              </Button>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="export" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <div>
-                <CardTitle>Prompt &amp; Comp-Set Batch Generator</CardTitle>
-                <CardDescription>Supply one competitor per line as Name, domain.com</CardDescription>
-              </div>
               <div className="flex flex-wrap gap-2">
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  icon={<Copy className="h-3.5 w-3.5" />}
-                  onClick={() => {
-                    void navigator.clipboard?.writeText(jsonString);
-                    toast.success("Copied JSON batch");
-                  }}
-                >
-                  Copy JSON
-                </Button>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  icon={<Download className="h-3.5 w-3.5" />}
-                  onClick={() =>
-                    downloadTextWithCountdown(
-                      `${propertyName.replace(/[^a-zA-Z0-9]/g, "_")}_VisibilitySuite_Batch.json`,
-                      jsonString,
-                      "application/json",
-                      3
-                    )
-                  }
-                >
-                  Download JSON
+                <Button variant="primary" onClick={() => importCsvText(pasteCsv, "pasted-citations.csv")} disabled={!pasteCsv.trim()}>
+                  Import CSV
                 </Button>
               </div>
-            </CardHeader>
-            <CardContent className="grid gap-4 md:grid-cols-2">
-              <Textarea
-                label="Competitors (Name, domain)"
-                rows={8}
-                value={competitorsText}
-                onChange={(e) => setCompetitorsText(e.target.value)}
-                placeholder={"The Ritz-Carlton, ritzcarlton.com\nFour Seasons, fourseasons.com"}
-              />
-              <Textarea label="Generated Batch Preview" rows={8} value={jsonString} readOnly className="font-mono text-caption" />
+              {!imported ? (
+                <EmptyState
+                  icon={<FileUp className="h-5 w-5" aria-hidden="true" />}
+                  title="No citation data imported"
+                  description="Citation share is unavailable until you import observed citation data for this property."
+                />
+              ) : (
+                <InlineAlert
+                  variant="notice"
+                  title="Imported citation data active"
+                  description={`Imported ${imported.rows.length} row(s) from ${imported.fileName} on ${new Date(imported.importedAt).toLocaleString()}.`}
+                />
+              )}
             </CardContent>
           </Card>
         </TabsContent>
 
-        <TabsContent value="api">
+        <TabsContent value="prompts">
           <Card>
             <CardHeader>
               <div>
-                <CardTitle>VisibilitySuite API Credentials</CardTitle>
-                <CardDescription>Push your prompt batch directly to a licensed VisibilitySuite workspace.</CardDescription>
+                <CardTitle>Prompt template</CardTitle>
+                <CardDescription>Use this neutral template to collect observed AI responses outside SEO Studio, then import results as CSV.</CardDescription>
               </div>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Input
-                  label="API Key"
-                  type="password"
-                  value={apiKey}
-                  onChange={(e) => setApiKey(e.target.value)}
-                  placeholder="vs_live_..."
-                />
-                <Input
-                  label="Workspace ID"
-                  value={workspaceId}
-                  onChange={(e) => setWorkspaceId(e.target.value)}
-                  placeholder="ws_..."
-                />
-              </div>
-              <Button variant="primary" loading={syncBusy} onClick={() => void handleRemoteSync()}>
-                Sync Prompts
+              <Button
+                variant="secondary"
+                size="sm"
+                icon={<Download className="h-4 w-4" aria-hidden="true" />}
+                onClick={() => {
+                  downloadTextWithCountdown(
+                    `${propertyLabel.replace(/[^a-zA-Z0-9]+/g, "_")}_geo_prompt_template.json`,
+                    promptTemplate,
+                    "application/json",
+                    3
+                  );
+                  toast.success("Prompt template download started");
+                }}
+              >
+                Download template
               </Button>
+            </CardHeader>
+            <CardContent>
+              <Textarea label="Template JSON" rows={14} value={promptTemplate} readOnly className="font-mono text-caption" />
             </CardContent>
           </Card>
         </TabsContent>

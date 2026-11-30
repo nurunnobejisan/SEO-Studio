@@ -117,11 +117,6 @@ export function AuditIssuesClient() {
       <PageHeader
         title="Issue Report"
         description="Expand any issue for root-cause diagnostics, remediation guidance, and affected URLs."
-        breadcrumbs={[
-          { label: "Dashboard", href: "/" },
-          { label: "Website Audit", href: "/audit" },
-          { label: "Issue Report" },
-        ]}
         secondaryActions={[
           {
             label: "Export CSV",

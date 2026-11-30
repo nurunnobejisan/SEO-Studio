@@ -72,12 +72,7 @@ export function TextCounterTool() {
       <PageHeader
         title="Text & Keyword Counter"
         description="Unicode-safe word, sentence, reading time, and 1-3 gram density analysis for plain text or pasted HTML."
-        breadcrumbs={[
-          { label: "Dashboard", href: "/" },
-          { label: "Free Tools" },
-          { label: "Text / Keyword Counter" },
-        ]}
-        meta={<Badge variant="brand">Deterministic · Free</Badge>}
+                meta={<Badge variant="brand">Deterministic · Free</Badge>}
         primaryAction={
           <div className="flex items-center gap-2">
             <Button

@@ -8,7 +8,7 @@ export async function exportAuditToGoogleSheets(
 ): Promise<{ spreadsheetId: string; spreadsheetUrl: string }> {
   if (!isGoogleConfigured()) {
     throw new Error(
-      "Google Workspace service account is not configured. Set GOOGLE_SERVICE_ACCOUNT_B64 or GOOGLE_SERVICE_ACCOUNT_JSON in environment variables."
+      "Legacy Google Sheets export is disabled. Set ALLOW_GOOGLE_WORKSPACE_INTEGRATIONS=true plus GOOGLE_SERVICE_ACCOUNT_B64 or GOOGLE_SERVICE_ACCOUNT_JSON to opt in."
     );
   }
 

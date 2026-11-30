@@ -20,12 +20,7 @@ export function LabsPageClient() {
       <PageHeader
         title="Diagnostic Sandbox"
         description="Development-only SERP pixel, JSON-LD, and CMS exporter tools."
-        breadcrumbs={[
-          { label: "Dashboard", href: "/" },
-          { label: "Settings", href: "/settings/ai-training" },
-          { label: "Sandbox" },
-        ]}
-      />
+              />
       <LabsView
         property={activeProperty}
         activeSubTab="sandbox"

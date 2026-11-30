@@ -13,6 +13,8 @@ import {
   SheetTitle,
 } from "@/components/ui/index";
 import { cn } from "@/lib/utils";
+import { signInHref } from "./SignInRequired";
+import { useOperatorSession } from "./useOperatorSession";
 
 const PUBLIC_NAV_LINKS = [
   { label: "Studio", href: "/" },
@@ -26,6 +28,7 @@ export function PublicHeader() {
   const pathname = usePathname() || "";
   const [isDark, setIsDark] = React.useState(false);
   const [open, setOpen] = React.useState(false);
+  const operatorSession = useOperatorSession();
 
   React.useEffect(() => {
     setIsDark(document.documentElement.classList.contains("dark"));

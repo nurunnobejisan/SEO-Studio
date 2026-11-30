@@ -35,6 +35,8 @@ export function InlineAlert({
   return (
     <aside
       role={variant === "error" ? "alert" : "status"}
+      aria-live={variant === "error" ? "assertive" : "polite"}
+      aria-atomic="true"
       className={cn(
         "flex flex-col gap-3 rounded border p-3.5 sm:flex-row sm:items-start sm:justify-between",
         VARIANT_CLASSES[variant],

@@ -1,0 +1,20 @@
+[0.00–3.64] Most AI agents are tested in English. Your customers don't
+[3.64–4.63] test in English. In
+[5.02–9.72] Bangladesh, we mix Bangla, English, and Banglish. It's called
+[9.72–10.24] Banglish in
+[10.48–15.04] one sentence. And there was no executable benchmark that tests
+[15.04–15.67] agents on it.
+[15.72–20.32] So I built BanglaTau, an open source benchmark for Bangla and Banglish
+[20.96–26.36] customer service agents. Think τ-bench, but I localized.
+[28.36–33.52] Four domains, a mobile wallet, a Facebook page shop, a bank,
+[33.52–34.04] and a telecom.
+[34.40–41.38] Fictional worlds, full of real-world pain. Get the cash
+[42.64–48.66] out — fail. Wrong number — fail. Cancel after dispatch — fail.
+[49.36–55.01] Sounding polite earns nothing. An agent passes only if the
+[56.00–56.72] financial database state is correct.
+[56.72–63.58] The user gets the required info — nothing less. Then we check
+[63.46–65.80] it does it every time.
+[66.32–71.35] Four language conditions: English, Bangla user, Banglish,
+[71.80–75.60] and full Bangla. We see exactly where language breaks your agents.
+[75.92–81.52] All tasks are oracle-verified. The leaderboard is open. Bring your
+[81.66–85.08] model and be first. Be the first verified result. Link in the comments.

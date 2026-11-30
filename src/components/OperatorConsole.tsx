@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { Badge, Button, Spinner } from "@/components/ui/index";
+import { SignInRequired, isOperatorAuthFailure } from "@/components/shell/SignInRequired";
 import {
   AuditPanel,
   ApprovalsPanel,
@@ -59,6 +60,7 @@ export function OperatorConsole() {
   const [data, setData] = useState<ConsoleData>(EMPTY_DATA);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [authRequired, setAuthRequired] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [verifying, setVerifying] = useState(false);
   const [session, setSession] = useState<SessionStatus | null>(null);
@@ -92,6 +94,12 @@ export function OperatorConsole() {
   }, []);
 
   const reportError = useCallback((cause: unknown) => {
+    if (isOperatorAuthFailure(cause)) {
+      setAuthRequired(true);
+      setError(null);
+      return;
+    }
+    setAuthRequired(false);
     if (cause instanceof PlatformApiError) {
       setError(`${cause.status} · ${cause.code}: ${cause.message}`);
     } else {
@@ -282,7 +290,15 @@ export function OperatorConsole() {
           </div>
         ) : null}
 
-        {error && (
+        {authRequired && (
+          <SignInRequired
+            nextPath="/platform"
+            description="Sign in as an operator to run this platform action."
+            onRetry={() => void load()}
+          />
+        )}
+
+        {error && !authRequired && (
           <div className="flex items-start justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-body text-rose-800 dark:border-rose-900/50 dark:bg-rose-950/40 dark:text-rose-300">
             <span className="font-medium">{error}</span>
             <button type="button" className="text-caption font-bold uppercase tracking-wide opacity-70 hover:opacity-100" onClick={() => setError(null)}>

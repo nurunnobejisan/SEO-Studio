@@ -135,7 +135,7 @@ export function OverviewPanel({ data, onRefresh }: { data: ConsoleData; onRefres
           {data.health ? (
             <dl className="grid grid-cols-2 gap-3 text-body">
               <div>
-                <dt className="text-caption font-semibold uppercase tracking-wide text-slate-400">Version</dt>
+                <dt className="text-caption font-semibold uppercase tracking-wide text-slate-400">Gateway version</dt>
                 <dd className="mt-0.5 font-mono text-slate-800 dark:text-slate-200">{data.health.version}</dd>
               </div>
               <div>

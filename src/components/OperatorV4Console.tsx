@@ -22,6 +22,8 @@ import {
   Input,
   Switch,
 } from "@/components/ui";
+import { SignInRequired, isOperatorAuthFailure } from "@/components/shell/SignInRequired";
+import { apiErrorMessage, isAuthErrorCode } from "@/lib/api";
 
 interface Property {
   id: string;
@@ -118,7 +120,12 @@ async function api<T>(url: string, init?: RequestInit): Promise<T> {
   });
   const body = await response.json().catch(() => ({}));
   if (!response.ok) {
-    throw new Error(String((body as { error?: string }).error) || `Request failed (${response.status})`);
+    const error = new Error(apiErrorMessage(body) || `Request failed (${response.status})`);
+    throw Object.assign(error, {
+      status: response.status,
+      body,
+      operatorAuth: isAuthErrorCode(response.status, body),
+    });
   }
   return body as T;
 }
@@ -147,6 +154,7 @@ export function OperatorV4Console() {
   const [draftCron, setDraftCron] = useState<Record<string, string>>({});
   const [draftEnabled, setDraftEnabled] = useState<Record<string, boolean>>({});
   const [error, setError] = useState("");
+  const [authRequired, setAuthRequired] = useState(false);
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -165,7 +173,11 @@ export function OperatorV4Console() {
           setNotice("No property is linked to your organization yet. Ask an admin to add one.");
         }
       })
-      .catch((reason: unknown) => alive && setError(String(reason)));
+      .catch((reason: unknown) => {
+        if (!alive) return;
+        if (isOperatorAuthFailure(reason)) setAuthRequired(true);
+        else setError(String(reason));
+      });
     return () => {
       alive = false;
     };
@@ -178,6 +190,7 @@ export function OperatorV4Console() {
     }
     setBusy(true);
     setError("");
+    setAuthRequired(false);
     try {
       const [stateResponse, digestResponse] = await Promise.all([
         api<{ state: OperatorState }>(`/api/operator/state?propertyId=${encodeURIComponent(id)}`),
@@ -199,7 +212,8 @@ export function OperatorV4Console() {
       setDraftCron(crons);
       setDraftEnabled(enabled);
     } catch (reason) {
-      setError(String(reason));
+      if (isOperatorAuthFailure(reason)) setAuthRequired(true);
+      else setError(String(reason));
     } finally {
       setBusy(false);
     }
@@ -212,13 +226,15 @@ export function OperatorV4Console() {
   async function run(label: string, action: () => Promise<void>): Promise<void> {
     setBusy(true);
     setError("");
+    setAuthRequired(false);
     setNotice("");
     try {
       await action();
       setNotice(`${label} complete.`);
       await load(propertyId);
     } catch (reason) {
-      setError(String(reason));
+      if (isOperatorAuthFailure(reason)) setAuthRequired(true);
+      else setError(String(reason));
     } finally {
       setBusy(false);
     }
@@ -305,7 +321,13 @@ export function OperatorV4Console() {
         </div>
       </header>
 
-      {error ? (
+      {authRequired ? (
+        <SignInRequired
+          nextPath="/operator"
+          description="Sign in as an operator to use the Operator Loop."
+          onRetry={() => void load(propertyId)}
+        />
+      ) : error ? (
         <div role="alert" className="surface-card border-error/30 bg-error-soft p-3 text-body text-error-fg">
           {error}
         </div>

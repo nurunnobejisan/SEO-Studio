@@ -9,6 +9,35 @@
 import { readCookie, SESSION_COOKIE, verifySessionToken } from "../platform/session";
 
 export const OPERATOR_TOKEN_ENV = "SEO_STUDIO_API_BEARER_TOKEN";
+export const PUBLIC_AUDIT_MODE_ENV = "SEO_STUDIO_PUBLIC_AUDIT_MODE";
+export const PUBLIC_AUDIT_HEADER = "x-seo-studio-public-audit";
+
+export function isPublicAuditModeEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
+  const value = env[PUBLIC_AUDIT_MODE_ENV]?.trim().toLowerCase() ?? "";
+  return value !== "off" && value !== "false" && value !== "0";
+}
+
+/** Routes exposed without a session when public audit mode is enabled. */
+export function isPublicDeterministicAuditRoute(pathname: string, method: string): boolean {
+  if (!isPublicAuditModeEnabled()) return false;
+  const upper = method.toUpperCase();
+  const isAudit = pathname === "/api/full-audit";
+  const isCrawl = pathname === "/api/tasks/site-crawl/run";
+  return (isAudit && (upper === "GET" || upper === "POST")) || (isCrawl && upper === "POST");
+}
+
+/**
+ * `/api/ai/test` is public only when it cannot call a model.
+ */
+export function isPublicDeterministicAiTestRoute(
+  pathname: string,
+  method: string,
+  env: Record<string, string | undefined> = process.env,
+): boolean {
+  if (pathname !== "/api/ai/test" || method.toUpperCase() !== "POST") return false;
+  if ((env.AI_MODE ?? "").trim().toLowerCase() === "deterministic") return true;
+  return !(env.CUSTOM_MODEL_ENDPOINT ?? "").trim();
+}
 
 /**
  * Costly / crawl / LLM GET routes enforced in Edge Middleware in addition to

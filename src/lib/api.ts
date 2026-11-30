@@ -7,43 +7,43 @@ export const OPERATOR_TOKEN_STORAGE_KEY = "seo_studio_api_bearer_token";
  *
  * Internal routes use both `{ error: "text" }` and
  * `{ error: { code, message } }`; interpolating either shape directly produces
- * `[object Object]`. This helper always returns displayable text.
+ * `[object Object]`. Returns `undefined` when no displayable text is available,
+ * so callers can supply their own fallback.
  */
-export function apiErrorMessage(body: unknown, fallback = "Request failed."): string {
-  const text = (value: unknown): string | null => {
-    if (typeof value !== "string") return null;
-    const trimmed = value.trim();
-    return trimmed || null;
-  };
+export function apiErrorMessage(body: unknown): string | undefined {
+  if (!body || typeof body !== "object") return undefined;
 
-  if (body instanceof Error) {
-    return text(body.message) ?? fallback;
+  const error = (body as Record<string, unknown>).error;
+  if (typeof error === "string") {
+    return error.trim() || undefined;
   }
-  const direct = text(body);
-  if (direct) return direct;
+  if (!error || typeof error !== "object") return undefined;
 
-  if (body && typeof body === "object") {
-    const record = body as Record<string, unknown>;
-    const error = record.error;
+  const record = error as Record<string, unknown>;
+  const code = typeof record.code === "string" ? record.code.trim() : "";
+  const message = typeof record.message === "string" ? record.message.trim() : "";
 
-    const fromError = text(error);
-    if (fromError) return fromError;
-    if (error && typeof error === "object" && !(error instanceof Error)) {
-      const errorRecord = error as Record<string, unknown>;
-      return text(errorRecord.message) ?? text(errorRecord.code) ?? fallback;
-    }
-    const fromMessage = text(record.message);
-    if (fromMessage) return fromMessage;
-    if (Array.isArray(error)) {
-      for (const item of error) {
-        const fromItem = text(item);
-        if (fromItem) return fromItem;
-      }
-    }
+  if (code === "unauthorized") {
+    return "You're not signed in. Open /sign-in and enter the operator token.";
   }
-
-  return fallback;
+  if (code === "operator_auth_unconfigured") {
+    const configHint =
+      "Set PLATFORM_SESSION_SECRET, PLATFORM_OPERATOR_TOKEN and SEO_STUDIO_API_BEARER_TOKEN " +
+      "in Vercel for both Production and Preview.";
+    return message ? `${message} ${configHint}` : `Operator authentication is not configured. ${configHint}`;
+  }
+  return message || code || undefined;
 }
+/** True for 401/403 responses that require an operator sign-in (not rate limits). */
+export function isAuthErrorCode(status: number, body?: unknown): boolean {
+  if (status !== 401 && status !== 403) return false;
+  if (!body || typeof body !== "object") return true;
+  const error = (body as Record<string, unknown>).error;
+  if (!error || typeof error !== "object") return true;
+  const code = (error as Record<string, unknown>).code;
+  return typeof code !== "string" || !code.startsWith("rate_");
+}
+
 const EXTENSION_SYNC_CONFIG_KEY = "seo_studio_api_sync_config";
 
 /** Reads the operator bearer token saved in client config storage, if any. */
@@ -115,7 +115,7 @@ export async function postJson<T>(url: string, body: unknown): Promise<T> {
   });
   const data: unknown = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error(apiErrorMessage(data, `${url} failed (${res.status})`));
+    throw new Error(apiErrorMessage(data) || `${url} failed (${res.status})`);
   }
   return data as T;
 }
@@ -128,7 +128,7 @@ export async function postFormData<T>(url: string, form: FormData): Promise<T> {
   });
   const data: unknown = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error(apiErrorMessage(data, `${url} failed (${res.status})`));
+    throw new Error(apiErrorMessage(data) || `${url} failed (${res.status})`);
   }
   return data as T;
 }

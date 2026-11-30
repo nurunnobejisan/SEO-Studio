@@ -46,12 +46,7 @@ export function ReportsHistoryClient() {
       <PageHeader
         title="Run History"
         description="Inspect execution logs, validation flags, and downloadable XLSX or Doc artifacts."
-        breadcrumbs={[
-          { label: "Dashboard", href: "/" },
-          { label: "Reports", href: "/reports" },
-          { label: "Run History" },
-        ]}
-      />
+              />
 
       <div className="max-w-xs">
         <SelectField label="Task Module" value={selectedTaskId} onValueChange={setSelectedTaskId}>

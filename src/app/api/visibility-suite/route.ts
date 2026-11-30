@@ -1,33 +1,43 @@
 import { NextRequest, NextResponse } from "next/server";
 
+const NO_STORE = { "Cache-Control": "no-store" } as const;
+
+/**
+ * Self-hosted VisibilitySuite-compatible contract (Phase 3).
+ *
+ * - `export_payload`: builds a portable JSON batch that can be downloaded and
+ *   uploaded manually. No network call.
+ * - `import_report`: imports an operator-supplied report snapshot. No network
+ *   call, and never invents a score when the snapshot does not contain one.
+ * - `sync_api`: reports unavailable (`503`). Direct API sync to a hosted
+ *   visibility service is disabled in self-hosted mode; use file import.
+ */
 export async function POST(req: NextRequest) {
   try {
     const payload = await req.json();
     const {
       action = "export_payload", // "export_payload" | "sync_api" | "import_report"
-      apiKey = "",
-      workspaceId = "",
       property = {},
       prompts = [],
       competitors = [],
       rawReport = null,
-    } = payload;
+    } = payload ?? {};
 
     // No default property, competitor or prompt is injected. The browser sends
     // the operator-supplied batch; an empty batch stays empty.
     const activePrompts = Array.isArray(prompts) ? prompts : [];
     const activeCompetitors = Array.isArray(competitors) ? competitors : [];
 
-    // 1. Export Batch Payload for VisibilitySuite
+    // 1. Export Batch Payload for manual upload
     if (action === "export_payload") {
       if (!property.name || !property.url) {
         return NextResponse.json(
           { error: "A property name and URL are required before exporting a prompt batch." },
-          { status: 400 }
+          { status: 400, headers: NO_STORE },
         );
       }
 
-      const visibilitySuiteBatch = {
+      const batchPayload = {
         organization: {
           brandName: property.name,
           domain: property.url,
@@ -48,81 +58,39 @@ export async function POST(req: NextRequest) {
         createdAt: new Date().toISOString(),
       };
 
-      return NextResponse.json({
-        ok: true,
-        action: "export_payload",
-        batchPayload: visibilitySuiteBatch,
-        summary: {
-          property: property.name,
-          promptCount: activePrompts.length,
-          competitorCount: activeCompetitors.length,
-        },
-      });
-    }
-
-    // 2. Direct API Sync to VisibilitySuite API v1
-    if (action === "sync_api") {
-      if (!property.name || !property.url) {
-        return NextResponse.json(
-          { error: "A property name and URL are required before syncing." },
-          { status: 400 }
-        );
-      }
-      if (!apiKey) {
-        return NextResponse.json(
-          { error: "VisibilitySuite API Key is required for direct sync. You can find this in your VisibilitySuite Dashboard Settings." },
-          { status: 400 }
-        );
-      }
-
-      try {
-        const vsEndpoint = "https://api.visibilitysuite.ai/api/v1/onboarding/prompts/batch";
-        const res = await fetch(vsEndpoint, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${apiKey}`,
-            ...(workspaceId ? { "X-Workspace-Id": workspaceId } : {}),
-          },
-          body: JSON.stringify({
-            brandName: property.name,
-            domain: property.url,
-            prompts: activePrompts.map((p: { prompt?: string; text?: string }) => p.prompt || p.text || ""),
-            competitors: activeCompetitors.map((c: { name: string }) => c.name),
-          }),
-        });
-
-        if (!res.ok) {
-          const errText = await res.text();
-          throw new Error(`VisibilitySuite API responded with ${res.status}: ${errText}`);
-        }
-
-        const data = await res.json();
-        return NextResponse.json({
+      return NextResponse.json(
+        {
           ok: true,
-          action: "sync_api",
-          message: "Data successfully synced with VisibilitySuite.ai!",
-          data,
-        });
-      } catch (apiErr: unknown) {
-        const msg = apiErr instanceof Error ? apiErr.message : "Could not reach VisibilitySuite API directly.";
-        return NextResponse.json(
-          {
-            ok: false,
-            error: msg,
-            note: "Please verify your API key or use the 1-Click Batch Upload file.",
+          action: "export_payload",
+          batchPayload,
+          summary: {
+            property: property.name,
+            promptCount: activePrompts.length,
+            competitorCount: activeCompetitors.length,
           },
-          { status: 502 }
-        );
-      }
+        },
+        { headers: NO_STORE },
+      );
     }
 
-    // 3. Import Snapshot Report from VisibilitySuite
+    // 2. Hosted sync is disabled — export the payload and import it manually.
+    if (action === "sync_api") {
+      return NextResponse.json(
+        {
+          ok: false,
+          error:
+            "Direct hosted visibility API sync is disabled in self-hosted mode. Use `export_payload` to download the batch and upload it manually, or `import_report` to import a report snapshot.",
+        },
+        { status: 503, headers: NO_STORE },
+      );
+    }
+
+    // 3. Import Snapshot Report supplied by the operator
     if (action === "import_report") {
       if (!rawReport) {
         return NextResponse.json(
           { error: "No report data provided to import." },
-          { status: 400 }
+          { status: 400, headers: NO_STORE },
         );
       }
 
@@ -132,24 +100,24 @@ export async function POST(req: NextRequest) {
       const citations = rawReport.citations ?? rawReport.mentions ?? [];
       const engineBreakdown = rawReport.engineBreakdown ?? null;
 
-      return NextResponse.json({
-        ok: true,
-        action: "import_report",
-        imported: {
-          score,
-          citations,
-          engineBreakdown,
-          timestamp: new Date().toISOString(),
+      return NextResponse.json(
+        {
+          ok: true,
+          action: "import_report",
+          imported: {
+            score,
+            citations,
+            engineBreakdown,
+            timestamp: new Date().toISOString(),
+          },
         },
-      });
+        { headers: NO_STORE },
+      );
     }
 
-    return NextResponse.json({ error: "Invalid action." }, { status: 400 });
+    return NextResponse.json({ error: "Invalid action." }, { status: 400, headers: NO_STORE });
   } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : "Failed to process VisibilitySuite connection.";
-    return NextResponse.json(
-      { error: msg },
-      { status: 500 }
-    );
+    const msg = err instanceof Error ? err.message : "Failed to process visibility report import.";
+    return NextResponse.json({ error: msg }, { status: 500, headers: NO_STORE });
   }
 }

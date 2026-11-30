@@ -27,6 +27,142 @@ export class EgressBlockedError extends UrlValidationError {
 
 const MAX_REDIRECTS = 5;
 
+// Shared with the browser client so an injected transport cannot bypass the
+// hosted-provider denylist. Re-exported here for server-side callers/tests.
+import {
+  FORBIDDEN_EGRESS_HOSTS,
+  assertSafeEgressUrl,
+  isForbiddenEgressHost,
+  normaliseEgressHost,
+} from "./host-policy.ts";
+
+const normaliseHost = normaliseEgressHost;
+
+export {
+  FORBIDDEN_EGRESS_HOSTS,
+  assertSafeEgressUrl,
+  isForbiddenEgressHost,
+  normaliseEgressHost as normaliseHost,
+};
+
+/**
+ * Hosts explicitly allowed by configuration. Only the operator-owned model and
+ * embeddings endpoints are allowlisted here; hosted LLM/SEO APIs never are.
+ */
+export function configuredEgressHosts(
+  env: Record<string, string | undefined> = process.env,
+): string[] {
+  const hosts = new Set<string>();
+  for (const name of ["CUSTOM_MODEL_ENDPOINT", "EMBEDDINGS_ENDPOINT"] as const) {
+    const raw = env[name]?.trim();
+    if (!raw) continue;
+    try {
+      // A hosted API injected through env must never enter the allowlist.
+      hosts.add(assertSafeEgressUrl(raw).hostname.toLowerCase().replace(/^\[|\]$/g, ""));
+    } catch {
+      // Malformed or forbidden env values fail closed in the client that reads them.
+    }
+  }
+  return [...hosts];
+}
+
+/** Target sites validated by `assertEgressAllowed` are allowed for that process. */
+const registeredTargetHosts = new Set<string>();
+
+export function registerEgressTarget(rawUrl: string): string {
+  try {
+    const host = assertSafeEgressUrl(rawUrl).hostname.toLowerCase().replace(/^\[|\]$/g, "");
+    registeredTargetHosts.add(host);
+    return host;
+  } catch (err) {
+    throw new EgressBlockedError((err as Error).message);
+  }
+}
+
+/**
+ * Enforce the outbound host allowlist: validated target sites plus the two
+ * operator-configured self-hosted endpoints. Anything else (including a
+ * hardcoded hosted LLM or SEO API URL) throws `EgressBlockedError`.
+ */
+export function assertOutboundHostAllowed(
+  rawUrl: string,
+  options: { allowedHosts?: Iterable<string>; env?: Record<string, string | undefined> } = {},
+): URL {
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl);
+  } catch {
+    throw new EgressBlockedError("An outbound URL is required.");
+  }
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+    throw new EgressBlockedError(`Outbound protocol not allowed: ${parsed.protocol}`);
+  }
+  if (parsed.username || parsed.password) {
+    throw new EgressBlockedError("Outbound URLs must not embed credentials.");
+  }
+  // Deny first: even an injected env value or a registered target that happens
+  // to point at a hosted LLM/SEO API must never become an outbound request.
+  try {
+    assertSafeEgressUrl(rawUrl);
+  } catch (err) {
+    throw new EgressBlockedError((err as Error).message);
+  }
+  const host = normaliseHost(parsed.hostname);
+  const allowed = new Set([
+    ...configuredEgressHosts(options.env ?? process.env).map(normaliseHost),
+    ...[...registeredTargetHosts].map(normaliseHost),
+    ...[...(options.allowedHosts ?? [])].map(normaliseHost),
+  ]);
+  if (!allowed.has(host)) {
+    throw new EgressBlockedError(`Outbound host is not allowlisted: ${host}`);
+  }
+  return parsed;
+}
+
+/**
+ * Fetch wrapper with the allowlist enforced *before* any network call. All
+ * server-side model/embedding requests go through this function; target-site
+ * crawling keeps using `safeFetch` after `assertEgressAllowed` registers the host.
+ */
+export async function allowlistedFetch(
+  input: RequestInfo | URL,
+  init: RequestInit = {},
+  options: SafeFetchOptions & {
+    allowedHosts?: Iterable<string>;
+    env?: Record<string, string | undefined>;
+    allowDevLoopbackUrl?: string;
+  } = {},
+): Promise<{ response: Response; requestedUrl: string; finalUrl: string; redirects: string[] }> {
+  const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+  // Both checks are intentional: the allowlist is checked before any fetch,
+  // and `safeFetch` re-checks every hop (including redirects) as it follows it.
+  assertOutboundHostAllowed(url, options);
+  return safeFetch(url, init, options);
+}
+
+/** True only for a dev-only exact-match loopback URL; never true in production. */
+export function isDevLoopbackUrlAllowed(
+  rawUrl: string,
+  exactUrl: string | undefined,
+  env: Record<string, string | undefined> = process.env,
+): boolean {
+  const expected = exactUrl?.trim();
+  if (!expected || rawUrl.trim() !== expected) return false;
+  if ((env.NODE_ENV ?? "").toLowerCase() === "production") return false;
+  try {
+    const parsed = new URL(expected);
+    const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+    return (
+      (parsed.protocol === "http:" || parsed.protocol === "https:") &&
+      !parsed.username &&
+      !parsed.password &&
+      (host === "localhost" || host === "127.0.0.1" || host === "::1" || host === "0.0.0.0")
+    );
+  } catch {
+    return false;
+  }
+}
+
 /** Resolves `hostname` and throws when any returned address is non-public. */
 async function assertHostResolvesToPublicIp(hostname: string): Promise<void> {
   // A literal IP was already checked by validateTargetUrl; skip DNS.
@@ -60,18 +196,38 @@ async function assertHostResolvesToPublicIp(hostname: string): Promise<void> {
  *
  * Returns the normalized URL to fetch.
  */
-export async function assertEgressAllowed(rawUrl: string): Promise<string> {
+export async function assertEgressAllowed(
+  rawUrl: string,
+  options: { allowDevLoopbackUrl?: string; env?: Record<string, string | undefined> } = {},
+): Promise<string> {
+  const devLoopback = isDevLoopbackUrlAllowed(
+    rawUrl,
+    options.allowDevLoopbackUrl,
+    options.env ?? process.env,
+  );
+  if (devLoopback) {
+    const parsed = new URL(rawUrl);
+    if ((parsed.protocol !== "http:" && parsed.protocol !== "https:") || parsed.username || parsed.password) {
+      throw new EgressBlockedError("Invalid development loopback URL.");
+    }
+    registerEgressTarget(rawUrl);
+    return rawUrl;
+  }
   const safeUrl = validateTargetUrl(rawUrl);
   if (!safeUrl) {
     throw new EgressBlockedError("A target URL is required.");
   }
   await assertHostResolvesToPublicIp(new URL(safeUrl).hostname);
+  registerEgressTarget(safeUrl);
   return safeUrl;
 }
 
 export interface SafeFetchOptions {
   timeoutMs?: number;
   maxRedirects?: number;
+  /** Dev-only exact-match loopback bypass (never honoured in production). */
+  allowDevLoopbackUrl?: string;
+  env?: Record<string, string | undefined>;
 }
 
 /**
@@ -87,8 +243,12 @@ export async function safeFetch(
 ): Promise<{ response: Response; requestedUrl: string; finalUrl: string; redirects: string[] }> {
   const timeoutMs = options.timeoutMs ?? 10_000;
   const maxRedirects = options.maxRedirects ?? MAX_REDIRECTS;
+  const devOptions = {
+    allowDevLoopbackUrl: options.allowDevLoopbackUrl,
+    env: options.env ?? process.env,
+  };
 
-  const requestedUrl = await assertEgressAllowed(rawUrl);
+  const requestedUrl = await assertEgressAllowed(rawUrl, devOptions);
   let currentUrl = requestedUrl;
   const redirects: string[] = [];
   const signal = init.signal ?? AbortSignal.timeout(timeoutMs);
@@ -113,7 +273,7 @@ export async function safeFetch(
     await response.body?.cancel().catch(() => {});
 
     const nextUrl = new URL(location, currentUrl).toString();
-    currentUrl = await assertEgressAllowed(nextUrl);
+    currentUrl = await assertEgressAllowed(nextUrl, devOptions);
     redirects.push(currentUrl);
   }
 
