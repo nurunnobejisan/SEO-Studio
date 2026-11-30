@@ -12,6 +12,10 @@ const ExecutivePitchDeckModal = dynamic(
   () => import("@/components/ExecutivePitchDeckModal").then((m) => m.ExecutivePitchDeckModal),
   { loading: () => <Skeleton className="h-80 w-full" /> }
 );
+const SeoBaselineModal = dynamic(
+  () => import("@/components/SeoBaselineModal").then((m) => m.SeoBaselineModal),
+  { loading: () => <Skeleton className="h-80 w-full" /> }
+);
 const SeoVisibilityReportModal = dynamic(
   () => import("@/components/SeoVisibilityReportModal").then((m) => m.SeoVisibilityReportModal),
   { loading: () => <Skeleton className="h-80 w-full" /> }
@@ -126,19 +130,10 @@ export function ReportTypeClient({ reportType }: { reportType: string }) {
           onClose={() => router.push("/reports")}
         />
       ) : reportType === "slides" ? (
-        <EmptyState
-          icon={<Download className="h-5 w-5" aria-hidden="true" />}
-          title="Use local PPTX export in self-hosted mode"
-          description="Download a local PPTX report from your measured audit instead."
-          action={
-            <Button
-              variant="primary"
-              onClick={() => void downloadAuditPptx().catch(() => undefined)}
-              icon={<Download className="h-4 w-4" aria-hidden="true" />}
-            >
-              Download PPTX
-            </Button>
-          }
+        <SeoBaselineModal
+          defaultProperty={activeProperty}
+          onCompleted={() => void refreshRuns()}
+          onClose={() => router.push("/reports")}
         />
       ) : reportType === "report-export" ? (
         <EmptyState
