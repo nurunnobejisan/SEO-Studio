@@ -77,7 +77,7 @@ export function HeadingsAuditClient() {
       });
       const data = (await res.json()) as HeadingAuditResponse;
       if (!res.ok) {
-        throw new Error(apiErrorMessage(data, "Failed to execute heading audit."));
+        throw new Error(apiErrorMessage(data) || "Failed to execute heading audit.");
       }
       setResult(data);
     } catch (err) {
@@ -124,11 +124,6 @@ export function HeadingsAuditClient() {
       <PageHeader
         title="Heading Structure Audit"
         description="Evaluate H1–H6 outline hierarchy, skipped levels, and template placeholder leakage."
-        breadcrumbs={[
-          { label: "Dashboard", href: "/" },
-          { label: "Website Audit", href: "/audit" },
-          { label: "Headings" },
-        ]}
         secondaryActions={[
           {
             label: "Export XLSX",

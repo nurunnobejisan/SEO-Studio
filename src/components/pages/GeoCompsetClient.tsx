@@ -70,11 +70,6 @@ export function GeoCompsetClient() {
       <PageHeader
         title="Local Comp-Set Matrix"
         description={`Operator-entered ranking benchmarks for ${activeProperty.name || "Target property"}.`}
-        breadcrumbs={[
-          { label: "Dashboard", href: "/" },
-          { label: "AI & GEO", href: "/geo" },
-          { label: "Local Comp-Set" },
-        ]}
         secondaryActions={[{ label: "Executive Memo", href: "/reports/memo" }]}
       />
 
@@ -90,10 +85,10 @@ export function GeoCompsetClient() {
       />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <KpiTile label="Competitors" value={competitors.length} />
-        <KpiTile label="Tracked queries" value={keywords.length} />
-        <KpiTile label="Top 3 positions" value={keywords.length ? top3Count : null} />
-        <KpiTile label="Top 10 positions" value={keywords.length ? top10Count : null} />
+        <KpiTile label="Competitors" value={competitors.length} provenance="imported" />
+        <KpiTile label="Tracked queries" value={keywords.length} provenance="imported" />
+        <KpiTile label="Top 3 positions" value={keywords.length ? top3Count : null} provenance="imported" />
+        <KpiTile label="Top 10 positions" value={keywords.length ? top10Count : null} provenance="imported" />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
@@ -101,7 +96,7 @@ export function GeoCompsetClient() {
           <CardHeader>
             <div>
               <CardTitle>Add Competitor</CardTitle>
-              <CardDescription>Track local market hotels or competing domains</CardDescription>
+              <CardDescription>Track competing domains you have verified yourself</CardDescription>
             </div>
           </CardHeader>
           <CardContent className="space-y-3">
@@ -110,7 +105,7 @@ export function GeoCompsetClient() {
                 label="Competitor name"
                 value={newCompName}
                 onChange={(e) => setNewCompName(e.target.value)}
-                placeholder="e.g., Grand Hyatt Downtown"
+                placeholder="e.g., Competing property or domain"
               />
               <Button type="submit" variant="secondary" icon={<Plus className="h-4 w-4" />} className="shrink-0">
                 Add competitor
@@ -125,7 +120,7 @@ export function GeoCompsetClient() {
                       type="button"
                       aria-label={`Remove ${c.name}`}
                       onClick={() => setCompetitors((prev) => prev.filter((item) => item.id !== c.id))}
-                      className="tap-compact text-text-muted hover:text-error"
+                      className="text-text-muted hover:text-error"
                     >
                       ×
                     </button>
@@ -140,7 +135,7 @@ export function GeoCompsetClient() {
           <CardHeader>
             <div>
               <CardTitle>Add Target Query</CardTitle>
-              <CardDescription>Enter keyword, measured volume, and current rank</CardDescription>
+              <CardDescription>Enter a keyword with volume and position values you verified</CardDescription>
             </div>
           </CardHeader>
           <CardContent>
@@ -149,7 +144,7 @@ export function GeoCompsetClient() {
                 label="Query"
                 value={newKeyword}
                 onChange={(e) => setNewKeyword(e.target.value)}
-                placeholder="luxury hotel denver"
+                placeholder="e.g., verified target query"
               />
               <Input
                 label="Volume"

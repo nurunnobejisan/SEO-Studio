@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { apiErrorMessage } from "@/lib/api";
+import { apiErrorMessage, isAuthErrorCode } from "@/lib/api";
 import type { FullWebsiteAuditReport } from "@/core/full-audit/types";
 import type { TaskStatus } from "@/tasks/tasks.config";
 import {
@@ -42,6 +42,11 @@ export interface AuditHistoryEntry {
   issues: number;
 }
 
+export interface OperatorSessionState {
+  checked: boolean;
+  authenticated: boolean;
+}
+
 interface WorkspaceContextValue {
   activeProperty: ActiveProperty;
   recentProperties: ActiveProperty[];
@@ -59,12 +64,16 @@ interface WorkspaceContextValue {
   runsLoaded: boolean;
   aiStatus: AiEngineStatus;
   versionInfo: AppVersionInfo | null;
-  refreshRuns: () => Promise<void>;
+  operatorSession: OperatorSessionState;
+  /** SWR-style: uses the shared cache unless `force` is true. */
+  refreshRuns: (force?: boolean) => Promise<void>;
   auditReport: FullWebsiteAuditReport | null;
   previousAuditReport: FullWebsiteAuditReport | null;
   auditHistory: AuditHistoryEntry[];
   auditLoading: boolean;
   auditError: string | null;
+  /** True after a 401/403: UI must offer a sign-in CTA instead of a dead spinner. */
+  auditAuthRequired: boolean;
   runFullWebsiteAudit: (urlOverride?: string) => Promise<FullWebsiteAuditReport | null>;
 }
 
@@ -73,6 +82,21 @@ const RECENT_PROPERTIES_KEY = "seo_studio_recent_properties_v1";
 const AUDIT_REPORT_KEY = "seo_studio_last_audit_v1";
 const AUDIT_HISTORY_KEY = "seo_studio_audit_history_v1";
 const THEME_KEY = "seo_studio_theme";
+
+/**
+ * Shared, stale-while-revalidate cache for the three status endpoints that used
+ * to be fetched on every client navigation. Module scope survives route changes
+ * inside the SPA shell; a forced refresh (retry button) bypasses it.
+ */
+const STATUS_CACHE_TTL_MS = 5 * 60_000;
+interface StatusCache {
+  at: number;
+  summary?: Record<string, TaskRunSummary>;
+  version?: AppVersionInfo | null;
+  ai?: AiEngineStatus | null;
+}
+const statusCache: StatusCache = { at: 0 };
+let statusRefreshInFlight: Promise<void> | null = null;
 
 const EMPTY_PROPERTY: ActiveProperty = {
   name: "",
@@ -106,6 +130,11 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   const [auditHistory, setAuditHistory] = React.useState<AuditHistoryEntry[]>([]);
   const [auditLoading, setAuditLoading] = React.useState(false);
   const [auditError, setAuditError] = React.useState<string | null>(null);
+  const [auditAuthRequired, setAuditAuthRequired] = React.useState(false);
+  const [operatorSession, setOperatorSession] = React.useState<OperatorSessionState>({
+    checked: false,
+    authenticated: false,
+  });
 
   React.useEffect(() => {
     setIsDark(document.documentElement.classList.contains("dark"));
@@ -209,7 +238,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       });
       const json = (await res.json()) as { error?: string; property?: ActiveProperty };
       if (!res.ok || !json.property) {
-        throw new Error(apiErrorMessage(json, "Could not auto-detect property from URL."));
+        throw new Error(apiErrorMessage(json) || "Could not auto-detect property from URL.");
       }
       selectProperty(json.property);
       return json.property;
@@ -230,47 +259,77 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
-  const refreshRuns = React.useCallback(async () => {
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), AI_STATUS_FETCH_TIMEOUT_MS);
-    setAiStatus((prev) => ({
-      ...prev,
-      state: "loading",
-    }));
-
-    try {
-      const [summaryResult, nextAiStatus, versionResult] = await Promise.all([
-        fetch("/api/tasks/summary", { cache: "no-store", signal: controller.signal })
-          .then(async (res) => (res.ok ? ((await res.json()) as { runs?: Record<string, TaskRunSummary> }) : null))
-          .catch(() => null),
-        fetchAiEngineStatus(fetch, AI_STATUS_FETCH_TIMEOUT_MS, controller.signal),
-        fetch("/api/version", { cache: "no-store", signal: controller.signal })
-          .then(async (res) => (res.ok ? ((await res.json()) as Partial<AppVersionInfo>) : null))
-          .catch(() => null),
-      ]);
-
-      if (summaryResult?.runs) {
-        setLatestRuns(summaryResult.runs);
-      }
-
-      if (versionResult && typeof versionResult.commit === "string" && typeof versionResult.builtAt === "string") {
-        setVersionInfo({ commit: versionResult.commit, builtAt: versionResult.builtAt });
-      }
-
-      setAiStatus(nextAiStatus);
-    } catch {
-      setAiStatus({
-        state: "error",
-        provider: "",
-        activeRules: 0,
-        providerIsFreeOnline: false,
-        loaded: true,
-      });
-    } finally {
-      clearTimeout(timeoutId);
-      setRunsLoaded(true);
-    }
+  const applyStatusCache = React.useCallback(() => {
+    if (statusCache.summary) setLatestRuns(statusCache.summary);
+    if (statusCache.version) setVersionInfo(statusCache.version);
+    if (statusCache.ai) setAiStatus(statusCache.ai);
+    setRunsLoaded(true);
   }, []);
+
+  const refreshRuns = React.useCallback(
+    async (force = false) => {
+      const fresh = statusCache.at > 0 && Date.now() - statusCache.at < STATUS_CACHE_TTL_MS;
+      if (!force && fresh) {
+        applyStatusCache();
+        return;
+      }
+      if (statusRefreshInFlight) {
+        await statusRefreshInFlight;
+        applyStatusCache();
+        return;
+      }
+
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), AI_STATUS_FETCH_TIMEOUT_MS);
+      if (!statusCache.at) setAiStatus((prev) => ({ ...prev, state: "loading" }));
+
+      statusRefreshInFlight = (async () => {
+        try {
+          const [summaryResult, nextAiStatus, versionResult, sessionResult] = await Promise.all([
+            fetch("/api/tasks/summary", { signal: controller.signal })
+              .then(async (res) => (res.ok ? ((await res.json()) as { runs?: Record<string, TaskRunSummary> }) : null))
+              .catch(() => null),
+            fetchAiEngineStatus(fetch, AI_STATUS_FETCH_TIMEOUT_MS, controller.signal),
+            fetch("/api/version", { signal: controller.signal })
+              .then(async (res) => (res.ok ? ((await res.json()) as Partial<AppVersionInfo>) : null))
+              .catch(() => null),
+            fetch("/api/platform/session", { signal: controller.signal, credentials: "same-origin" })
+              .then(async (res) => (res.ok ? ((await res.json()) as { authenticated?: boolean }) : null))
+              .catch(() => null),
+          ]);
+          if (sessionResult) {
+            setOperatorSession({ checked: true, authenticated: Boolean(sessionResult.authenticated) });
+          }
+
+          if (summaryResult?.runs) statusCache.summary = summaryResult.runs;
+          if (versionResult && typeof versionResult.commit === "string" && typeof versionResult.builtAt === "string") {
+            statusCache.version = { commit: versionResult.commit, builtAt: versionResult.builtAt };
+          }
+          statusCache.ai = nextAiStatus;
+          statusCache.at = Date.now();
+        } catch {
+          statusCache.ai = {
+            state: "error",
+            provider: "",
+            activeRules: 0,
+            providerIsFreeOnline: false,
+            loaded: true,
+          };
+          statusCache.at = Date.now();
+        } finally {
+          clearTimeout(timeoutId);
+        }
+      })();
+
+      try {
+        await statusRefreshInFlight;
+      } finally {
+        statusRefreshInFlight = null;
+        applyStatusCache();
+      }
+    },
+    [applyStatusCache]
+  );
 
   React.useEffect(() => {
     void refreshRuns();
@@ -286,6 +345,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
 
       setAuditLoading(true);
       setAuditError(null);
+      setAuditAuthRequired(false);
       try {
         const res = await fetch("/api/full-audit", {
           method: "POST",
@@ -303,7 +363,12 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
           report?: FullWebsiteAuditReport;
         };
         if (!res.ok || !json.report) {
-          throw new Error(apiErrorMessage(json, "Full website audit failed."));
+          if (isAuthErrorCode(res.status, json)) {
+            setAuditAuthRequired(true);
+            setAuditError("Operator sign-in required to run this audit.");
+            return null;
+          }
+          throw new Error(apiErrorMessage(json) || "Full website audit failed.");
         }
 
         setAuditReport((prev) => {
@@ -365,12 +430,14 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         runsLoaded,
         aiStatus,
         versionInfo,
+        operatorSession,
         refreshRuns,
         auditReport,
         previousAuditReport,
         auditHistory,
         auditLoading,
         auditError,
+        auditAuthRequired,
         runFullWebsiteAudit,
       }}
     >

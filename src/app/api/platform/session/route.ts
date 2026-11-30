@@ -93,6 +93,7 @@ export async function POST(req: NextRequest) {
   const response = NextResponse.json({
     authenticated: true,
     principal: { id: "operator", role },
+    signInConfigured: true,
   });
   response.headers.set("Set-Cookie", sessionCookie(sessionToken));
   return response;

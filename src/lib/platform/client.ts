@@ -68,7 +68,7 @@ export class PlatformApiError extends Error {
   readonly details?: unknown;
 
   constructor(status: number, body: PlatformApiErrorBody) {
-    super(apiErrorMessage(body, `request failed with status ${status}`));
+    super(apiErrorMessage(body) ?? `request failed with status ${status}`);
     this.name = "PlatformApiError";
     this.status = status;
     this.code = body.error?.code ?? "unknown";

@@ -4,6 +4,7 @@ import * as React from "react";
 import { Monitor, Smartphone } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/index";
 import { cn } from "@/lib/utils";
+import { ProvenanceBadge, type ProvenanceStatus } from "./ProvenanceBadge";
 
 export interface VitalMetric {
   label: "LCP" | "INP" | "CLS" | string;
@@ -16,6 +17,7 @@ export interface VitalMetric {
 export interface VitalsBarProps {
   desktop?: VitalMetric[];
   mobile?: VitalMetric[];
+  provenance?: ProvenanceStatus;
   className?: string;
 }
 
@@ -23,7 +25,7 @@ export interface VitalsBarProps {
  * 100% stacked horizontal Core Web Vitals bar with Desktop/Mobile toggle and semantic legend.
  * Shows an honest unmeasured state when no CrUX/field data has been recorded.
  */
-export function VitalsBar({ desktop, mobile, className }: VitalsBarProps) {
+export function VitalsBar({ desktop, mobile, provenance, className }: VitalsBarProps) {
   const [mode, setMode] = React.useState<"desktop" | "mobile">("desktop");
   const metrics = mode === "desktop" ? desktop : mobile;
   const hasData = Boolean(metrics && metrics.length > 0);
@@ -32,7 +34,13 @@ export function VitalsBar({ desktop, mobile, className }: VitalsBarProps) {
     <Card className={cn("flex flex-col justify-between", className)}>
       <CardHeader>
         <div>
-          <CardTitle>Core Web Vitals</CardTitle>
+          <div className="flex flex-wrap items-center gap-2">
+            <CardTitle>Core Web Vitals</CardTitle>
+            <ProvenanceBadge
+              status={provenance ?? (hasData ? "measured" : "unavailable")}
+              label="Core Web Vitals"
+            />
+          </div>
           <CardDescription>LCP, INP, and CLS share distribution</CardDescription>
         </div>
         <div className="inline-flex rounded-sm border border-border bg-surface-2 p-0.5">

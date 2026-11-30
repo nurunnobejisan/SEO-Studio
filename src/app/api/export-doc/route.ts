@@ -16,7 +16,10 @@ export async function GET(req: Request) {
   }
   if (!isGoogleConfigured()) {
     return NextResponse.json(
-      { error: "Google Workspace credentials are not configured (GOOGLE_SERVICE_ACCOUNT_B64)." },
+      {
+        error:
+          "Legacy Google Workspace export is disabled. Set ALLOW_GOOGLE_WORKSPACE_INTEGRATIONS=true and GOOGLE_SERVICE_ACCOUNT_B64/JSON to opt in.",
+      },
       { status: 503 },
     );
   }

@@ -4,11 +4,13 @@ import * as React from "react";
 import { motion } from "framer-motion";
 import { AnimatedNumber } from "@/components/motion";
 import { cn } from "@/lib/utils";
+import { ProvenanceBadge, type ProvenanceStatus } from "./ProvenanceBadge";
 
 export interface ScoreRingProps {
   score: number | null | undefined;
   label?: string;
   subtitle?: string;
+  provenance?: ProvenanceStatus;
   size?: number;
   strokeWidth?: number;
   className?: string;
@@ -21,6 +23,7 @@ export function ScoreRing({
   score,
   label = "Health Score",
   subtitle = "Calculated across 11 SEO & GEO dimensions",
+  provenance,
   size = 112,
   strokeWidth = 9,
   className,
@@ -83,7 +86,13 @@ export function ScoreRing({
         </div>
       </div>
       <div className="min-w-0 space-y-0.5">
-        <p className="text-overline uppercase text-text-muted">{label}</p>
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="text-overline uppercase text-text-muted">{label}</p>
+          <ProvenanceBadge
+            status={provenance ?? (valid ? "measured" : "unavailable")}
+            label={label}
+          />
+        </div>
         <p className="text-heading text-text">{statusLabel}</p>
         <p className="text-caption text-text-muted">
           {valid ? subtitle : "Run a full audit to measure"}

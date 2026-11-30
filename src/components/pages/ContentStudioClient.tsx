@@ -17,12 +17,7 @@ export function ContentStudioClient() {
       <PageHeader
         title="Content Studio"
         description="Draft and validate on-page copy against pixel limits, brand guardrails, and target keywords."
-        breadcrumbs={[
-          { label: "Dashboard", href: "/" },
-          { label: "Keywords", href: "/keywords" },
-          { label: "Content Studio" },
-        ]}
-      />
+              />
 
       <Studio initialStep={4} initialProperty={activeProperty} />
     </div>

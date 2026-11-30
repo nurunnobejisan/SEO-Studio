@@ -87,7 +87,7 @@ export function AuditPagesClient() {
 
       const crawlJson = await crawlRes.json();
       if (!crawlRes.ok) {
-        throw new Error(apiErrorMessage(crawlJson, "Site crawl failed."));
+        throw new Error(apiErrorMessage(crawlJson) || "Site crawl failed.");
       }
 
       const summary = crawlJson.data?.siteSummary ?? {};
@@ -146,11 +146,6 @@ export function AuditPagesClient() {
       <PageHeader
         title="Crawled Pages"
         description="Inspect HTTP status codes, title lengths, H1 counts, and per-page findings."
-        breadcrumbs={[
-          { label: "Dashboard", href: "/" },
-          { label: "Website Audit", href: "/audit" },
-          { label: "Crawled Pages" },
-        ]}
         primaryAction={
           <Button
             variant="primary"

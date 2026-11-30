@@ -78,7 +78,7 @@ export function ImagesAuditClient() {
       });
       const data = (await res.json()) as ImageAuditResponse;
       if (!res.ok || !data.success) {
-        throw new Error(apiErrorMessage(data, "Image optimization audit failed."));
+        throw new Error(apiErrorMessage(data) || "Image optimization audit failed.");
       }
       setResult(data);
     } catch (err) {
@@ -130,11 +130,6 @@ export function ImagesAuditClient() {
       <PageHeader
         title="Image Optimization Audit"
         description="Inspect image placements, missing alt text, file sizes, dimensions, and WebP conversion candidates."
-        breadcrumbs={[
-          { label: "Dashboard", href: "/" },
-          { label: "Website Audit", href: "/audit" },
-          { label: "Images" },
-        ]}
         secondaryActions={[
           {
             label: "Export XLSX",

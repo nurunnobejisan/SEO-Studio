@@ -30,7 +30,7 @@ export function TemplateSelector({
   onMasterTemplateUrlChange?: (url: string) => void;
 }) {
   const [masterUrl, setMasterUrl] = useState(
-    masterTemplateUrl ?? "https://docs.google.com/document/d/1TIGp2n1UAfz_UKGyJl4ZK-jdcITxsjO6EgqRvy1CVSw/edit?usp=sharing",
+    masterTemplateUrl ?? "",
   );
   const [example1Url, setExample1Url] = useState("");
   const [example2Url, setExample2Url] = useState("");
@@ -98,7 +98,7 @@ export function TemplateSelector({
       </Card>
 
       <Card
-        title="Google Docs Template Manager & Preview"
+        title="Template Manager & Preview"
         subtitle="Validate permissions and inspect Master Template + Example Output Documents without modifying the originals."
       >
         <div className="space-y-3">
@@ -111,7 +111,7 @@ export function TemplateSelector({
                 setMasterUrl(e.target.value);
                 onMasterTemplateUrlChange?.(e.target.value);
               }}
-              placeholder="https://docs.google.com/document/d/.../edit"
+              placeholder="Paste a template URL, if you use one"
               className="w-full rounded-lg border border-slate-300 px-3 py-2 text-body"
             />
           </div>
@@ -122,7 +122,7 @@ export function TemplateSelector({
                 type="url"
                 value={example1Url}
                 onChange={(e) => setExample1Url(e.target.value)}
-                placeholder="https://docs.google.com/document/d/.../edit"
+                placeholder="Paste a template URL, if you use one"
                 className="w-full rounded-lg border border-slate-300 px-3 py-2 text-body"
               />
             </div>
@@ -132,7 +132,7 @@ export function TemplateSelector({
                 type="url"
                 value={example2Url}
                 onChange={(e) => setExample2Url(e.target.value)}
-                placeholder="https://docs.google.com/document/d/.../edit"
+                placeholder="Paste a template URL, if you use one"
                 className="w-full rounded-lg border border-slate-300 px-3 py-2 text-body"
               />
             </div>

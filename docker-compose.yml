@@ -1,0 +1,66 @@
+# Optional self-hosted AI stack (Phase 3).
+#
+# Start:  docker compose --profile local-model up -d
+# Without the local-model profile, point SERVE_UPSTREAM at your own inference
+# server. Set the same SERVE_API_KEY on gateway and embeddings when enabled.
+#
+# App configuration (development only — the app's SSRF guard does not weaken in
+# production; use a hostname that passes the guard for production deployments):
+#   CUSTOM_MODEL_ENDPOINT=http://localhost:8000/v1/chat/completions
+#   EMBEDDINGS_ENDPOINT=http://localhost:8010/embed
+#   CUSTOM_MODEL_ID=seo-studio-unified
+#
+# No hosted LLM, SEO, or embedding API is contacted by these services.
+
+services:
+  inference:
+    image: ghcr.io/ggml-org/llama.cpp:server
+    profiles: ["local-model"]
+    restart: unless-stopped
+    command: >
+      --host 0.0.0.0
+      --port 8080
+      --model /models/${LLAMA_MODEL_FILE:-model.gguf}
+      --ctx-size ${LLAMA_CTX_SIZE:-4096}
+    volumes:
+      - ${MODEL_DIR:-./models}:/models:ro
+    expose:
+      - "8080"
+
+  gateway:
+    image: python:3.11-slim
+    restart: unless-stopped
+    working_dir: /app
+    environment:
+      SERVE_UPSTREAM: ${SERVE_UPSTREAM:-http://inference:8080/v1}
+      SERVE_API_KEY: ${SERVE_API_KEY:-}
+      UPSTREAM_API_KEY: ${UPSTREAM_API_KEY:-}
+    volumes:
+      - .:/app:ro
+    command: >
+      python3 -m ml.serve.server
+      --host 0.0.0.0
+      --port 8000
+      --registry /app/data/models/model_registry.json
+    ports:
+      - "8000:8000"
+    depends_on:
+      inference:
+        condition: service_started
+        required: false
+
+  embeddings:
+    image: python:3.11-slim
+    restart: unless-stopped
+    working_dir: /app
+    environment:
+      EMBED_DIMENSIONS: ${EMBED_DIMENSIONS:-256}
+      EMBED_MODEL: ${EMBED_MODEL:-}
+      SERVE_API_KEY: ${SERVE_API_KEY:-}
+      EMBED_BIND: 0.0.0.0
+      EMBED_PORT: "8010"
+    volumes:
+      - .:/app:ro
+    command: python3 -m ml.serve.embed_server
+    ports:
+      - "8010:8010"

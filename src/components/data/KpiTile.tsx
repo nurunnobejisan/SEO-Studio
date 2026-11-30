@@ -2,6 +2,7 @@ import * as React from "react";
 import { Card } from "@/components/ui/index";
 import { cn } from "@/lib/utils";
 import { DeltaBadge } from "./DeltaBadge";
+import { ProvenanceBadge, type ProvenanceStatus } from "./ProvenanceBadge";
 import { Sparkline } from "./charts";
 
 export interface KpiTileProps {
@@ -13,6 +14,8 @@ export interface KpiTileProps {
   deltaSuffix?: string;
   sparkline?: number[];
   caption?: string;
+  /** Required for metric surfaces: measured, estimated, imported, or unavailable. */
+  provenance?: ProvenanceStatus;
   className?: string;
 }
 
@@ -29,9 +32,12 @@ export function KpiTile({
   deltaSuffix = "",
   sparkline,
   caption,
+  provenance,
   className,
 }: KpiTileProps) {
   const isUnmeasured = value === null || value === undefined || value === "";
+  const provenanceStatus: ProvenanceStatus =
+    provenance ?? (isUnmeasured ? "unavailable" : "measured");
   const formatted =
     typeof value === "number" ? `${value.toLocaleString()}${suffix}` : `${value ?? ""}${suffix}`;
 
@@ -39,7 +45,10 @@ export function KpiTile({
     <Card className={cn("flex flex-col justify-between p-4 md:p-5", className)}>
       <div className="flex items-start justify-between gap-2">
         <span className="text-overline uppercase text-text-muted">{label}</span>
-        {sparkline && sparkline.length > 1 && <Sparkline data={sparkline} />}
+        <span className="inline-flex items-center gap-2">
+          {sparkline && sparkline.length > 1 && <Sparkline data={sparkline} />}
+          <ProvenanceBadge status={provenanceStatus} label={label} />
+        </span>
       </div>
 
       <div className="mt-2.5 flex flex-wrap items-baseline justify-between gap-2">
