@@ -11,6 +11,45 @@ import { readCookie, SESSION_COOKIE, verifySessionToken } from "../platform/sess
 export const OPERATOR_TOKEN_ENV = "SEO_STUDIO_API_BEARER_TOKEN";
 
 /**
+ * Public, deterministic audit mode. Enabled by default (`PUBLIC_AUDIT_MODE=off`
+ * disables it). It only opens the deterministic crawl + audit endpoints; model
+ * calls, CMS writes, platform APIs and Drive sync stay operator-only.
+ */
+export const PUBLIC_AUDIT_MODE_ENV = "PUBLIC_AUDIT_MODE";
+/** Set by middleware on the forwarded request; never trust it from a client. */
+export const PUBLIC_AUDIT_HEADER = "x-seo-studio-public-audit";
+
+export function isPublicAuditModeEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
+  const value = env[PUBLIC_AUDIT_MODE_ENV]?.trim().toLowerCase() ?? "";
+  return value !== "off" && value !== "false" && value !== "0";
+}
+
+/** Routes exposed without a session when public audit mode is enabled. */
+export function isPublicDeterministicAuditRoute(pathname: string, method: string): boolean {
+  if (!isPublicAuditModeEnabled()) return false;
+  const upper = method.toUpperCase();
+  const isAudit = pathname === "/api/full-audit";
+  const isCrawl = pathname === "/api/tasks/site-crawl/run";
+  return (isAudit && (upper === "GET" || upper === "POST")) || (isCrawl && upper === "POST");
+}
+
+/**
+ * `/api/ai/test` is public only when it cannot call a model. A configured
+ * `CUSTOM_MODEL_ENDPOINT` in `self` mode means the request may reach the
+ * operator-owned gateway, so ordinary operator auth applies. This predicate is
+ * Edge-safe: it reads env only and never imports the Node model client.
+ */
+export function isPublicDeterministicAiTestRoute(
+  pathname: string,
+  method: string,
+  env: Record<string, string | undefined> = process.env,
+): boolean {
+  if (pathname !== "/api/ai/test" || method.toUpperCase() !== "POST") return false;
+  if ((env.AI_MODE ?? "").trim().toLowerCase() === "deterministic") return true;
+  return !(env.CUSTOM_MODEL_ENDPOINT ?? "").trim();
+}
+
+/**
  * Costly / crawl / LLM GET routes enforced in Edge Middleware in addition to
  * every non-GET/HEAD/OPTIONS `/api/*` request.
  *

@@ -24,6 +24,7 @@ describe("WP1 — operator bearer authentication", () => {
   it("fails closed with 401 in production when SEO_STUDIO_API_BEARER_TOKEN is unset", async () => {
     (process.env as Record<string, string | undefined>).NODE_ENV = "production";
     delete process.env.SEO_STUDIO_API_BEARER_TOKEN;
+    process.env.PUBLIC_AUDIT_MODE = "off";
 
     const req = new NextRequest("http://localhost:3000/api/full-audit", { method: "POST" });
     const res = await middleware(req);
@@ -37,6 +38,8 @@ describe("WP1 — operator bearer authentication", () => {
   it("allows with a one-line warning in development when SEO_STUDIO_API_BEARER_TOKEN is unset", async () => {
     (process.env as Record<string, string | undefined>).NODE_ENV = "development";
     delete process.env.SEO_STUDIO_API_BEARER_TOKEN;
+    // Disable public audit so this test exercises the operator warning path.
+    process.env.PUBLIC_AUDIT_MODE = "off";
 
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
     const req = new NextRequest("http://localhost:3000/api/full-audit", { method: "POST" });
@@ -72,6 +75,7 @@ describe("WP1 — operator bearer authentication", () => {
   it("protects costly crawl/LLM GET routes and allows valid Bearer tokens", async () => {
     (process.env as Record<string, string | undefined>).NODE_ENV = "production";
     process.env.SEO_STUDIO_API_BEARER_TOKEN = "super-secret-operator-token-32bytes";
+    process.env.PUBLIC_AUDIT_MODE = "off";
 
     for (const path of [
       "/api/brain",
@@ -102,6 +106,40 @@ describe("WP1 — operator bearer authentication", () => {
       }),
     );
     expect(validPost.status).toBe(200);
+  });
+
+  it("allows anonymous deterministic audits in public mode but keeps model routes operator-only", async () => {
+    (process.env as Record<string, string | undefined>).NODE_ENV = "production";
+    process.env.SEO_STUDIO_API_BEARER_TOKEN = "super-secret-operator-token-32bytes";
+    delete process.env.PUBLIC_AUDIT_MODE; // default on
+
+    const publicGet = await middleware(new NextRequest("http://localhost:3000/api/full-audit", { method: "GET" }));
+    expect(publicGet.status).toBe(200);
+    expect(publicGet.headers.get("x-seo-studio-public-audit")).toBeNull();
+
+    const publicPost = await middleware(
+      new NextRequest("http://localhost:3000/api/full-audit", {
+        method: "POST",
+        headers: { host: "localhost:3000", origin: "http://localhost:3000" },
+      }),
+    );
+    expect(publicPost.status).toBe(200);
+
+    const publicCrawl = await middleware(
+      new NextRequest("http://localhost:3000/api/tasks/site-crawl/run", {
+        method: "POST",
+        headers: { host: "localhost:3000", origin: "http://localhost:3000" },
+      }),
+    );
+    expect(publicCrawl.status).toBe(200);
+
+    const blockedModelTask = await middleware(
+      new NextRequest("http://localhost:3000/api/tasks/title-meta/run", {
+        method: "POST",
+        headers: { host: "localhost:3000", origin: "http://localhost:3000" },
+      }),
+    );
+    expect(blockedModelTask.status).toBe(401);
   });
 
   it("/api/ai-training rejects POST when token env is missing and redacts unauthenticated GET", async () => {
@@ -135,5 +173,70 @@ describe("WP1 — operator bearer authentication", () => {
     const authedJson = (await authedGet.json()) as Record<string, unknown>;
     expect(authedJson.authenticated).toBe(true);
     expect(Array.isArray(authedJson.rules)).toBe(true);
+  });
+
+  it("keeps zero-env POST /api/ai/test public but preserves CSRF and rate limiting", async () => {
+    (process.env as Record<string, string | undefined>).NODE_ENV = "production";
+    delete process.env.SEO_STUDIO_API_BEARER_TOKEN;
+    delete process.env.CUSTOM_MODEL_ENDPOINT;
+    delete process.env.AI_MODE;
+
+    const res = await middleware(
+      new NextRequest("http://localhost:3000/api/ai/test", {
+        method: "POST",
+        headers: {
+          host: "localhost:3000",
+          origin: "http://localhost:3000",
+          "x-forwarded-for": "ai-test-zero-env",
+        },
+      }),
+    );
+    expect(res.status).toBe(200);
+    expect(res.headers.get("x-ratelimit-limit")).not.toBeNull();
+
+    const crossOrigin = await middleware(
+      new NextRequest("http://localhost:3000/api/ai/test", {
+        method: "POST",
+        headers: {
+          host: "localhost:3000",
+          origin: "https://evil.example",
+          "x-forwarded-for": "ai-test-zero-env-csrf",
+        },
+      }),
+    );
+    expect(crossOrigin.status).toBe(403);
+  });
+
+  it("requires operator auth for POST /api/ai/test when a model endpoint is configured", async () => {
+    (process.env as Record<string, string | undefined>).NODE_ENV = "production";
+    process.env.CUSTOM_MODEL_ENDPOINT = "https://models.internal.example.com/v1/chat/completions";
+
+    const unauth = await middleware(
+      new NextRequest("http://localhost:3000/api/ai/test", {
+        method: "POST",
+        headers: {
+          host: "localhost:3000",
+          origin: "http://localhost:3000",
+          "x-forwarded-for": "ai-test-configured-unauth",
+        },
+      }),
+    );
+    expect(unauth.status).toBe(401);
+    const body = (await unauth.json()) as { error?: { code?: string } };
+    expect(body.error?.code).toBe("operator_auth_unconfigured");
+
+    process.env.SEO_STUDIO_API_BEARER_TOKEN = "super-secret-operator-token-32bytes";
+    const authed = await middleware(
+      new NextRequest("http://localhost:3000/api/ai/test", {
+        method: "POST",
+        headers: {
+          host: "localhost:3000",
+          origin: "http://localhost:3000",
+          authorization: "Bearer super-secret-operator-token-32bytes",
+          "x-forwarded-for": "ai-test-configured-authed",
+        },
+      }),
+    );
+    expect(authed.status).toBe(200);
   });
 });
