@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { getActiveAiProviderLabel, isClaudeConfigured, isFreeOnlineAiEnabled } from "@/core/claude";
+import {
+  DEFAULT_CLAUDE_MODEL,
+  getActiveAiProviderLabel,
+  isClaudeConfigured,
+  isFreeOnlineAiEnabled,
+} from "@/core/claude";
 import { GET as aiTrainingGet } from "@/app/api/ai-training/route";
 
 const MANAGED_KEYS = [
@@ -12,6 +17,7 @@ const MANAGED_KEYS = [
   "CUSTOM_MODEL_ENDPOINT",
   "CUSTOM_MODEL_ID",
   "CUSTOM_MODEL_API_KEY",
+  "AI_MODE",
   "NODE_ENV",
 ] as const;
 
@@ -39,71 +45,62 @@ afterEach(() => {
   savedEnv = {};
 });
 
-describe("ENABLE_FREE_ONLINE_AI is opt-in", () => {
-  it("is off unless the value is the literal string true", () => {
+describe("hosted/keyless AI gate is permanently closed", () => {
+  it("isFreeOnlineAiEnabled is always false, whatever legacy env is set", () => {
     snapshotEnv();
-    setEnv({});
-    expect(isFreeOnlineAiEnabled()).toBe(false);
-
-    setEnv({ ENABLE_FREE_ONLINE_AI: "true" });
-    expect(isFreeOnlineAiEnabled()).toBe(true);
-
-    // Legacy values that used to enable the keyless endpoint must not.
-    for (const legacy of ["1", "0", "false", "TRUE", "yes", ""]) {
-      setEnv({ ENABLE_FREE_ONLINE_AI: legacy });
+    for (const value of [undefined, "true", "1", "yes"]) {
+      setEnv({
+        ENABLE_FREE_ONLINE_AI: value,
+        ANTHROPIC_API_KEY: "k",
+        GROQ_API_KEY: "k",
+        OPENAI_API_KEY: "k",
+      });
       expect(isFreeOnlineAiEnabled()).toBe(false);
     }
   });
 
-  it("labels the active provider only when the fallback is really on", () => {
+  it("the label is always one of the three self-hosted strings", () => {
     snapshotEnv();
     setEnv({});
-    expect(getActiveAiProviderLabel()).toBe("Not Configured");
+    expect(getActiveAiProviderLabel()).toBe(
+      "AI: Own model · offline — deterministic mode",
+    );
 
-    setEnv({ ENABLE_FREE_ONLINE_AI: "1" });
-    expect(getActiveAiProviderLabel()).toBe("Not Configured");
+    setEnv({ AI_MODE: "deterministic" });
+    expect(getActiveAiProviderLabel()).toBe("AI: Deterministic only");
 
-    setEnv({ ENABLE_FREE_ONLINE_AI: "true" });
-    expect(getActiveAiProviderLabel()).toBe("Free Online AI (Pollinations, keyless)");
-
-    // A real key still wins over the keyless fallback.
-    setEnv({ ENABLE_FREE_ONLINE_AI: "true", GROQ_API_KEY: "k" });
-    expect(getActiveAiProviderLabel()).toContain("Groq");
+    setEnv({ AI_MODE: "self", CUSTOM_MODEL_ID: "own-v1", CUSTOM_MODEL_ENDPOINT: "https://model.internal/v1/chat/completions" });
+    // No /health probe is made by the label helper: offline remains honest.
+    expect(getActiveAiProviderLabel()).toBe(
+      "AI: Own model · offline — deterministic mode",
+    );
   });
 
-  it("reports configured only for real keys or an explicit opt-in outside tests", () => {
+  it("drafting is always available via the deterministic path", () => {
     snapshotEnv();
     setEnv({});
-    expect(isClaudeConfigured()).toBe(false);
-
-    setEnv({ ENABLE_FREE_ONLINE_AI: "true", NODE_ENV: "production" });
     expect(isClaudeConfigured()).toBe(true);
-
-    setEnv({ ENABLE_FREE_ONLINE_AI: "1", NODE_ENV: "production" });
-    expect(isClaudeConfigured()).toBe(false);
-
-    setEnv({ ANTHROPIC_API_KEY: "k", NODE_ENV: "production" });
+    setEnv({
+      AI_MODE: "deterministic",
+      ENABLE_FREE_ONLINE_AI: "true",
+      NODE_ENV: "production",
+    });
     expect(isClaudeConfigured()).toBe(true);
+    expect(DEFAULT_CLAUDE_MODEL).toBeTruthy();
   });
 });
 
-describe("GET /api/ai-training exposes the free-online flag for the UI warning", () => {
-  it("reports providerIsFreeOnline=false when the fallback is off", async () => {
+describe("GET /api/ai-training provider payload", () => {
+  it("reports only the self-hosted label and never a hosted/free-online flag", async () => {
     snapshotEnv();
-    setEnv({});
+    setEnv({ ENABLE_FREE_ONLINE_AI: "true", GROQ_API_KEY: "k" });
     const res = await aiTrainingGet(new Request("http://localhost/api/ai-training"));
     expect(res.status).toBe(200);
+    expect(res.headers.get("Cache-Control")).toBe("no-store");
     const body = (await res.json()) as { provider: string; providerIsFreeOnline: boolean };
     expect(body.providerIsFreeOnline).toBe(false);
-    expect(body.provider).toBe("Not Configured");
-  });
-
-  it("reports providerIsFreeOnline=true only after an explicit opt-in", async () => {
-    snapshotEnv();
-    setEnv({ ENABLE_FREE_ONLINE_AI: "true" });
-    const res = await aiTrainingGet(new Request("http://localhost/api/ai-training"));
-    const body = (await res.json()) as { provider: string; providerIsFreeOnline: boolean };
-    expect(body.providerIsFreeOnline).toBe(true);
-    expect(body.provider).toBe("Free Online AI (Pollinations, keyless)");
+    expect(body.provider).toMatch(/^AI: /);
+    expect(body.provider).not.toContain("Pollinations");
+    expect(body.provider).not.toContain("Groq");
   });
 });

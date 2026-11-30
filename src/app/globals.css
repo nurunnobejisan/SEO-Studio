@@ -134,12 +134,8 @@ p {
   [role="tab"],
   input[type="checkbox"],
   input[type="radio"] {
-    min-height: 40px;
-    min-width: 40px;
-  }
-  .tap-compact {
-    min-height: auto;
-    min-width: auto;
+    min-height: 44px;
+    min-width: 44px;
   }
 }
 

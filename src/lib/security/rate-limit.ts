@@ -90,6 +90,8 @@ export const RATE_LIMITS = {
   crawl: { limit: 10, windowMs: 60_000 },
   /** Paid AI/provider endpoints — bounded per IP to cap anonymous spend. */
   aiGeneration: { limit: 20, windowMs: 3_600_000 },
+  /** Strict per-IP budget for anonymous deterministic audits. */
+  publicAudit: { limit: 5, windowMs: 600_000 },
 } satisfies Record<string, RateLimitRule>;
 
 const AI_ROUTES = [

@@ -40,11 +40,6 @@ export function PropertySettingsClient() {
       <PageHeader
         title="Property Profile"
         description="Configure active property details used across audits, keyword matrices, and deliverables."
-        breadcrumbs={[
-          { label: "Dashboard", href: "/" },
-          { label: "Settings", href: "/settings/ai-training" },
-          { label: "Property Profile" },
-        ]}
         secondaryActions={[{ label: "Clear Property", onClick: clearProperty }]}
       />
 

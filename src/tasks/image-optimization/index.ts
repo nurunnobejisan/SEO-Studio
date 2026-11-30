@@ -46,7 +46,7 @@ export async function runImageOptimizationTask(
 
   const input = parsed.data;
   if (!deps.callClaude && !isClaudeConfigured()) {
-    throw new TaskExecutionError("ANTHROPIC_API_KEY is not configured.", 503);
+    throw new TaskExecutionError("Self-hosted model is not configured.", 503);
   }
 
   const { propertyId, property, crawlRun } = await resolvePropertyAndCrawl({

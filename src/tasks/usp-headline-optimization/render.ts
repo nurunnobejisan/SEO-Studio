@@ -28,7 +28,8 @@ export async function renderUspHeadlineDoc(
 
   if (input.generateDoc) {
     if (!isGoogleConfigured()) {
-      googleWarning = "Google Workspace credentials are not configured (GOOGLE_SERVICE_ACCOUNT_B64); skipped Doc creation.";
+      googleWarning =
+        "Legacy Google Docs integration is disabled (set ALLOW_GOOGLE_WORKSPACE_INTEGRATIONS=true and GOOGLE_SERVICE_ACCOUNT_B64/JSON to opt in); skipped Doc creation.";
     } else {
       try {
         const doc = await createHiltonContentDoc({

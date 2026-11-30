@@ -2,10 +2,23 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { FileBarChart2, FileText, Mail, Presentation, Sparkles } from "lucide-react";
-import { DataTable, PageHeader } from "@/components/data/index";
+import { AlertTriangle, FileBarChart2, FileDown, FileText, Mail, Presentation } from "lucide-react";
+import { DataTable, EmptyState, InlineAlert, PageHeader } from "@/components/data/index";
 import { useWorkspace } from "@/components/shell/WorkspaceContext";
-import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/index";
+import {
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  Skeleton,
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/index";
 import { TASKS_CONFIG } from "@/tasks/tasks.config";
 
 const DELIVERABLE_TYPES = [
@@ -18,20 +31,20 @@ const DELIVERABLE_TYPES = [
   {
     type: "pptx",
     title: "SEO Visibility Deck (PPTX)",
-    description: "Downloadable PowerPoint deck with audit highlights and AI visibility placeholders.",
+    description: "Downloadable PowerPoint deck generated from measured audit data.",
     icon: Presentation,
-  },
-  {
-    type: "slides",
-    title: "Google Slides Baseline",
-    description: "Automated Google Slides baseline presentation synced to your workspace.",
-    icon: Sparkles,
   },
   {
     type: "preview",
     title: "Slide Deck Preview",
     description: "Interactive slide-by-slide preview before client export.",
     icon: FileBarChart2,
+  },
+  {
+    type: "report-export",
+    title: "Audit Report Export (PPTX)",
+    description: "Download a local PPTX report from your latest measured audit.",
+    icon: FileDown,
   },
   {
     type: "memo",
@@ -42,13 +55,13 @@ const DELIVERABLE_TYPES = [
   {
     type: "email",
     title: "Client Email Dispatcher",
-    description: "Formatted client update email with attached report links and next steps.",
+    description: "Formatted client update email with report context and next steps.",
     icon: Mail,
   },
 ];
 
 export function ReportsGalleryClient() {
-  const { latestRuns, runsLoaded } = useWorkspace();
+  const { latestRuns, runsLoaded, auditReport, auditLoading, auditError, runFullWebsiteAudit } = useWorkspace();
 
   const historyRows = React.useMemo(() => {
     return Object.values(latestRuns)
@@ -65,16 +78,42 @@ export function ReportsGalleryClient() {
       });
   }, [latestRuns]);
 
+  const hasAudit = Boolean(auditReport);
+  const generateDisabledReason = "Run a website audit before generating deliverables.";
+
   return (
     <div className="space-y-8">
       <PageHeader
         title="Reports & Deliverables"
-        description="Generate client-ready presentations, memos, and email summaries."
-        breadcrumbs={[{ label: "Dashboard", href: "/" }, { label: "Reports" }]}
+        description="Generate client-ready deliverables from measured audit data."
         secondaryActions={[{ label: "Run History", href: "/reports/history" }]}
+        primaryAction={
+          !hasAudit ? (
+            <Button variant="primary" onClick={() => void runFullWebsiteAudit()} loading={auditLoading}>
+              Run audit
+            </Button>
+          ) : undefined
+        }
       />
 
-      <section className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      {auditError && (
+        <InlineAlert
+          variant="error"
+          title="Audit unavailable"
+          description={`Could not load audit data. ${auditError}`}
+          onRetry={() => void runFullWebsiteAudit()}
+        />
+      )}
+
+      {!hasAudit && !auditLoading && (
+        <InlineAlert
+          variant="warning"
+          title="Audit required"
+          description="Generate is disabled until a website audit exists in this workspace. Run an audit to create measured report inputs."
+        />
+      )}
+
+      <section className="grid gap-4 md:grid-cols-2 lg:grid-cols-3" aria-live="polite">
         {DELIVERABLE_TYPES.map((item) => {
           const Icon = item.icon;
           return (
@@ -90,9 +129,24 @@ export function ReportsGalleryClient() {
               <CardContent className="flex flex-1 flex-col justify-between gap-4 pt-2">
                 <CardDescription className="max-w-[72ch]">{item.description}</CardDescription>
                 <div>
-                  <Button variant="secondary" size="sm" asChild>
-                    <Link href={`/reports/${item.type}`}>Generate</Link>
-                  </Button>
+                  {hasAudit ? (
+                    <Button variant="secondary" size="sm" asChild>
+                      <Link href={`/reports/${item.type}`}>Generate</Link>
+                    </Button>
+                  ) : (
+                    <TooltipProvider>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <span className="inline-flex">
+                            <Button variant="secondary" size="sm" disabled aria-disabled="true">
+                              Generate
+                            </Button>
+                          </span>
+                        </TooltipTrigger>
+                        <TooltipContent>{generateDisabledReason}</TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
+                  )}
                 </div>
               </CardContent>
             </Card>
@@ -107,41 +161,70 @@ export function ReportsGalleryClient() {
             View all runs &rarr;
           </Link>
         </div>
-        <DataTable
-          data={historyRows}
-          loading={!runsLoaded}
-          emptyTitle="No report runs yet"
-          emptyDescription="Generate any deliverable above or run a workflow task to populate history."
-          columns={[
-            { accessorKey: "taskName", header: "Task" },
-            {
-              accessorKey: "date",
-              header: "Date",
-              cell: ({ row }) => <span className="nums text-text-muted">{row.original.date}</span>,
-            },
-            {
-              accessorKey: "status",
-              header: "Status",
-              cell: ({ row }) => (
-                <Badge variant={row.original.status === "Done" ? "success" : "neutral"} dot>
-                  {row.original.status}
-                </Badge>
-              ),
-            },
-            {
-              accessorKey: "outputUrl",
-              header: "Output",
-              cell: ({ row }) =>
-                row.original.outputUrl ? (
-                  <a href={row.original.outputUrl} target="_blank" rel="noreferrer" className="text-link hover:underline">
-                    Open output
-                  </a>
-                ) : (
-                  <span className="text-text-subtle">—</span>
+        {!runsLoaded ? (
+          <div className="space-y-2" aria-live="polite" aria-busy="true">
+            <Skeleton className="h-10 w-full" />
+            <Skeleton className="h-10 w-full" />
+            <Skeleton className="h-10 w-full" />
+          </div>
+        ) : historyRows.length === 0 ? (
+          <EmptyState
+            icon={<AlertTriangle className="h-5 w-5" aria-hidden="true" />}
+            title="No report runs yet"
+            description="Generate a deliverable after running an audit to populate this history."
+            action={
+              hasAudit ? (
+                <Button variant="secondary" size="sm" asChild>
+                  <Link href="/reports/pptx">Generate PPTX report</Link>
+                </Button>
+              ) : (
+                <Button variant="primary" size="sm" onClick={() => void runFullWebsiteAudit()} loading={auditLoading}>
+                  Run audit
+                </Button>
+              )
+            }
+          />
+        ) : (
+          <DataTable
+            data={historyRows}
+            emptyTitle="No report runs yet"
+            emptyDescription="Generate a deliverable after running an audit to populate this history."
+            columns={[
+              { accessorKey: "taskName", header: "Task" },
+              {
+                accessorKey: "date",
+                header: "Date",
+                cell: ({ row }) => <span className="nums text-text-muted">{row.original.date}</span>,
+              },
+              {
+                accessorKey: "status",
+                header: "Status",
+                cell: ({ row }) => (
+                  <Badge variant={row.original.status === "Done" ? "success" : "neutral"} dot>
+                    {row.original.status}
+                  </Badge>
                 ),
-            },
-          ]}
-        />
+              },
+              {
+                accessorKey: "outputUrl",
+                header: "Output",
+                cell: ({ row }) =>
+                  row.original.outputUrl ? (
+                    <a
+                      href={row.original.outputUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-link hover:underline"
+                    >
+                      Open output
+                    </a>
+                  ) : (
+                    <span className="text-text-subtle">—</span>
+                  ),
+              },
+            ]}
+          />
+        )}
       </section>
     </div>
   );

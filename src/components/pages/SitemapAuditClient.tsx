@@ -64,7 +64,7 @@ export function SitemapAuditClient() {
       });
       const data = await res.json();
       if (!res.ok || data.error) {
-        throw new Error(apiErrorMessage(data, "Failed to inspect sitemap."));
+        throw new Error(apiErrorMessage(data) || "Failed to inspect sitemap.");
       }
       setResult(data as SitemapAuditResult);
       setSelectedCategory("All");
@@ -86,11 +86,6 @@ export function SitemapAuditClient() {
       <PageHeader
         title="XML Sitemap Audit"
         description="Discover sitemap URLs, verify HTTPS & trailing-slash consistency, and categorize pages."
-        breadcrumbs={[
-          { label: "Dashboard", href: "/" },
-          { label: "Website Audit", href: "/audit" },
-          { label: "XML Sitemap" },
-        ]}
         primaryAction={
           <Button
             variant="primary"

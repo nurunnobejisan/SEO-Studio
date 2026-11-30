@@ -109,7 +109,7 @@ export async function runCodingAgent(input: CodingAgentInput): Promise<BuildArti
   const task = session.build.task || TASK_CATALOGUE[seed % TASK_CATALOGUE.length];
 
   if (!isClaudeConfigured()) {
-    // No AI provider: still deliver a deterministic, real plan from inspection.
+    // No own model: still deliver a deterministic, real plan from inspection.
     return buildArtifactSchema.parse({
       task,
       plan: [
@@ -123,7 +123,8 @@ export async function runCodingAgent(input: CodingAgentInput): Promise<BuildArti
       testsRun: "",
       testStatus: "not_run",
       summary: `AI provider unavailable (${getActiveAiProviderLabel()}). Deterministic plan generated from repository inspection: ${inspectionNote}`,
-      continuation: "Set ANTHROPIC_API_KEY or GEMINI_API_KEY for an AI-authored plan.",
+      continuation:
+        "Set CUSTOM_MODEL_ENDPOINT to an OpenAI-compatible endpoint you own for a model-authored plan.",
       state: "in_progress",
     });
   }

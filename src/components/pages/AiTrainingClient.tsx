@@ -1,10 +1,11 @@
 "use client";
 
 import * as React from "react";
-import { apiErrorMessage } from "@/lib/api";
+import { apiErrorMessage, isAuthErrorCode } from "@/lib/api";
 import Link from "next/link";
 import { Plus, RotateCcw } from "lucide-react";
 import { DataTable, InlineAlert, KpiTile, PageHeader } from "@/components/data/index";
+import { SignInRequired } from "@/components/shell/SignInRequired";
 import {
   Badge,
   Button,
@@ -40,6 +41,7 @@ export function AiTrainingClient() {
   const [history, setHistory] = React.useState<TrainingChangeEntry[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [isOperator, setIsOperator] = React.useState(false);
+  const [authRequired, setAuthRequired] = React.useState(false);
 
   const [search, setSearch] = React.useState("");
   const [selectedRule, setSelectedRule] = React.useState<TrainingRule | null>(null);
@@ -100,6 +102,7 @@ export function AiTrainingClient() {
       return;
     }
     setSaving(true);
+    setAuthRequired(false);
     try {
       const res = await fetch("/api/ai-training", {
         method: "POST",
@@ -111,8 +114,17 @@ export function AiTrainingClient() {
           taskId: category === "seo" && taskId !== "all" ? taskId : undefined,
         }),
       });
-      const json = (await res.json()) as { error?: string; rules?: TrainingRule[]; history?: TrainingChangeEntry[] };
-      if (!res.ok) throw new Error(apiErrorMessage(json, "Could not save rule."));
+      const json = (await res.json().catch(() => ({}))) as {
+        error?: string;
+        code?: string;
+        rules?: TrainingRule[];
+        history?: TrainingChangeEntry[];
+      };
+      if (isAuthErrorCode(res.status, json)) {
+        setAuthRequired(true);
+        return;
+      }
+      if (!res.ok) throw new Error(apiErrorMessage(json) || "Could not save rule.");
       if (json.rules) setRules(json.rules);
       if (json.history) setHistory(json.history);
       setFeedbackText("");
@@ -127,13 +139,23 @@ export function AiTrainingClient() {
 
   async function handleRevert(historyId: string) {
     setSaving(true);
+    setAuthRequired(false);
     try {
       const res = await fetch("/api/ai-training", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "revert", historyId }),
       });
-      const json = (await res.json()) as { rules?: TrainingRule[]; history?: TrainingChangeEntry[] };
+      const json = (await res.json().catch(() => ({}))) as {
+        error?: string;
+        code?: string;
+        rules?: TrainingRule[];
+        history?: TrainingChangeEntry[];
+      };
+      if (isAuthErrorCode(res.status, json)) {
+        setAuthRequired(true);
+        return;
+      }
       if (res.ok) {
         if (json.rules) setRules(json.rules);
         if (json.history) setHistory(json.history);
@@ -164,11 +186,6 @@ export function AiTrainingClient() {
       <PageHeader
         title="AI Training Rules"
         description="Manage agency guardrails, brand standards, and workflow prompts."
-        breadcrumbs={[
-          { label: "Dashboard", href: "/" },
-          { label: "Settings", href: "/settings/ai-training" },
-          { label: "AI Training" },
-        ]}
         primaryAction={
           isOperator ? (
             <Button variant="primary" icon={<Plus className="h-4 w-4" />} onClick={() => setCreateOpen(true)}>
@@ -177,6 +194,10 @@ export function AiTrainingClient() {
           ) : undefined
         }
       />
+
+      {authRequired && (
+        <SignInRequired description="Sign in as an operator to save or revert training rules." />
+      )}
 
       <div className="grid gap-4 sm:grid-cols-3">
         <KpiTile label="Total rules" value={displayedTotalRules} />
@@ -337,12 +358,9 @@ export function AiTrainingClient() {
               rows={5}
               value={feedbackText}
               onChange={(e) => setFeedbackText(e.target.value)}
-              placeholder="Always preserve franchise brand suffixes and omit discount claims..."
+              placeholder="Always preserve the configured brand suffix and omit discount claims..."
             />
             <SheetFooter className="border-t-0 px-0 pt-2">
-              <Button variant="secondary" onClick={() => setCreateOpen(false)}>
-                Cancel
-              </Button>
               <Button type="submit" variant="primary" loading={saving}>
                 Save rule
               </Button>

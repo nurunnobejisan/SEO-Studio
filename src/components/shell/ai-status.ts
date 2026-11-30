@@ -2,6 +2,7 @@ export type AiEngineState = "loading" | "ready" | "not_configured" | "error";
 
 export interface AiEngineStatus {
   state: AiEngineState;
+  /** Human label from the status endpoint; for self-hosted mode this is a full status line. */
   provider: string;
   activeRules: number;
   providerIsFreeOnline: boolean;
@@ -9,70 +10,105 @@ export interface AiEngineStatus {
 }
 
 export interface AiTrainingStatusResponse {
-  authenticated?: boolean;
-  rulesCount?: number;
-  activeRulesCount?: number;
-  historyCount?: number;
   provider?: string;
   providerIsFreeOnline?: boolean;
-  rules?: Array<{ active: boolean }>;
+  activeRulesCount?: number;
+  rulesCount?: number;
 }
 
-export const AI_STATUS_FETCH_TIMEOUT_MS = 8000;
+export const AI_STATUS_FETCH_TIMEOUT_MS = 8_000;
 
-export function resolveAiStatusFromPayload(tData: AiTrainingStatusResponse): AiEngineStatus {
-  const provider = (tData.provider ?? "").trim() || "Not Configured";
+/**
+ * Resolves an AI status payload into the shell status model. Self-hosted status
+ * endpoints may return `label`/`mode`/`online`; legacy `/api/ai-training`
+ * payloads return `provider`/`providerIsFreeOnline`.
+ */
+export function resolveAiStatusFromPayload(payload: unknown): AiEngineStatus {
+  const body = payload as Record<string, unknown> | null;
+  const provider =
+    typeof body?.label === "string"
+      ? body.label
+      : typeof body?.provider === "string"
+        ? body.provider
+        : "";
+  const providerIsFreeOnline = body?.providerIsFreeOnline === true;
   const activeRules =
-    typeof tData.activeRulesCount === "number"
-      ? tData.activeRulesCount
-      : (tData.rules ?? []).filter((r) => r.active).length;
-  const state: AiEngineState = provider === "Not Configured" ? "not_configured" : "ready";
+    typeof body?.activeRulesCount === "number" && Number.isFinite(body.activeRulesCount)
+      ? Math.max(0, Math.floor(body.activeRulesCount))
+      : 0;
+
+  const mode = typeof body?.mode === "string" ? body.mode : "";
+  const online = body?.online === true;
+  const configured = mode === "self" ? online : mode === "deterministic" ? true : provider !== "Not Configured" && provider !== "Signed out";
+  const isError = body?.state === "error";
+
   return {
-    state,
+    state: isError ? "error" : configured ? "ready" : "not_configured",
     provider,
     activeRules,
-    providerIsFreeOnline: tData.providerIsFreeOnline === true,
+    providerIsFreeOnline,
     loaded: true,
   };
 }
 
+/**
+ * Canonical B6 label. Also exported for tests and for the AI agent's own code
+ * if it wants to import it; keep the exact strings stable.
+ */
+export function formatAiStatusLabel(opts: {
+  mode: "self" | "deterministic";
+  online: boolean;
+  modelId?: string | null;
+}): string {
+  if (opts.mode === "deterministic") return "AI: Deterministic only";
+  const model = opts.modelId?.trim() || "custom";
+  return opts.online
+    ? `AI: Own model (${model}) · online`
+    : "AI: Own model · offline — deterministic mode";
+}
+
 export async function fetchAiEngineStatus(
   fetchImpl: typeof fetch = fetch,
-  timeoutMs: number = AI_STATUS_FETCH_TIMEOUT_MS,
-  signal?: AbortSignal,
-  previousActiveRules: number = 0
+  timeoutMs = AI_STATUS_FETCH_TIMEOUT_MS,
+  signal?: AbortSignal
 ): Promise<AiEngineStatus> {
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
-  const onParentAbort = () => controller.abort();
-  signal?.addEventListener("abort", onParentAbort, { once: true });
+  const onAbort = () => controller.abort();
+  if (signal) {
+    if (signal.aborted) controller.abort();
+    else signal.addEventListener("abort", onAbort, { once: true });
+  }
 
   try {
-    const res = await fetchImpl("/api/ai-training", {
+    // Prefer the new self-hosted status endpoint; fall back to ai-training for
+    // compatibility while the AI agent lands.
+    let res = await fetchImpl("/api/ai/status", {
       cache: "no-store",
       signal: controller.signal,
-    });
-    if (!res.ok) {
-      return {
-        state: "error",
-        provider: "",
-        activeRules: previousActiveRules,
-        providerIsFreeOnline: false,
-        loaded: true,
-      };
+    }).catch(() => null);
+    if (controller.signal.aborted) throw new DOMException("Aborted", "AbortError");
+    if (!res || res.status === 404) {
+      res = await fetchImpl("/api/ai-training", {
+        cache: "no-store",
+        signal: controller.signal,
+      });
     }
-    const tData = (await res.json()) as AiTrainingStatusResponse;
-    return resolveAiStatusFromPayload(tData);
+    if (!res.ok) {
+      throw new Error(`AI status request failed (${res.status})`);
+    }
+    const payload = (await res.json()) as unknown;
+    return resolveAiStatusFromPayload(payload);
   } catch {
     return {
       state: "error",
       provider: "",
-      activeRules: previousActiveRules,
+      activeRules: 0,
       providerIsFreeOnline: false,
       loaded: true,
     };
   } finally {
     clearTimeout(timeoutId);
-    signal?.removeEventListener("abort", onParentAbort);
+    signal?.removeEventListener("abort", onAbort);
   }
 }

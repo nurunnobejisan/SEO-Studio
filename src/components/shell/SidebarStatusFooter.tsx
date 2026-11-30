@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { SignalPulse } from "@/components/motion";
+import { APP_VERSION_LABEL } from "@/lib/app-version";
 import type { AiEngineStatus, AppVersionInfo } from "./WorkspaceContext";
 
 export interface AiStatusPresentation {
@@ -11,19 +12,32 @@ export interface AiStatusPresentation {
   label: string;
 }
 
+/**
+ * Derives a short, never-truncated display from an AI status payload. The full
+ * label is exposed via `title`/tooltip in the UI.
+ */
 export function getAiStatusPresentation(aiStatus: AiEngineStatus): AiStatusPresentation {
+  const full = aiStatus.provider || "";
+  const isSelfHosted = /Own model|Deterministic only/i.test(full);
+  const online = /· online/i.test(full);
+  const deterministicOnly = /Deterministic only/i.test(full);
+
   switch (aiStatus.state) {
-    case "ready":
+    case "ready": {
+      const baseLabel =
+        full ||
+        (aiStatus.providerIsFreeOnline ? "AI: Free online (keyless)" : "AI: ready");
       return {
-        tone: "success",
-        pulseActive: true,
-        label: `AI: ${aiStatus.provider || "ready"}`,
+        tone: online || deterministicOnly || (!isSelfHosted && Boolean(full)) ? "success" : "warning",
+        pulseActive: online || (!isSelfHosted && Boolean(full)),
+        label: baseLabel.startsWith("AI:") ? baseLabel : `AI: ${baseLabel}`,
       };
+    }
     case "not_configured":
       return {
         tone: "warning",
         pulseActive: false,
-        label: "AI: not configured",
+        label: isSelfHosted ? full || "AI: Own model · offline — deterministic mode" : "AI: not configured",
       };
     case "error":
       return {
@@ -58,6 +72,7 @@ export function SidebarStatusFooter({
 }) {
   const presentation = getAiStatusPresentation(aiStatus);
   const shortSha = formatShortCommitSha(versionInfo?.commit);
+  const versionLabel = `${APP_VERSION_LABEL} · ${shortSha}`;
 
   return (
     <div className="space-y-1.5 border-t border-sidebar-active pt-3 text-caption text-sidebar-text/70">
@@ -67,12 +82,16 @@ export function SidebarStatusFooter({
           <button
             type="button"
             onClick={onRetry}
-            className="truncate text-left font-medium text-error hover:underline focus-visible:outline-none focus-visible:underline"
+            className="min-w-0 flex-1 truncate text-left font-medium text-error hover:underline"
+            title={presentation.label}
           >
             {presentation.label}
           </button>
         ) : (
-          <span className="truncate text-sidebar-text/85" title={presentation.label}>
+          <span
+            className="min-w-0 flex-1 break-words text-sidebar-text/85 [overflow-wrap:anywhere]"
+            title={presentation.label}
+          >
             {presentation.label}
           </span>
         )}
@@ -95,7 +114,7 @@ export function SidebarStatusFooter({
               : "Commit: local"
           }
         >
-          v3.1.0 · {shortSha}
+          {versionLabel}
         </span>
       </div>
     </div>

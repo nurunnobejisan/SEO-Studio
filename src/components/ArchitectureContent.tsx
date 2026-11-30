@@ -18,7 +18,7 @@ const SUBSYSTEMS = [
     step: "Subsystem 2",
     title: "Brand standards & suffix guardrails",
     description:
-      "Lexical scanner enforcing franchise title caps and prohibiting discount terminology across Marriott, Hilton, IHG, Hyatt, and independent portfolios.",
+      "Lexical scanner enforcing brand title caps and prohibiting discount terminology for the configured property and its competitors.",
     path: "src/engine/brandGuardrails.ts",
     icon: ShieldCheck,
   },
@@ -34,7 +34,7 @@ const SUBSYSTEMS = [
     step: "Subsystem 4",
     title: "Custom model client & fallback router",
     description:
-      "Multi-provider client dispatching to Google Vertex AI / tuned Gemini, custom REST vLLM endpoints, or Ollama, with automated fallback to local rules.",
+      "Multi-provider client dispatching to configurable hosted or self-hosted model endpoints, with automated fallback to local rules.",
     path: "chrome-extension/src/engine/custom-model-client.ts",
     icon: FileCode2,
   },
@@ -44,7 +44,7 @@ const PIPELINE_STAGES = [
   { label: "Browser DOM", detail: "Read-only capture", x: 20 },
   { label: "Pixel & Brand Gate", detail: "580 px · Guardrails", x: 215 },
   { label: "PII Vault & Schema", detail: "JSON-LD · Redacted", x: 410 },
-  { label: "Inference Router", detail: "Vertex · Rules fallback", x: 605 },
+  { label: "Inference Router", detail: "Model · Rules fallback", x: 605 },
 ];
 
 export interface ArchitectureContentProps {

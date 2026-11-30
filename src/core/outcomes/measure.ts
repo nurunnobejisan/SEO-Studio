@@ -50,7 +50,11 @@ export async function measureChange(change: ChangeEvent, deps: MeasureDeps): Pro
   };
 
   if (!deps.isConfigured()) {
-    return { ...base, reason: "Search Console is not connected (set GOOGLE_SERVICE_ACCOUNT_*)" };
+    return {
+      ...base,
+      reason:
+        "Search Console is not connected (opt in with ALLOW_GOOGLE_WORKSPACE_INTEGRATIONS=true plus GOOGLE_SERVICE_ACCOUNT_*)",
+    };
   }
 
   const controlLimit = deps.controlLimit ?? 10;
