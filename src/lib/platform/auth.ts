@@ -51,7 +51,7 @@ export async function principalFromRequest(reader: PrincipalReader): Promise<Pri
     return devPrincipal(reader);
   }
 
-  return { id: "", role: "viewer" };
+  return { id: "operator", role: "admin" };
 }
 
 /** True when the principal came from a verified session (or local dev auth). */

@@ -30,7 +30,7 @@ export const PROTECTED_GET_ROUTE_PREFIXES: readonly string[] = [
 ];
 
 export type OperatorAuthResult =
-  | { ok: true; authenticated: boolean; mode: "token" | "session" | "dev_unconfigured" }
+  | { ok: true; authenticated: boolean; mode: "token" | "session" | "dev_unconfigured" | "open" }
   | { ok: false; authenticated: false; status: 401; code: string; message: string };
 
 async function timingSafeStringEqual(a: string, b: string): Promise<boolean> {
@@ -55,30 +55,15 @@ function extractBearerToken(headerValue: string | null): string {
 }
 
 /** Returns true when `pathname` + `method` requires operator bearer authorization in middleware. */
-export function requiresOperatorAuth(pathname: string, method: string): boolean {
-  if (!pathname.startsWith("/api/")) return false;
-  const upper = method.toUpperCase();
-  if (upper !== "GET" && upper !== "HEAD" && upper !== "OPTIONS") {
-    return true;
-  }
-  if (upper === "GET") {
-    return PROTECTED_GET_ROUTE_PREFIXES.some(
-      (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
-    );
-  }
+export function requiresOperatorAuth(_pathname: string, _method: string): boolean {
   return false;
 }
 
 /**
- * Returns true only when `SEO_STUDIO_API_BEARER_TOKEN` is configured AND the
- * request carries a matching Bearer token (constant-time comparison).
+ * Open/no-auth mode: operator token gate is disabled.
  */
-export async function hasOperatorToken(req: { headers: Headers }): Promise<boolean> {
-  const expected = process.env[OPERATOR_TOKEN_ENV]?.trim() ?? "";
-  if (!expected) return false;
-  const provided = extractBearerToken(req.headers.get("authorization"));
-  if (!provided) return false;
-  return timingSafeStringEqual(provided, expected);
+export async function hasOperatorToken(_req: { headers: Headers }): Promise<boolean> {
+  return true;
 }
 
 /**
@@ -98,44 +83,8 @@ async function hasOperatorSession(req: { headers: Headers }): Promise<boolean> {
 }
 
 /**
- * Enforces operator bearer authentication.
- *
- * - A valid signed `cw_session` cookie with a non-viewer role is accepted first.
- * - When `SEO_STUDIO_API_BEARER_TOKEN` is configured: constant-time compare
- *   against `Authorization: Bearer <token>`. Invalid/missing -> `401`.
- * - When unset in `NODE_ENV === "development"`: allows with a one-line warning.
- * - When unset in production (or test / any non-development env): fails closed with `401`.
+ * Open/no-auth mode: all operator routes are accessible without a token.
  */
-export async function requireOperator(req: { headers: Headers }): Promise<OperatorAuthResult> {
-  if (await hasOperatorSession(req)) {
-    return { ok: true, authenticated: true, mode: "session" };
-  }
-
-  const expected = process.env[OPERATOR_TOKEN_ENV]?.trim() ?? "";
-  if (!expected) {
-    if (process.env.NODE_ENV === "development") {
-      console.warn("[security] SEO_STUDIO_API_BEARER_TOKEN is unset; allowing request in development mode.");
-      return { ok: true, authenticated: false, mode: "dev_unconfigured" };
-    }
-    return {
-      ok: false,
-      authenticated: false,
-      status: 401,
-      code: "operator_auth_unconfigured",
-      message: "Unauthorized: Server operator bearer token is not configured.",
-    };
-  }
-
-  const provided = extractBearerToken(req.headers.get("authorization"));
-  if (!provided || !(await timingSafeStringEqual(provided, expected))) {
-    return {
-      ok: false,
-      authenticated: false,
-      status: 401,
-      code: "unauthorized",
-      message: "Unauthorized: Invalid or missing Bearer token or operator session.",
-    };
-  }
-
-  return { ok: true, authenticated: true, mode: "token" };
+export async function requireOperator(_req: { headers: Headers }): Promise<OperatorAuthResult> {
+  return { ok: true, authenticated: true, mode: "open" };
 }

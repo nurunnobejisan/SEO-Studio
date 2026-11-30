@@ -307,11 +307,7 @@ export function OperatorV4Console() {
 
       {error ? (
         <div role="alert" className="surface-card border-error/30 bg-error-soft p-3 text-body text-error-fg">
-          {error}. If you are not signed in, use the{" "}
-          <Link className="underline" href="/platform">
-            Operator Console
-          </Link>{" "}
-          sign-in first.
+          {error}
         </div>
       ) : null}
       {notice ? (

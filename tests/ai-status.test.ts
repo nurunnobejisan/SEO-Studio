@@ -40,8 +40,8 @@ describe("A1 & A5 — /api/ai-training activeRulesCount and /api/version", () =>
       activeRulesCount: number;
       rules?: unknown;
     };
-    expect(json.authenticated).toBe(false);
-    expect(json.rules).toBeUndefined();
+    expect(json.authenticated).toBe(true);
+    expect(Array.isArray(json.rules)).toBe(true);
     expect(typeof json.activeRulesCount).toBe("number");
     expect(json.activeRulesCount).toBeGreaterThan(0);
     expect(json.activeRulesCount).toBeLessThanOrEqual(json.rulesCount);

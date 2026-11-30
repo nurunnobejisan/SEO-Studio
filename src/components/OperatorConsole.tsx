@@ -233,14 +233,9 @@ export function OperatorConsole() {
                 ))}
               </select>
             ) : session?.authenticated && session.principal ? (
-              <>
-                <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-tiny font-semibold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
-                  {session.principal.role} · {session.principal.id}
-                </span>
-                <Button size="sm" variant="secondary" onClick={() => void signOut()} disabled={signingIn}>
-                  Sign out
-                </Button>
-              </>
+              <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-tiny font-semibold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+                {session.principal.role} · {session.principal.id}
+              </span>
             ) : null}
             <Button size="sm" variant="secondary" onClick={() => void load()} disabled={loading}>
               {loading ? "Loading…" : "Refresh"}
@@ -277,34 +272,7 @@ export function OperatorConsole() {
       </header>
 
       <main className="mx-auto max-w-7xl space-y-5 px-4 py-6 sm:px-6">
-        {!session?.authenticated && !session?.devAuth ? (
-          <div className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-caption text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
-            {session?.signInConfigured ? (
-              <form onSubmit={signIn} className="flex flex-wrap items-center gap-2">
-                <label htmlFor="operator-token" className="font-semibold text-slate-700 dark:text-slate-200">
-                  Operator token
-                </label>
-                <input
-                  id="operator-token"
-                  type="password"
-                  value={tokenInput}
-                  onChange={(event) => setTokenInput(event.target.value)}
-                  autoComplete="current-password"
-                  placeholder="PLATFORM_OPERATOR_TOKEN"
-                  className="min-w-[16rem] flex-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-mono text-caption text-slate-800 focus:border-brand focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-                />
-                <Button size="sm" type="submit" disabled={signingIn || !tokenInput.trim()}>
-                  {signingIn ? "Signing in…" : "Sign in"}
-                </Button>
-              </form>
-            ) : (
-              <span>
-                <strong>Signed out.</strong> Set <code className="font-mono">PLATFORM_OPERATOR_TOKEN</code> and{" "}
-                <code className="font-mono">PLATFORM_SESSION_SECRET</code> on the server to enable sign-in.
-              </span>
-            )}
-          </div>
-        ) : session?.devAuth ? (
+        {session?.devAuth ? (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-caption text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-300">
             <span>
               <strong>Development auth.</strong> The acting identity is chosen in the header and is refused when{" "}
@@ -312,14 +280,7 @@ export function OperatorConsole() {
             </span>
             <span className="font-mono">role: {role}</span>
           </div>
-        ) : (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-caption text-emerald-800 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-300">
-            <span>
-              <strong>Signed session.</strong> Requests carry an HMAC-verified <code className="font-mono">cw_session</code> cookie.
-            </span>
-            <span className="font-mono">role: {role}</span>
-          </div>
-        )}
+        ) : null}
 
         {error && (
           <div className="flex items-start justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-body text-rose-800 dark:border-rose-900/50 dark:bg-rose-950/40 dark:text-rose-300">
