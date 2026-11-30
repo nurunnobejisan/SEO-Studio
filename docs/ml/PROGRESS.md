@@ -24,7 +24,8 @@ Status values: `not started` · `in progress` · `done`.
 | 16 | v2: extension inference guard (`WP8`) | in progress | [#85](https://github.com/nurunnobejisan/SEO-Studio/pull/85) |
 | 17 | v2: weekly dataset refresh (`WP9`) | in progress | [#86](https://github.com/nurunnobejisan/SEO-Studio/pull/86) |
 | 18 | v2: model card + proposal (`WP10`) | in progress | stacked `ml/v2-wp10-model-card` |
-| 19 | v2: Tier 2 slices (`WP4`), classifier (`WP5`), monitoring + circuit breaker (`WP6`), serving hardening (`WP7`) | not started | — |
+| 19 | v2: Tier 2 slices (`WP4`, follow-up pass) | in progress | stacked `ml/v2-wp4-tier2-slices` |
+| 20 | v2: classifier (`WP5`), monitoring + circuit breaker (`WP6`), serving hardening (`WP7`) | not started | — |
 
 ---
 
