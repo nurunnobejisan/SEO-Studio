@@ -2,9 +2,13 @@
 
 import { describe, expect, it } from "vitest";
 import {
+  canonicalizeBanglishToken,
   detectLanguage,
   detectMixedLanguageTitle,
+  extractBanglishTokens,
   isValidBcp47,
+  normalizeBanglaText,
+  normalizeBanglishQuery,
   normalizeLanguageTag,
   validateHreflangCluster,
   type HreflangPage,
@@ -172,5 +176,26 @@ describe("WS2 — read-only extraction and audit wiring", () => {
       { textContent: "আমাদের হোটেলে স্বাগতম" },
     );
     expect(result).toHaveProperty("pageType");
+  });
+
+  it("normalizes Bangla Unicode digits, ZWJ runs, and Banglish spelling variants", () => {
+    expect(normalizeBanglaText("ঢাকা   হোটেল\u200d\u200d  120\u200b")).toBe("ঢাকা হোটেল ১২০");
+    expect(normalizeBanglaText("ভাড়া ১২০০ টাকা", { digitsTo: "ascii" })).toBe("ভাড়া 1200 টাকা");
+    expect(normalizeBanglaText("ক\u200c\u200dয\u200d   খ", { digitsTo: "keep" })).toBe("ক\u200c\u200dয খ");
+
+    expect(canonicalizeBanglishToken("Valo")).toBe("bhalo");
+    expect(canonicalizeBanglishToken("kmn")).toBe("kemon");
+    expect(extractBanglishTokens("Kmn aso? Valo thakben.")).toEqual(["kemon", "bhalo"]);
+
+    const detectedVariant = detectLanguage({ text: "kmn valo hotel in Dhaka" });
+    expect(detectedVariant.language).toBe("bn-Latn");
+    expect(detectedVariant.evidence.join(" ")).toContain("kemon");
+    expect(detectedVariant.evidence.join(" ")).toContain("bhalo");
+
+    const pair = normalizeBanglishQuery("Valo hotel price 500 টাকা");
+    expect(pair.normalizedBanglaDigits).toBe("Valo hotel price ৫০০ টাকা");
+    expect(pair.asciiDigits).toBe("valo hotel price 500 টাকা");
+    expect(pair.canonicalTokens).toContain("bhalo");
+    expect(pair.banglishTokens).toEqual(["bhalo"]);
   });
 });

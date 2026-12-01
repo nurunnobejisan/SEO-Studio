@@ -9,28 +9,10 @@
  */
 
 import type { DetectedLanguage, DetectedScript } from "./types.ts";
+import { extractBanglishTokens, normalizeBanglaText } from "./banglish.ts";
 
 const BENGALI_FIRST = 0x0980;
 const BENGALI_LAST = 0x09ff;
-
-const BANGLISH_TOKENS = new Set([
-  "ache",
-  "achen",
-  "bhai",
-  "bhalo",
-  "bangla",
-  "dhonnobad",
-  "didi",
-  "gorom",
-  "jabo",
-  "kemon",
-  "khabo",
-  "kolkata",
-  "kom",
-  "kotha",
-  "onek",
-  "thanda",
-]);
 
 export interface LanguageDetectionInput {
   /** Visible copy (title + body text); used only when no declaration is valid. */
@@ -103,8 +85,7 @@ function observedScript(text: string): DetectedScript {
 
 /** Explicit romanised tokens found in Latin text; two or more are required. */
 function banglishEvidence(text: string): string[] {
-  const words = text.toLowerCase().match(/[a-z]+/g) ?? [];
-  return [...new Set(words.filter((word) => BANGLISH_TOKENS.has(word)))];
+  return extractBanglishTokens(normalizeBanglaText(text, { digitsTo: "keep" }));
 }
 
 function fromDeclaration(

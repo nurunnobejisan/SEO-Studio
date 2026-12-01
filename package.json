@@ -37,6 +37,8 @@
     "ml:sources:export": "tsx scripts/export-ml-sources.ts",
     "ml:cards": "python3 ml/dataset/cards.py",
     "ml:cards:check": "python3 ml/dataset/cards.py --check",
+    "benchmark:build": "tsx scripts/build-benchmark.ts",
+    "benchmark:check": "tsx scripts/build-benchmark.ts --check",
     "train:clean": "python3 scripts/clean-training-data.py",
     "sync:ota": "python3 python/scripts/sync_ota_rules.py",
     "icons:generate": "python3 python/scripts/generate_extension_icons.py",
