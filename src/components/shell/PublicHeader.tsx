@@ -22,6 +22,7 @@ const PUBLIC_NAV_LINKS = [
   { label: "Strategy Matrix", href: "/strategy-matrix" },
   { label: "Architecture", href: "/architecture" },
   { label: "Extension", href: "/extension" },
+  { label: "Pricing", href: "/pricing" },
 ];
 
 export function PublicHeader() {

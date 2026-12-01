@@ -57,6 +57,15 @@ Chrome Web Store submission or store assets.
 
 **CMS authentication hardening (issue #28):** the existing WordPress application-password, Shopify admin-token and Webflow token flows remain the only supported write auth paths; hosted OAuth authorize/callback routes stay deferred. Five new regression tests in `tests/cms-integration.test.ts` prove missing/tampered/wrong-key credentials fail closed, rejected tokens stop before apply/restore, secrets are absent from log views and deploy results, and the approval gate (`manual_review` never deploys), failed-verification rollback and `DeploymentResult` shape are unchanged. All connector HTTP is mocked. See `docs/CMS_INTEGRATIONS.md`.
 
+**Public example pricing page (issue #29):** the dedicated `/pricing` public
+route renders static, typed tiers from `src/config/pricing.ts`, each with a
+visible `Example only — not a live offer / no checkout` label. There is no
+checkout, billing key, payment provider, invented discount or fabricated
+performance metric. The page has validated 50–60/145–155 metadata with a
+canonical `/pricing`, a link in `PublicHeader` and a sitemap entry; all prior
+public routes and the `/` app dashboard are unchanged. Coverage:
+`tests/pricing-page.test.ts` and `tests/route-metadata.test.ts`.
+
 ---
 
 ## 2. 13-Agent AI Swarm Roster

@@ -124,3 +124,17 @@ Manual click-through (unpacked load only):
 
 Coverage lives in `tests/extension-mvp-smoke.test.ts`; status is recorded in
 `docs/audit/FEATURE-STATUS.md`.
+
+## Illustrative example pricing (public `/pricing`)
+
+The public `/pricing` page is a **static illustration**, not a commercial
+offer. Each tier name, amount, period and feature list comes from the typed
+`PRICING_TIERS` config in `src/config/pricing.ts`, and every amount/period
+carries the visible label `Example only — not a live offer / no checkout`.
+There is no checkout, billing key, payment provider or invented discount, and
+no traffic/ranking/citation metrics appear on the page. The route has its own
+validated metadata and canonical `/pricing`, is linked from the public header
+and included in `src/app/sitemap.ts`; `/` remains the app dashboard. Tests in
+`tests/pricing-page.test.ts` and `tests/route-metadata.test.ts` lock the copy,
+the nav/sitemap entry, the illustrative labels and the unchanged existing
+routes. Status is recorded in `docs/audit/FEATURE-STATUS.md`.
