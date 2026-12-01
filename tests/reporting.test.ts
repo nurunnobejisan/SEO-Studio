@@ -1,8 +1,10 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import JSZip from "jszip";
+import { PDF_EXPORT_FOOTER, PDF_EXPORT_HEADER } from "../src/config/brand";
 import type { FullWebsiteAuditReport } from "../src/core/full-audit/types";
 import { auditReportSchema } from "../src/core/reporting";
+import { PROVENANCE_LEGEND } from "../src/core/reporting/provenance";
 import { auditReportFileName } from "../src/core/reporting";
 import { buildAuditCsvReport } from "../src/core/reporting/csv-report";
 import { buildAuditHtmlReport } from "../src/core/reporting/html-report";
@@ -275,4 +277,183 @@ describe("report file names", () => {
 it("declares pptxgenjs as a direct dependency", () => {
   const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
   expect(pkg.dependencies.pptxgenjs).toBeTruthy();
+});
+
+function makeGeoAudit(): NonNullable<FullWebsiteAuditReport["geoAudit"]> {
+  return {
+    url: "https://example.com/",
+    domain: "example.com",
+    capturedAt: "2026-11-25T12:00:00.000Z",
+    version: "geo-v1",
+    llmsTxt: {
+      id: "llms_txt",
+      label: "llms.txt",
+      provenance: "measured",
+      url: "https://example.com/llms.txt",
+      status: "present",
+      httpStatus: 200,
+      score: 88,
+      checks: [{ id: "title", label: "Has title", pass: true, detail: "Present" }],
+      parsed: { title: "Example", summary: "Demo", sectionCount: 3, linkCount: 4, bytes: 500 },
+    },
+    aiCrawlers: {
+      id: "ai_crawlers",
+      label: "AI crawlers",
+      provenance: "measured",
+      robotsUrl: "https://example.com/robots.txt",
+      status: "present",
+      bots: [{ bot: "GPTBot", status: "blocked", matchedRule: "Disallow: /", matchedGroup: "*" }],
+      blockedBots: ["GPTBot"],
+      allowedBots: ["ClaudeBot"],
+      unmentionedBots: ["PerplexityBot"],
+    },
+    citability: {
+      id: "citability",
+      label: "Citability",
+      score: 72,
+      provenance: "estimated",
+      formula: "weighted inputs",
+      components: [
+        {
+          id: "structured_data",
+          label: "Structured data",
+          weight: 0.2,
+          score: 80,
+          provenance: "measured",
+          inputs: { count: 2 },
+          notes: [],
+        },
+      ],
+      version: "v2",
+    },
+    drift: {
+      id: "drift",
+      label: "Drift",
+      provenance: "estimated",
+      status: "no_baseline",
+      failThreshold: 10,
+      baselineCapturedAt: null,
+      currentCapturedAt: "2026-11-25T12:00:00.000Z",
+      scoreDelta: null,
+      deltas: [],
+      regressions: [],
+    },
+    issues: [
+      {
+        id: "geo_llms",
+        severity: "medium",
+        title: "Check llms.txt",
+        description: "llms.txt is present.",
+        remediation: "Keep it current.",
+      },
+    ],
+    snapshot: {
+      version: "v1",
+      url: "https://example.com/",
+      domain: "example.com",
+      capturedAt: "2026-11-25T12:00:00.000Z",
+      citabilityScore: 72,
+      citabilityComponents: { structured_data: 80 },
+      llmsTxtStatus: "present",
+      llmsTxtScore: 88,
+      robotsStatus: "present",
+      blockedBots: ["GPTBot"],
+      schemaTypes: ["WebSite"],
+      wordCount: 420,
+      issueIds: ["geo_llms"],
+    },
+    provenance: { measured: ["llms.txt"], estimated: ["citability"], unavailable: [] },
+  };
+}
+
+describe("issue #27 — audit export hardening", () => {
+  it("accepts and preserves the optional geoAudit section", () => {
+    const parsed = auditReportSchema.safeParse(makeReport({ geoAudit: makeGeoAudit() }));
+    expect(parsed.success).toBe(true);
+    if (!parsed.success) return;
+    expect(parsed.data.geoAudit?.citability.score).toBe(72);
+    expect(parsed.data.geoAudit?.llmsTxt.status).toBe("present");
+    expect(parsed.data.geoAudit?.aiCrawlers.blockedBots).toEqual(["GPTBot"]);
+  });
+
+  it("still rejects a malformed geoAudit payload", () => {
+    const geo = makeGeoAudit();
+    const payload: unknown = {
+      ...makeReport(),
+      geoAudit: { ...geo, citability: { ...geo.citability, id: "not_citability" } },
+    };
+    expect(auditReportSchema.safeParse(payload).success).toBe(false);
+  });
+
+  it("keeps CSV quoting and filename sanitisation while adding legend and simulated warning", () => {
+    const base = makeReport();
+    const csv = buildAuditCsvReport(
+      makeReport({
+        geoAudit: makeGeoAudit(),
+        dataProvenance: { ...base.dataProvenance, simulated: true },
+      }),
+    );
+    expect(csv.split("\n")[0]).toBe("section,metric,value");
+    expect(csv).toContain('"Example <Domain>, a ""test"" & demo"');
+    expect(csv).toContain(`Provenance.legend,measured,${PROVENANCE_LEGEND.measured}`);
+    expect(csv).toContain("Provenance.warning,simulated,WARNING: simulated demo data");
+    expect(csv).toContain("GeoAudit.estimated,Citability,72/100 - weighted inputs");
+    expect(auditReportFileName("weird/domain?x=1", "pptx", "2026-01-02T00:00:00.000Z")).toBe(
+      "seo-studio-audit-weird-domain-x-1-2026-01-02.pptx",
+    );
+  });
+
+  it("adds a branded PDF header/footer without changing the document structure", () => {
+    const pdf = buildAuditPdfReport(makeReport({ geoAudit: makeGeoAudit() }));
+    const text = pdf.toString("latin1");
+    expect(text.startsWith("%PDF-1.4")).toBe(true);
+    expect(text).toContain("SEO & GEO Audit Report");
+    expect(text).toContain("Report audit_test_001");
+    expect(text).toMatch(/startxref\n\d+\n%%EOF/);
+    expect(Number(/\/Size (\d+)/.exec(text)?.[1])).toBeGreaterThan(4);
+    expect(text).toContain(PDF_EXPORT_HEADER);
+    expect(text).toContain(PDF_EXPORT_FOOTER);
+    expect(text).toContain("Provenance legend");
+    expect(text).toContain("Citability: 72/100");
+  });
+
+  it("renders the provenance legend and deterministic GEO rows in HTML", () => {
+    const html = buildAuditHtmlReport(makeReport({ geoAudit: makeGeoAudit() }));
+    expect(html.startsWith("<!DOCTYPE html>")).toBe(true);
+    expect(html).toContain("Provenance legend");
+    expect(html).toContain("Deterministic GEO checks");
+    expect(html).toContain("<td>72/100 - weighted inputs</td>");
+    expect(html).toContain("<td>estimated</td>");
+    expect(html).toContain("Not available — connect Google Search Console credentials");
+  });
+
+  it("corrects the PPTX cover and carries the legend on the provenance slide", async () => {
+    const zip = await JSZip.loadAsync(await buildAuditPptxReport(makeReport({ geoAudit: makeGeoAudit() })));
+    const cover = (await zip.file("ppt/slides/slide1.xml")?.async("string")) ?? "";
+    const slides = Object.keys(zip.files).filter((name) => /^ppt\/slides\/slide\d+\.xml$/.test(name));
+    expect(slides.length).toBeGreaterThan(3);
+    expect(cover).not.toContain("All figures are measured");
+    expect(cover).toContain("Provenance legend");
+    const provenanceSlide = (await zip.file(`ppt/slides/slide${slides.length}.xml`)?.async("string")) ?? "";
+    expect(provenanceSlide).toContain("Provenance legend");
+    expect(provenanceSlide).toContain("Simulated");
+  });
+
+  it("adds HTML/PPTX export buttons without removing or relabelling existing ones", () => {
+    const ui = readFileSync(
+      new URL("../src/components/pages/AuditOverviewClient.tsx", import.meta.url),
+      "utf8",
+    );
+    const labels = [...ui.matchAll(/\{ label: "(Export [^"]+|Issue Report)"/g)].map((match) => match[1]);
+    expect(labels).toEqual(["Issue Report", "Export CSV", "Export PDF", "Export HTML", "Export PPTX"]);
+    expect(ui).toContain('handleExport(format: "csv" | "html" | "pdf" | "pptx")');
+    expect(ui).toContain('fetch("/api/audit-report"');
+
+    const route = readFileSync(
+      new URL("../src/app/api/audit-report/route.ts", import.meta.url),
+      "utf8",
+    );
+    expect(route).toContain("requestSchema.safeParse(payload)");
+    expect(route).toContain("{ status: 400 }");
+  });
 });

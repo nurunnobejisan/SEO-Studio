@@ -3,6 +3,10 @@
 The full-website audit can be downloaded in four formats from the report toolbar
 (`Full Website Audit → Export`).
 
+From the audit overview you can now download **HTML**, **PDF**, **CSV** and
+**PPTX** with four toolbar buttons; the original **Issue Report**, **Export CSV**
+and **Export PDF** controls keep their labels and behaviour.
+
 | Format | Content type | Notes |
 |---|---|---|
 | HTML | `text/html` | Self-contained, print-ready. Use the browser's **Save as PDF** for pixel-perfect layout. |
@@ -36,12 +40,24 @@ PPTX/PDF generation is CPU-heavy.
   exported as `Not available` / `not measured`; they are never replaced with
   placeholders.
 - When `dataProvenance.simulated` is true (only possible with
-  `ALLOW_SIMULATED_DATA=1`), all four formats print an explicit warning.
+  `ALLOW_SIMULATED_DATA=1`), all four formats print an explicit warning. CSV also
+  adds a human-readable `Provenance.warning,simulated,...` row.
 - The PPTX "AI visibility / GEO readiness" slide carries its own `Provenance` row:
   `estimated` when provider-derived citation figures are present (they are
   provider estimates, not a measured citation count), otherwise `unavailable —
   no AI engine queried (on-page heuristic only)`. This follows the same
   measured/estimated/unavailable convention as the CSV and provenance slides.
+- Every format carries the same legend from `src/core/reporting/provenance.ts`:
+  **measured** (copied from the live page or a connected provider), **estimated**
+  (documented heuristic, not a measurement), **unavailable** (no source connected,
+  never replaced with a guessed number) and **simulated** (synthetic demo data).
+  The PPTX cover states this legend instead of claiming all figures are measured.
+- The optional `geoAudit` section survives schema validation and is exported as
+  provenance-tagged rows (llms.txt, AI crawlers, citability, drift, issue count)
+  in all four formats. Older reports without that field are unchanged.
+- The PDF draws a branded header/footer from `src/config/brand.ts` into each
+  page's existing text stream, so the object layout and xref offsets stay valid;
+  body text, CSV quoting and the PPTX package structure are unchanged.
 - The PDF deliberately uses a text layout rather than embedding charts so it
   stays dependency-free and reproducible; the HTML file is the design-complete
   alternative.
@@ -54,8 +70,12 @@ PPTX/PDF generation is CPU-heavy.
 | `src/core/reporting/pdf-report.ts` | PDF object/xref writer |
 | `src/core/reporting/csv-report.ts` | Flat data export |
 | `src/core/reporting/pptx-report.ts` | PPTX deck via `pptxgenjs` |
-| `src/core/reporting/schema.ts` | Zod validation of submitted reports |
+| `src/core/reporting/schema.ts` | Zod validation of submitted reports (including optional `geoAudit`) |
+| `src/core/reporting/provenance.ts` | Shared provenance legend and simulated-data warning |
+| `src/core/reporting/geo-audit-summary.ts` | Provenance-tagged `geoAudit` rows shared by all writers |
+| `src/config/brand.ts` | Brand constants used by the UI wordmark and PDF header/footer |
 | `src/app/api/audit-report/route.ts` | HTTP endpoint, content types, filenames |
 
 Tests: `tests/reporting.test.ts` (schema, escaping, PDF structure, OOXML package,
-file naming, dependency declaration).
+file naming, dependency declaration, provenance legend, `geoAudit` round trip and
+additive export buttons).

@@ -7,6 +7,8 @@
  */
 
 import type { FullWebsiteAuditReport } from "../full-audit/types.ts";
+import { buildGeoAuditSummary } from "./geo-audit-summary.ts";
+import { PROVENANCE_LEGEND, SIMULATED_WARNING } from "./provenance.ts";
 
 type Row = [string, string, string | number | boolean];
 
@@ -164,6 +166,14 @@ export function buildAuditCsvReport(report: FullWebsiteAuditReport): string {
     add("Geo.recommendation", "", rec);
   }
 
+  if (r.geoAudit) {
+    section("GeoAudit");
+    add("GeoAudit", "capturedAt", r.geoAudit.capturedAt);
+    for (const row of buildGeoAuditSummary(r)) {
+      add(`GeoAudit.${row.provenance}`, row.label, row.value);
+    }
+  }
+
   section("ActionPlan");
   const sorted = [...r.actionPlan].sort((a, b) => a.priority.localeCompare(b.priority));
   for (const item of sorted) {
@@ -176,6 +186,12 @@ export function buildAuditCsvReport(report: FullWebsiteAuditReport): string {
 
   section("Provenance");
   add("Provenance", "simulated", r.dataProvenance.simulated);
+  for (const [label, description] of Object.entries(PROVENANCE_LEGEND)) {
+    add("Provenance.legend", label, description);
+  }
+  if (r.dataProvenance.simulated) {
+    add("Provenance.warning", "simulated", SIMULATED_WARNING);
+  }
   for (const item of r.dataProvenance.measured) add("Provenance.measured", "", item);
   for (const item of r.dataProvenance.estimated) add("Provenance.estimated", "", item);
   for (const item of r.dataProvenance.unavailable) add("Provenance.unavailable", "", item);

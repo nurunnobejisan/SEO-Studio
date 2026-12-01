@@ -7,6 +7,7 @@
  */
 
 import { z } from "zod";
+import type { GeoAuditReport } from "../../../rules/geo/types.ts";
 
 const priority = z.enum(["P0", "P1", "P2", "P3"]);
 const effort = z.enum(["low", "medium", "high"]);
@@ -171,6 +172,130 @@ const dataProvenance = z.object({
   notes: z.array(z.string()),
 });
 
+/**
+ * The deterministic GEO section is optional on older reports, but when present
+ * it must survive validation instead of being stripped by Zod's default object
+ * behaviour. The schema mirrors `rules/geo/types.ts` exactly (issue #27).
+ */
+const geoProvenance = z.object({
+  measured: z.array(z.string()),
+  estimated: z.array(z.string()),
+  unavailable: z.array(z.string()),
+});
+
+const geoAuditSchema: z.ZodType<GeoAuditReport> = z.object({
+  url: z.string(),
+  domain: z.string(),
+  capturedAt: z.string(),
+  version: z.string(),
+  llmsTxt: z.object({
+    id: z.literal("llms_txt"),
+    label: z.string(),
+    provenance: z.enum(["measured", "estimated", "unavailable"]),
+    url: z.string(),
+    status: z.enum(["present", "absent", "invalid", "unavailable"]),
+    httpStatus: z.number().nullable(),
+    score: z.number().nullable(),
+    checks: z.array(
+      z.object({ id: z.string(), label: z.string(), pass: z.boolean(), detail: z.string() }),
+    ),
+    parsed: z
+      .object({
+        title: z.string().nullable(),
+        summary: z.string().nullable(),
+        sectionCount: z.number(),
+        linkCount: z.number(),
+        bytes: z.number(),
+      })
+      .nullable(),
+    reason: z.string().optional(),
+  }),
+  aiCrawlers: z.object({
+    id: z.literal("ai_crawlers"),
+    label: z.string(),
+    provenance: z.enum(["measured", "estimated", "unavailable"]),
+    robotsUrl: z.string(),
+    status: z.enum(["present", "absent", "unavailable"]),
+    bots: z.array(
+      z.object({
+        bot: z.string(),
+        status: z.enum(["allowed", "blocked", "unmentioned"]),
+        matchedRule: z.string().nullable(),
+        matchedGroup: z.string().nullable(),
+      }),
+    ),
+    blockedBots: z.array(z.string()),
+    allowedBots: z.array(z.string()),
+    unmentionedBots: z.array(z.string()),
+    reason: z.string().optional(),
+  }),
+  citability: z.object({
+    id: z.literal("citability"),
+    label: z.string(),
+    score: z.number(),
+    provenance: z.enum(["measured", "estimated", "unavailable"]),
+    formula: z.string(),
+    components: z.array(
+      z.object({
+        id: z.enum(["structured_data", "answer_coverage", "entity_signals", "content_depth", "citations"]),
+        label: z.string(),
+        weight: z.number(),
+        score: z.number(),
+        provenance: z.enum(["measured", "estimated", "unavailable"]),
+        inputs: z.record(z.union([z.number(), z.string(), z.boolean(), z.array(z.string())])),
+        notes: z.array(z.string()),
+      }),
+    ),
+    version: z.string(),
+  }),
+  drift: z.object({
+    id: z.literal("drift"),
+    label: z.string(),
+    provenance: z.enum(["measured", "estimated", "unavailable"]),
+    status: z.enum(["pass", "fail", "no_baseline"]),
+    failThreshold: z.number(),
+    baselineCapturedAt: z.string().nullable(),
+    currentCapturedAt: z.string(),
+    scoreDelta: z.number().nullable(),
+    deltas: z.array(
+      z.object({
+        metric: z.string(),
+        before: z.union([z.number(), z.string(), z.null()]),
+        after: z.union([z.number(), z.string(), z.null()]),
+        change: z.number().nullable(),
+        direction: z.enum(["up", "down", "flat", "changed"]),
+      }),
+    ),
+    regressions: z.array(z.string()),
+    reason: z.string().optional(),
+  }),
+  issues: z.array(
+    z.object({
+      id: z.string(),
+      severity: z.enum(["critical", "high", "medium", "low", "info"]),
+      title: z.string(),
+      description: z.string(),
+      remediation: z.string(),
+    }),
+  ),
+  snapshot: z.object({
+    version: z.string(),
+    url: z.string(),
+    domain: z.string(),
+    capturedAt: z.string(),
+    citabilityScore: z.number(),
+    citabilityComponents: z.record(z.number()),
+    llmsTxtStatus: z.enum(["present", "absent", "invalid", "unavailable"]),
+    llmsTxtScore: z.number().nullable(),
+    robotsStatus: z.enum(["present", "absent", "unavailable"]),
+    blockedBots: z.array(z.string()),
+    schemaTypes: z.array(z.string()),
+    wordCount: z.number(),
+    issueIds: z.array(z.string()),
+  }),
+  provenance: geoProvenance,
+});
+
 export const auditReportSchema = z.object({
   id: z.string(),
   targetUrl: z.string(),
@@ -196,6 +321,7 @@ export const auditReportSchema = z.object({
   keywordsAndGaps: keywords,
   schemaValidation,
   aiGeoVisibility,
+  geoAudit: geoAuditSchema.nullable().optional(),
   algorithmImpact,
   actionPlan: z.array(actionItem),
   dataProvenance,

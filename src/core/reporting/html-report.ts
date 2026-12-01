@@ -7,6 +7,8 @@
  */
 
 import type { FullWebsiteAuditReport } from "../full-audit/types.ts";
+import { buildGeoAuditSummary } from "./geo-audit-summary.ts";
+import { PROVENANCE_LEGEND_LINE } from "./provenance.ts";
 
 function escapeHtml(value: unknown): string {
   return String(value ?? "")
@@ -52,6 +54,7 @@ export function buildAuditHtmlReport(report: FullWebsiteAuditReport): string {
   const gsc = r.searchConsole;
   const keywords = r.keywordsAndGaps;
   const geo = r.aiGeoVisibility;
+  const geoAuditRows = buildGeoAuditSummary(r);
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -158,10 +161,19 @@ export function buildAuditHtmlReport(report: FullWebsiteAuditReport): string {
   ${unavailableRow("AI / GEO citations", geo.dataAvailable, geo.dataAvailable ? `${geo.estimatedCitationsAcrossEngines.googleAiOverviews + geo.estimatedCitationsAcrossEngines.perplexity + geo.estimatedCitationsAcrossEngines.chatgptSearch + geo.estimatedCitationsAcrossEngines.claude} citations across engines` : "no AI engine was queried — score is on-page readiness only")}
   <p class="muted">${escapeHtml(geo.methodology)}</p>
 
+  ${geoAuditRows.length > 0 ? `<h2>Deterministic GEO checks</h2>
+  <table><thead><tr><th>Check</th><th>Observed</th><th>Provenance</th></tr></thead><tbody>${geoAuditRows
+    .map(
+      (row) =>
+        `<tr><td>${escapeHtml(row.label)}</td><td>${escapeHtml(row.value)}</td><td>${escapeHtml(row.provenance)}</td></tr>`,
+    )
+    .join("")}</tbody></table>` : ""}
+
   <h2>Action plan</h2>
   ${topActions.length > 0 ? `<table><thead><tr><th>Priority</th><th>Action</th><th>Impact</th><th>Effort</th></tr></thead><tbody>${actionRows}</tbody></table>` : `<p class="muted">No issues were raised by the rules engine.</p>`}
 
   <h2>Provenance</h2>
+  <p class="muted">${escapeHtml(PROVENANCE_LEGEND_LINE)}</p>
   <div class="grid">
     <div class="card">
       <h3>Measured</h3>
