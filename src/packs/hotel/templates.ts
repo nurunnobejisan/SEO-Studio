@@ -1,3 +1,5 @@
+import { HOTEL_SCHEMA_RULES } from "./schema-rules";
+
 export interface ChecklistItem {
   id: string;
   task: string;
@@ -652,6 +654,157 @@ Thank you so much for featuring [Brand Name] in your recent guide to [LocationNi
 `,
   },
 ];
+
+/**
+ * Opt-in hotel audit template (issue #26).
+ *
+ * It is deliberately NOT appended to `TEMPLATES_DATA`: the default template
+ * catalog, the derived `HOTEL_CHECKLIST` and the registered hotel pack must
+ * stay byte-for-byte unchanged. Operators opt in by calling
+ * `getBookingFlowTemplate()` (TS) or by previewing the template ID in the
+ * Python `TemplateProcessor`. Schema checklist rows are derived from the same
+ * `HOTEL_SCHEMA_RULES` the pack registers, so the two views cannot drift.
+ */
+const BOOKING_FLOW_SCHEMA_RULES = HOTEL_SCHEMA_RULES.filter((rule) =>
+  ["Hotel", "Offer"].includes(rule.jsonLdType)
+);
+
+export const HOTEL_BOOKING_FLOW_LOCAL_SEO_TEMPLATE: SeoTemplate = {
+  id: "hotel-booking-flow-local-seo-audit",
+  slug: "booking-flow-local-seo-audit",
+  categorySlug: "local-seo",
+  category: "Local SEO & GBP Checklists",
+  title: "Hotel Booking Flow & Local SEO Audit",
+  metaTitle: "Hotel Booking Flow & Local SEO Audit Checklist",
+  metaDescription:
+    "Operator checklist for booking-flow, NAP and Hotel/Room/LodgingBusiness schema checks grounded in the audited property snapshot.",
+  directAnswer:
+    "Use this opt-in checklist to verify the booking path, NAP consistency, and Hotel, HotelRoom and LodgingBusiness schema against the property's own pages. It records checks, not measured scores or invented offer terms.",
+  difficulty: "Intermediate",
+  estimatedTime: "45–60 minutes",
+  defaultVariables: {
+    brandName: "[Brand Name]",
+    primaryKeyword: "[Primary Keyword]",
+    targetUrl: "[Target URL]",
+    locationNiche: "[Location Niche]",
+    competitorDomain: "[Competitor Domain]",
+  },
+  checklist: [
+    {
+      id: "booking-flow-widget-reachable",
+      task: "Verify the booking path from every bookable page",
+      description:
+        "From the audited room, home and location URLs, confirm the booking CTA resolves to the property's own reservation flow. Record broken or redirected steps; do not infer rates or availability.",
+      priority: "High",
+    },
+    {
+      id: "booking-flow-terms-grounded",
+      task: "Check rate and cancellation claims against published terms",
+      description:
+        "Copy only offer language currently published on the property's booking page. Leave rate-match, discount and policy statements blank when no source is present.",
+      priority: "High",
+    },
+    {
+      id: "booking-flow-nap-consistency",
+      task: "Compare name, address and phone across local listings",
+      description:
+        "Check the property's canonical name, street address and local phone on Google Business Profile, Apple Maps and OTA listings. Log mismatches as findings; never synthesise a missing value.",
+      priority: "High",
+    },
+    {
+      id: "booking-flow-local-citations",
+      task: "Confirm local citations point at the canonical property URL",
+      description:
+        "For each existing citation, verify the destination is the property's canonical page rather than a brand homepage or multi-property results grid.",
+      priority: "High",
+    },
+    ...BOOKING_FLOW_SCHEMA_RULES.map((rule) => {
+      const recommended = rule.recommended ?? [];
+      return {
+        id: `booking-flow-schema-${rule.jsonLdType.toLowerCase()}`,
+        task: `Verify ${rule.jsonLdType} schema on booking pages`,
+        description: `${rule.rationale} Required: ${rule.required.join(", ")}. Recommended: ${
+          recommended.length > 0 ? recommended.join(", ") : "none"
+        }.`,
+        priority: "Medium" as const,
+      };
+    }),
+    {
+      id: "booking-flow-schema-lodgingbusiness",
+      task: "Verify LodgingBusiness schema on the property landing page",
+      description:
+        "Apply the pack's Hotel clause (name, address, telephone, url) to the LodgingBusiness variant and confirm check-in/check-out times come from the page, not a default.",
+      priority: "Medium",
+    },
+    {
+      id: "booking-flow-schema-hotelroom",
+      task: "Verify HotelRoom schema on room and booking pages",
+      description:
+        "Attach room-level markup to the parent Hotel/LodgingBusiness entity and publish only room attributes present on the audited page; do not invent square footage or rates.",
+      priority: "Medium",
+    },
+  ],
+  commonMistakes: [
+    {
+      mistake: "Publishing a rate-match or points offer that is not on the booking page",
+      impact: "Creates an unsubstantiated commercial claim.",
+      remediation: "Copy the published terms or leave the slot blank and flag it for the operator.",
+    },
+    {
+      mistake: "Filling missing NAP fields with a central reservations number or brand address",
+      impact: "Dilutes local entity consistency.",
+      remediation: "Record the field as missing and ask the property for the local value.",
+    },
+    {
+      mistake: "Shipping HotelRoom markup without a Hotel/LodgingBusiness parent",
+      impact: "Room offers lose their entity context in validators.",
+      remediation: "Mirror the pack's Offer-parent rule and attach itemOffered to the parent entity.",
+    },
+  ],
+  kpiBenchmarks: [
+    {
+      metric: "Booking path check coverage",
+      target: "Every bookable URL has a pass or a recorded blocker",
+      timeframe: "Per audit",
+    },
+    {
+      metric: "NAP mismatch list",
+      target: "All mismatches listed with source and observed value",
+      timeframe: "Per audit",
+    },
+    {
+      metric: "Schema checklist completion",
+      target: "Hotel, LodgingBusiness and HotelRoom rows reviewed",
+      timeframe: "Per audit",
+    },
+  ],
+  contentMarkdown: `# Hotel Booking Flow & Local SEO Audit — [Brand Name]
+
+## Booking flow
+- [ ] Booking CTA resolves from [Target URL] to the property's reservation flow.
+- [ ] Rate and cancellation copy matches the current booking page; unknown terms stay blank.
+
+## Local SEO / NAP
+- [ ] Canonical name, street address and local phone match across GBP, Apple Maps and OTAs.
+- [ ] Existing citations link to [Target URL], not a brand homepage.
+
+## Schema
+- [ ] Hotel / LodgingBusiness: name, address, telephone, url.
+- [ ] HotelRoom: room attributes sourced from the audited page, attached to the parent entity.
+- [ ] Offer: priceCurrency, price, url, itemOffered with a parent entity.
+
+This is an operator checklist with no volume, CPC or score figures.`,
+  schemaType: "Hotel",
+  relatedTemplateSlugs: [
+    "unap-local-citation-audit",
+    "gbp-multi-property-optimization",
+    "generative-engine-optimization-playbook",
+  ],
+};
+
+export function getBookingFlowTemplate(): SeoTemplate {
+  return HOTEL_BOOKING_FLOW_LOCAL_SEO_TEMPLATE;
+}
 
 export function getTemplateBySlug(categorySlug: string, slug: string): SeoTemplate | undefined {
   return TEMPLATES_DATA.find(
