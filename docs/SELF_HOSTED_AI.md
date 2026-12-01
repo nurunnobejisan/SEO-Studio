@@ -417,3 +417,40 @@ docker compose --profile local-model up -d
    needed) a shared rate-limit store.
 4. Supply your own measured keyword/ranking/backlink/citation/GSC exports; the
    model must never invent them.
+
+## 13. Offline Typed SEO Model (`seo-studio:9b` + Deterministic Fallback)
+
+For zero-cost local/offline execution without hosted APIs, the repo ships a
+strictly-typed inference layer across Python and TypeScript:
+
+1. **Ollama Modelfile — [REPO] + [UPSTREAM TOOL]:** Build the local model from an
+   installed base checkpoint (`qwen3.5:9b`) and serve it via loopback Ollama:
+   ```bash
+   ollama create seo-studio:9b -f ml/serve/Modelfile.seo-studio
+   ```
+2. **Python Strictly-Typed SDK & CLI — [REPO]:**
+   [`ml/offline_model.py`](../ml/offline_model.py) validates every input and
+   output with Pydantic v2 (`extra="forbid"`), constrains Ollama `/api/chat`
+   via `format=<Schema>.model_json_schema()`, enforces `schemas/known-schema-types.json`,
+   and falls back offline (`--mode deterministic`) when Ollama is stopped:
+   ```bash
+   python3 -m ml.offline_model info
+   python3 -m ml.offline_model run --task full --url https://example.com/hotel --brand "Example" --city "Dhaka"
+   python3 -m ml.offline_model run --task metadata_generation_bn --language bn --mode deterministic --url https://example.com/bn --title "হোটেল তথ্য"
+   ```
+3. **TypeScript SDK, CLI & API Route — [REPO]:**
+   [`src/core/ai/offline-seo-model.ts`](../src/core/ai/offline-seo-model.ts)
+   and [`src/app/api/ai/offline-seo/route.ts`](../src/app/api/ai/offline-seo/route.ts)
+   mirror all six SEO tasks plus `full` bundles with Zod runtime contracts,
+   `runOwnModelTask` (`custom-model -> deterministic`), `gateOutput`, and operator auth:
+   ```bash
+   npm run seo:model -- --url https://example.com --title "Example Page" --mode deterministic
+   ```
+   To route Next.js own-model calls through local Ollama's OpenAI-compatible
+   endpoint via the checked-in gateway during local development (`NODE_ENV !== "production"`):
+   ```bash
+   SERVE_UPSTREAM=http://127.0.0.1:11434/v1 python3 -m ml.serve.server --allow-unverified
+   ```
+   (Remember `ml/serve/register` and `data/models/model_registry.json` remain
+   strictly reserved for evaluated LoRA adapters; local `seo-studio:9b` does not
+   modify the adapter registry.)

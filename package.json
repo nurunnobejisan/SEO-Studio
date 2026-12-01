@@ -43,6 +43,8 @@
     "sync:ota": "python3 python/scripts/sync_ota_rules.py",
     "icons:generate": "python3 python/scripts/generate_extension_icons.py",
     "gsc:mcp": "python3 api/gsc_server.py",
+    "seo:model": "tsx scripts/seo-offline-model.ts",
+    "seo:model:check": "tsx scripts/seo-offline-model.ts --url https://example.com --title \"Example Page\" --mode deterministic",
     "prepare": "husky",
     "geo:drift": "tsx scripts/geo-drift.ts"
   },
