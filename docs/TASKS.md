@@ -44,6 +44,7 @@ Order is fixed; one phase = one PR; PR links land in `docs/PROGRESS.md`.
   - *Done-Criterion*: Audit scores calculated dynamically using selected pack's page-type weights. UI displays detected page type and confidence pill.
 - [x] **Task 3.3: Contextual Schema Validation Rules** (Est: 20m)
   - *Done-Criterion*: Category/listing pages validate and recommend `CollectionPage`/`ItemList`; standalone `Offer` validates parent entity attachment (`Product`/`Hotel`/`Service`).
+  - *Issue #23 addition*: `validateStructuredData()` (`src/tasks/schema-markup/validator.ts`) reuses `healing/jsonld-linter.ts` required properties and `schemas/known-schema-types.json` to surface errors/warnings plus an `estimated` rich-result eligibility mapping. Existing schema-markup output is unchanged.
 
 ### Phase 4: Strategy Matrix as Data
 - [x] **Task 4.1: Convert 78-Keyword Matrices to JSON Datasets** (Est: 20m)
