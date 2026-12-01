@@ -34,6 +34,8 @@ All 22 tasks across On-Page, Technical, Off-Page, Local, and Reporting are fully
 | `ai-seo-visibility-report` | Reporting | Quarterly AI & SEO Visibility Report| PPTX | **Done** | `src/tasks/ai-seo-visibility-report/*.test.ts` |
 | `final-seo-geo-project-report` | Reporting | Final SEO/GEO Project Report | Google Doc | **Done** | `src/tasks/final-seo-geo-project-report/*.test.ts` |
 
+**Report provenance (issue #43):** the PPTX `AI visibility / GEO readiness` slide now has an explicit `Provenance` row — `estimated` when provider figures are present, otherwise `unavailable — no AI engine queried (on-page heuristic only)`. See `docs/REPORTING.md` and `tests/reporting.test.ts`.
+
 ---
 
 ## 2. 13-Agent AI Swarm Roster

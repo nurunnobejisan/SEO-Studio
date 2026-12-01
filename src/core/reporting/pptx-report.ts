@@ -118,6 +118,12 @@ function geoCells(r: FullWebsiteAuditReport): Cell[][] {
     ["Fact density", `${geo.factDensityScore}/100`],
     ["Citations queried", geo.dataAvailable ? "Yes" : "No — on-page heuristic only"],
     ["Methodology", truncate(geo.methodology, 130)],
+    [
+      "Provenance",
+      geo.dataAvailable
+        ? "estimated — AI-citation figures are provider estimates, not a measured citation count"
+        : "unavailable — no AI engine queried (on-page heuristic only)",
+    ],
   ];
   if (geo.dataAvailable) {
     const e = geo.estimatedCitationsAcrossEngines;
