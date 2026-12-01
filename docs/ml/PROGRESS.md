@@ -483,6 +483,28 @@ report contains only `not measured` rows; PRs 3c/3d remain blocked.
 
 ---
 
+## Phase 15 — WS3 PR 3c/3d preparation (docs only; blocked)
+
+**Goal.** Record verified Qwen3.5 identity/licence and the operator evidence
+checklist without touching model, serving, registry or data code.
+
+- [x] Primary-source check of six Qwen3.5 repos (API commit, card licence,
+      `LICENSE` / `README.md` sha256) recorded in
+      `docs/ml/WS3_EXPERIMENT_PREP.md`.
+- [x] Evidence checklist, 3c/3d runbooks, "How to turn it on" and STOP abort
+      rules documented; ADR gap #4 updated.
+- [ ] Operator supplies held-out inputs and a real `data/build/sft-v2.jsonl`.
+- [ ] Golden v2 promoted at 75/75 with complete human review signatures.
+- [ ] Three real `run_eval.py` reports, manifests, latency/cost, a `REVIEW`
+      report and operator sign-off.
+- [ ] Canary %, D-036 `readyTasks` semantics and Vercel Pro `maxDuration=60`
+      signed.
+
+**Status:** docs-only prep complete; PRs 3c/3d remain blocked. No exact base id
+is pinned and no model, registry or serving change is included.
+
+---
+
 ## Score log
 
 Filled in from Phase 2 onward. Golden-set numbers only — never a number that

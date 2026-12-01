@@ -98,6 +98,9 @@ npm run ml:adapter-report:check
 Do not continue unless its decision is `REVIEW` *and* an operator signs off;
 `STOP` means the adapter is not demonstrably the bottleneck.
 
+For verified Qwen3.5 identity/licence provenance and the full WS3 3c/3d evidence
+checklist, see `docs/ml/WS3_EXPERIMENT_PREP.md`.
+
 ---
 
 ## Step 3 — GPU QLoRA Training Progression (`0.6B` -> `1.7B` -> `4B`, `< 9 h`)
