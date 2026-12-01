@@ -60,3 +60,20 @@ functions in `src/core/visibility/store.ts`.
 - `mentioned: null` = no provider answer was measured.
 - A prompt is a gap only if at least one provider answered.
 - Patch plans are `pending_approval`; nothing is applied automatically.
+
+## Single GEO visibility score (issue #24)
+
+`src/core/visibility/score.ts` adds one provenance-typed score without changing
+the per-provider results above:
+
+- On-page readiness is the existing `estimated` citability heuristic, supplied
+  by an optional `pageSnapshot` on `POST /api/visibility` (40% weight).
+- Provider mention rate is `measured` from answers that were actually returned
+  (60% weight). When no page snapshot is supplied the score is provider-only.
+- With no measured provider answer the score is `null` with an `unavailable`
+  reason — never `0`, which would wrongly claim a measured absence.
+- Google AI Overviews remains `unavailable` with its existing reason; no
+  provider metric is relabelled as measured when it was not measured.
+- `GET/POST /api/visibility` and the AI Visibility Connector page show the
+  score additively. `recommendations` mirror the existing `pending_approval`,
+  `autoApply: false` gap plans; no new fix path is introduced.

@@ -21,6 +21,7 @@ import {
   Textarea,
   toast,
 } from "@/components/ui/index";
+import type { GeoVisibilityScore } from "@/core/visibility/score";
 import { downloadTextWithCountdown } from "@/lib/download-manager";
 
 const citationRowSchema = z.object({
@@ -115,6 +116,25 @@ export function GeoVisibilityClient() {
   const [imported, setImported] = React.useState<CitationImport | null>(null);
   const [status, setStatus] = React.useState<{ variant: "success" | "error" | "notice"; title: string; description: string } | null>(null);
   const [pasteCsv, setPasteCsv] = React.useState("");
+  const [geoScore, setGeoScore] = React.useState<GeoVisibilityScore | null>(null);
+  const propertyUrl = activeProperty.url?.trim() ?? "";
+
+  React.useEffect(() => {
+    if (!propertyUrl) {
+      setGeoScore(null);
+      return;
+    }
+    const controller = new AbortController();
+    void fetch(`/api/visibility?targetUrl=${encodeURIComponent(propertyUrl)}`, { signal: controller.signal })
+      .then(async (res) => (res.ok ? ((await res.json()) as { geoScore?: GeoVisibilityScore | null }) : null))
+      .then((data) => {
+        if (!controller.signal.aborted) setGeoScore(data?.geoScore ?? null);
+      })
+      .catch(() => {
+        // Optional internal score; CSV import remains usable if unavailable.
+      });
+    return () => controller.abort();
+  }, [propertyUrl]);
 
   const propertyKey = React.useMemo(
     () => propertyStorageKey(activeProperty.name, activeProperty.url),
@@ -204,6 +224,34 @@ export function GeoVisibilityClient() {
               />
 
       {status && <InlineAlert variant={status.variant} title={status.title} description={status.description} />}
+
+      <Card>
+        <CardHeader>
+          <div>
+            <CardTitle>GEO visibility score</CardTitle>
+            <CardDescription>Internal score with explicit provenance; separate from imported citation logs below.</CardDescription>
+          </div>
+        </CardHeader>
+        <CardContent className="space-y-2">
+          {geoScore ? (
+            <>
+              <p className="text-sm font-semibold text-text">
+                {geoScore.score === null ? "Unavailable" : `${geoScore.score}/100`}{" "}
+                <span className="text-caption text-text-muted">({geoScore.provenance})</span>
+              </p>
+              <p className="text-caption text-text-muted">{geoScore.reason}</p>
+              <p className="text-caption text-text-muted">
+                On-page citability: {geoScore.components.onPageCitability.provenance} · Provider mentions:{" "}
+                {geoScore.components.providerMentions.provenance} · Google AI Overviews: unavailable
+              </p>
+            </>
+          ) : (
+            <p className="text-caption text-text-muted">
+              No internal visibility run for this URL yet. Existing import and export controls are unchanged.
+            </p>
+          )}
+        </CardContent>
+      </Card>
 
       <Tabs defaultValue="import">
         <TabsList>

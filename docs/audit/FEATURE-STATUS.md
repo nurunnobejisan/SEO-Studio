@@ -49,6 +49,8 @@ Chrome Web Store submission or store assets.
 
 **Canonical consistency (issue #22):** `assessCanonicalConsistency()` in `src/tasks/technical-audit/prompt.ts` compares the effective canonical with the normalised final URL using `validators/canonicalNormalizer.ts`. It adds a `measured` finding and reason only for 200 responses with a real mismatch; non-200 responses are `unavailable` (no score). Every finding remains grounded in a crawled URL; see `src/tasks/technical-audit/technical-audit.test.ts`.
 
+**Single GEO visibility score (issue #24):** `src/core/visibility/score.ts` derives one `measured` / `estimated` / `unavailable` score from the citability heuristic and measured provider answers, exposed additively by `/api/visibility` and the AI Visibility Connector card. No provider answer → `null`, not 0. See `docs/geo/VISIBILITY_TRACKING.md` and `tests/visibility-score.test.ts`.
+
 ---
 
 ## 2. 13-Agent AI Swarm Roster
