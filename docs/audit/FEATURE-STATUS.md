@@ -55,6 +55,8 @@ Chrome Web Store submission or store assets.
 
 **Audit export hardening (issue #27):** `/api/audit-report` still serves HTML, PDF, CSV and PPTX with unchanged validation, rate limiting and filenames; the audit overview adds additive HTML/PPTX buttons. All four writers share one provenance legend from `src/core/reporting/provenance.ts`, the PPTX cover no longer claims every figure is measured, CSV emits an explicit simulated-data warning row, the PDF has a branded header/footer from `src/config/brand.ts`, and the optional `geoAudit` section is validated and exported with per-row provenance. See `docs/REPORTING.md` and `tests/reporting.test.ts`.
 
+**CMS authentication hardening (issue #28):** the existing WordPress application-password, Shopify admin-token and Webflow token flows remain the only supported write auth paths; hosted OAuth authorize/callback routes stay deferred. Five new regression tests in `tests/cms-integration.test.ts` prove missing/tampered/wrong-key credentials fail closed, rejected tokens stop before apply/restore, secrets are absent from log views and deploy results, and the approval gate (`manual_review` never deploys), failed-verification rollback and `DeploymentResult` shape are unchanged. All connector HTTP is mocked. See `docs/CMS_INTEGRATIONS.md`.
+
 ---
 
 ## 2. 13-Agent AI Swarm Roster
