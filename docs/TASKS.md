@@ -26,6 +26,7 @@ Order is fixed; one phase = one PR; PR links land in `docs/PROGRESS.md`.
   - *Done-Criterion*: Unit tests verifying v1/v2/v3 vault migrations, contentHash versioning & dedupe, and mock API client exponential backoff and idempotency passing in `tests/vault-sync-resilience.test.ts`.
 - [ ] **Task 1.4: Fix Real Bugs Exposed by Phase 1 Tests** (Est: 15m)
   - *Done-Criterion*: Any edge cases or regressions found in extractors/sanitizers fixed, verified, and logged in `PROGRESS.md`.
+  - *Issue #22 addition*: `assessCanonicalConsistency()` (`src/tasks/technical-audit/prompt.ts`) adds a `measured` canonical-consistency finding grounded in crawled URLs, using the existing `validators/canonicalNormalizer.ts`; unavailable responses yield `unavailable` rather than a score. Deterministic counters are additive.
 
 ### Phase 2: Core Plus Vertical Packs
 - [x] **Task 2.1: Create Packs Core Interface & Registry (`packs/`)** (Est: 20m)

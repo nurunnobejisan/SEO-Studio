@@ -3,7 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { createCrawlRun, upsertCrawlPages, type CrawlPageRecord } from "@/core/crawler";
 import { runTechnicalAuditTask } from "./index";
-import { detectDeterministicTechnicalFindings } from "./prompt";
+import { assessCanonicalConsistency, detectDeterministicTechnicalFindings } from "./prompt";
 import { validateTechnicalAuditRows } from "./validator";
 
 const FIXTURE_PATH = path.resolve(__dirname, "../../../tests/fixtures/technical-audit.json");
@@ -149,5 +149,132 @@ describe("tasks/technical-audit", () => {
     expect(result.output.rows).toHaveLength(2);
     expect(result.output.summary.brokenCount).toBe(1);
     expect(result.output.xlsxBase64.length).toBeGreaterThan(100);
+  });
+});
+
+/** Mocked HTTP-response fixtures: no live network calls in these tests. */
+function pageFromMockedResponse(response: {
+  url: string;
+  statusCode: number;
+  finalUrl: string;
+  canonical: string | null;
+}): CrawlPageRecord {
+  return makePage({
+    url: response.url,
+    finalUrl: response.finalUrl,
+    statusCode: response.statusCode,
+    canonical: response.canonical,
+  });
+}
+
+describe("tasks/technical-audit canonical consistency", () => {
+  const url = "https://harborview.example.com/rooms";
+
+  it("reports a measured mismatch when the canonical targets a different URL", () => {
+    const page = pageFromMockedResponse({
+      url,
+      statusCode: 200,
+      finalUrl: url,
+      canonical: "https://harborview.example.com/suites",
+    });
+    const assessment = assessCanonicalConsistency(page);
+    expect(assessment).toMatchObject({
+      url,
+      status: "mismatch",
+      provenance: "measured",
+      expectedCanonical: "https://harborview.example.com/rooms/",
+      effectiveCanonical: "https://harborview.example.com/suites/",
+    });
+    expect(assessment.reason).toContain("differs from the normalised expected canonical");
+  });
+
+  it("treats equivalent normalised URLs as consistent without a new finding", async () => {
+    const page = pageFromMockedResponse({
+      url,
+      statusCode: 200,
+      finalUrl: url,
+      canonical: `${url}/`,
+    });
+    const assessment = assessCanonicalConsistency(page);
+    expect(assessment.status).toBe("consistent");
+    expect(assessment.provenance).toBe("measured");
+    expect(assessment.expectedCanonical).toBe(assessment.effectiveCanonical);
+
+    const crawl = await createCrawlRun({
+      propertyId: null,
+      taskRunId: null,
+      startUrl: "https://harborview.example.com",
+      maxPages: 10,
+      crawlDepth: 2,
+      includePatterns: [],
+      excludePatterns: [],
+      queueState: {
+        frontier: [],
+        visited: [],
+        sitemapUrls: [],
+        sitemapStatuses: [],
+        robots: { allow: [], disallow: [], sitemaps: [], raw: "User-agent: *" },
+      },
+      pagesDiscovered: 1,
+    });
+    const { findings, summary } = detectDeterministicTechnicalFindings(crawl, [page]);
+    expect(summary.canonicalMismatchCount).toBe(0);
+    expect(findings.filter((f) => f.detail.startsWith("Canonical consistency"))).toEqual([]);
+  });
+
+  it("returns unavailable, not a zero score, when the HTTP response was not measured", () => {
+    const page = pageFromMockedResponse({ url, statusCode: 404, finalUrl: url, canonical: null });
+    const assessment = assessCanonicalConsistency(page);
+    expect(assessment.status).toBe("unavailable");
+    expect(assessment.provenance).toBe("unavailable");
+    expect(assessment.expectedCanonical).toBeNull();
+    expect(assessment.reason).toContain("HTTP status 404");
+    expect(assessment).not.toHaveProperty("score");
+  });
+
+  it("adds a grounded measured finding and counts unavailable pages additively", async () => {
+    const crawl = await createCrawlRun({
+      propertyId: null,
+      taskRunId: null,
+      startUrl: "https://harborview.example.com",
+      maxPages: 10,
+      crawlDepth: 2,
+      includePatterns: [],
+      excludePatterns: [],
+      queueState: {
+        frontier: [],
+        visited: [],
+        sitemapUrls: [],
+        sitemapStatuses: [],
+        robots: { allow: [], disallow: [], sitemaps: [], raw: "User-agent: *" },
+      },
+      pagesDiscovered: 3,
+    });
+    const pages = [
+      pageFromMockedResponse({
+        url,
+        statusCode: 200,
+        finalUrl: url,
+        canonical: "https://harborview.example.com/suites",
+      }),
+      pageFromMockedResponse({
+        url: "https://harborview.example.com/gone",
+        statusCode: 0,
+        finalUrl: "https://harborview.example.com/gone",
+        canonical: null,
+      }),
+    ].map((page) => ({ ...page, crawlRunId: crawl.id }));
+
+    const { findings, summary } = detectDeterministicTechnicalFindings(crawl, pages);
+    const consistencyFinding = findings.find((f) => f.detail.startsWith("Canonical consistency"));
+    expect(consistencyFinding).toMatchObject({
+      url,
+      category: "canonical",
+      provenance: "measured",
+    });
+    expect(findings.every((f) => f.url === url || f.url === "https://harborview.example.com/gone" || f.url === "site-wide")).toBe(true);
+    expect(summary.canonicalMismatchCount).toBe(1);
+    expect(summary.canonicalUnavailableCount).toBe(1);
+    expect(summary.brokenCount).toBe(1);
   });
 });

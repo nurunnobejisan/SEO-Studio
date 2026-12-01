@@ -1,11 +1,66 @@
 import type { CrawlPageRecord, CrawlRunRecord } from "@/core/crawler";
 import type { Property } from "@/lib/types";
+import { normalizeCanonicalUrl } from "../../../validators/canonicalNormalizer";
 import {
   technicalAuditRowSchema,
+  type CanonicalConsistencyAssessment,
   type TechnicalAuditRowDraft,
   type TechnicalAuditSummary,
   type TechnicalFinding,
 } from "./schema";
+
+/**
+ * Compare the effective canonical with the normalised form of the crawled final
+ * URL, using the canonical normalizer already used elsewhere in the repo.
+ * This is measured only when a 200 response was captured; otherwise the result
+ * is `unavailable` (never a score of 0, which would imply an absent canonical).
+ */
+export function assessCanonicalConsistency(page: CrawlPageRecord): CanonicalConsistencyAssessment {
+  const unavailable = (reason: string): CanonicalConsistencyAssessment => ({
+    url: page.url,
+    effectiveCanonical: page.canonical ?? null,
+    expectedCanonical: null,
+    status: "unavailable",
+    provenance: "unavailable",
+    reason,
+  });
+
+  if (page.statusCode !== 200) {
+    return unavailable(
+      `HTTP status ${page.statusCode}: canonical consistency cannot be measured from this response`,
+    );
+  }
+  if (!page.finalUrl) {
+    return unavailable("No final URL was recorded: canonical consistency cannot be measured");
+  }
+
+  try {
+    const expectedCanonical = normalizeCanonicalUrl(page.finalUrl);
+    const effectiveCanonical = normalizeCanonicalUrl(page.canonical ?? page.finalUrl);
+    if (effectiveCanonical === expectedCanonical) {
+      return {
+        url: page.url,
+        effectiveCanonical,
+        expectedCanonical,
+        status: "consistent",
+        provenance: "measured",
+        reason: `Effective canonical matches the normalised final URL ${expectedCanonical}`,
+      };
+    }
+    return {
+      url: page.url,
+      effectiveCanonical,
+      expectedCanonical,
+      status: "mismatch",
+      provenance: "measured",
+      reason: `Effective canonical ${effectiveCanonical} differs from the normalised expected canonical ${expectedCanonical}`,
+    };
+  } catch (err) {
+    return unavailable(
+      `Canonical URL could not be normalised: ${err instanceof Error ? err.message : String(err)}`,
+    );
+  }
+}
 
 export function detectDeterministicTechnicalFindings(
   crawlRun: CrawlRunRecord,
@@ -21,6 +76,8 @@ export function detectDeterministicTechnicalFindings(
   let noindexCount = 0;
   let missingFromSitemapCount = 0;
   let slowPagesCount = 0;
+  let canonicalMismatchCount = 0;
+  let canonicalUnavailableCount = 0;
 
   for (const page of pages) {
     if (page.statusCode >= 400 || page.statusCode === 0) {
@@ -79,6 +136,21 @@ export function detectDeterministicTechnicalFindings(
       });
     }
 
+    const consistency = assessCanonicalConsistency(page);
+    if (consistency.status === "mismatch") {
+      canonicalMismatchCount++;
+      findings.push({
+        url: page.url,
+        category: "canonical",
+        severity: "medium",
+        detail: `Canonical consistency (measured): ${consistency.reason}`,
+        provenance: "measured",
+        reason: consistency.reason,
+      });
+    } else if (consistency.status === "unavailable") {
+      canonicalUnavailableCount++;
+    }
+
     if ((page.robotsMeta ?? "").toLowerCase().includes("noindex")) {
       noindexCount++;
       findings.push({
@@ -131,6 +203,8 @@ export function detectDeterministicTechnicalFindings(
       noindexCount,
       missingFromSitemapCount,
       slowPagesCount,
+      canonicalMismatchCount,
+      canonicalUnavailableCount,
     },
   };
 }
@@ -147,6 +221,7 @@ Convert deterministic crawl findings into an actionable, prioritized Technical S
 STRICT GROUNDING RULES:
 - ONLY reference URLs and metrics present in the deterministic findings provided below.
 - Do NOT invent URLs, status codes, Core Web Vitals scores, or server details not present in the input.
+- Canonical-consistency findings are measured from the crawled HTTP response and the existing canonical normalizer; when a response is unavailable no canonical score or claim is inferred.
 - Output ONLY a valid JSON array matching the requested schema.`;
 
   const feedbackBlock =
