@@ -36,6 +36,8 @@ many workers uvicorn forks.
 from __future__ import annotations
 
 import argparse
+import datetime as dt
+import json
 import logging
 import os
 import re
@@ -44,6 +46,8 @@ import sys
 import tempfile
 from pathlib import Path
 from typing import Any, Literal, Optional
+
+import yaml
 
 # Allow `python3 api/server.py` (repo root is then not on sys.path).
 if __package__ in (None, ""):
@@ -139,6 +143,13 @@ class ContentModelValidationRequest(BaseModel):
         "site-manifest-item",
     ]
     payload: dict[str, Any] = Field(default_factory=dict)
+
+
+class GeoVisibilityRunRequest(BaseModel):
+    provider: Literal["recorded", "self_hosted"] = "recorded"
+    n_runs: int = Field(default=3, ge=1, le=10)
+    intents: Optional[list[str]] = None
+    include_all_intents: bool = False
 
 
 CONTENT_MODELS: dict[str, type[BaseModel]] = {
@@ -322,6 +333,104 @@ async def seo_visibility_report(
             "Content-Disposition": f'attachment; filename="seo_visibility_report_{safe}.pptx"'
         },
     )
+
+
+def _geo_visibility():
+    import python.geo_visibility.metrics as gv_metrics
+    import python.geo_visibility.providers as gv_providers
+    import python.geo_visibility.runner as gv_runner
+
+    return gv_providers, gv_runner, gv_metrics
+
+
+def _geo_visibility_dir() -> Path:
+    override = os.environ.get("GEO_VISIBILITY_DATA_DIR", "").strip()
+    if override:
+        return Path(override)
+    return Path(__file__).resolve().parent.parent / "data" / "geo_visibility"
+
+
+@app.post("/v1/geo-visibility/run")
+def geo_visibility_run(
+    payload: GeoVisibilityRunRequest,
+    _auth: None = Depends(require_bearer),
+) -> dict:
+    """Run Bangla/English/Banglish AI visibility metrics using recorded or self-hosted providers."""
+    gv_providers, gv_runner, gv_metrics = _geo_visibility()
+    root = Path(__file__).resolve().parent.parent
+    data_dir = _geo_visibility_dir()
+
+    intents_path = root / "src" / "packs" / "bangladesh-hotels" / "queries.yaml"
+    entities_path = root / "src" / "packs" / "bangladesh-hotels" / "entities.yaml"
+    all_intents = yaml.safe_load(intents_path.read_text(encoding="utf-8"))["intents"]
+    all_entities = yaml.safe_load(entities_path.read_text(encoding="utf-8"))["entities"]
+
+    if payload.intents:
+        want = set(payload.intents)
+        intents = [item for item in all_intents if item["id"] in want]
+    elif payload.include_all_intents:
+        intents = all_intents
+    else:
+        intents = all_intents[:5]
+
+    if payload.provider == "recorded":
+        fixture_path = data_dir / "recorded_answers.json"
+        fixture = json.loads(fixture_path.read_text(encoding="utf-8")) if fixture_path.exists() else {}
+        provider: Any = gv_providers.RecordedProvider(name="recorded", fixture=fixture)
+    else:
+        provider = gv_providers.SelfHostedProvider()
+
+    try:
+        results = gv_runner.run_visibility(
+            provider,
+            intents,
+            all_entities,
+            n=payload.n_runs,
+            out_dir=data_dir / "runs",
+        )
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+    agg = gv_metrics.aggregate(results)
+    run_id = dt.datetime.now(dt.timezone.utc).isoformat()
+    last_run_path = data_dir / "last_run.json"
+    last_run_path.parent.mkdir(parents=True, exist_ok=True)
+    last_run_path.write_text(
+        json.dumps(
+            {
+                "run_id": run_id,
+                "provider": payload.provider,
+                "metrics": agg,
+                "n_results": len(results),
+            },
+            ensure_ascii=False,
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
+    return {"run_id": run_id, "provider": payload.provider, "n_results": len(results), "metrics": agg}
+
+
+@app.get("/v1/geo-visibility/metrics")
+def geo_visibility_metrics(
+    provider: Optional[str] = None,
+    entity: Optional[str] = None,
+    week: Optional[str] = None,
+    _auth: None = Depends(require_bearer),
+) -> dict:
+    """Return aggregated metrics from the last Bangla AI visibility run."""
+    last_path = _geo_visibility_dir() / "last_run.json"
+    if not last_path.exists():
+        return {"metrics": [], "note": "no run yet"}
+    data = json.loads(last_path.read_text(encoding="utf-8"))
+    metrics = data.get("metrics", [])
+    if provider:
+        metrics = [m for m in metrics if m.get("provider") == provider]
+    if entity:
+        metrics = [m for m in metrics if m.get("entity") == entity]
+    if week:
+        metrics = [m for m in metrics if m.get("week") == week]
+    return {"run_id": data.get("run_id"), "metrics": metrics}
 
 
 def run(argv: Optional[list[str]] = None) -> None:
