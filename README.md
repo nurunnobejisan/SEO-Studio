@@ -86,6 +86,15 @@ The core rule is simple: **measure, label, or leave blank.** Rankings, search vo
 
 ## Architecture
 
+```mermaid
+flowchart LR
+    EXT["Chrome MV3 Extension (Side Panel + Content Scripts)"] -->|Audit| APP["Next.js Operator Workspace (/api/full-audit, /api/platform/*)"]
+    APP --> ENG["Rules & Crawler Engine (Measured SEO + GEO)"]
+    APP --> EXP["Exporters (HTML, PDF, CSV, PPTX)"]
+    APP --> CMS["CMS Connectors & Patch Plans (WP, Shopify, Webflow)"]
+    APP <--> PY["Python FastAPI Bridge (api/server.py + python/)"]
+```
+
 ![SEO Studio system architecture](docs/assets/system-architecture.svg)
 
 ```text
@@ -246,6 +255,15 @@ The canonical placement rules live in [`docs/PROJECT_STRUCTURE.md`](docs/PROJECT
 - **CI:** [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on every push and pull request.
 - **Extension releases:** [`.github/workflows/auto-release.yml`](.github/workflows/auto-release.yml) builds and attaches `seo-studio.zip` when the manifest version changes.
 - **Updates:** `updates.xml` and the packaged ZIP are served from `public/`.
+
+## Ecosystem
+
+Part of the [`nurunnobejisan`](https://github.com/nurunnobejisan/nurunnobejisan) Search + AI ecosystem:
+
+- [`seo-studio-wp`](https://github.com/nurunnobejisan/seo-studio-wp) — Companion WordPress plugin (`llms.txt`, JSON-LD, AI crawler policy, Bangla slugs)
+- [`seo-visibility-report`](https://github.com/nurunnobejisan/seo-visibility-report) — Standalone Python crawl & performance pipeline for SEO visibility reports
+- [`banglish-normalizer`](https://github.com/nurunnobejisan/banglish-normalizer) — Detection, transliteration, and normalization for Bangla & Banglish search queries
+- [`BanglaTau`](https://github.com/nurunnobejisan/BanglaTau) — Executable tool-calling benchmark for Bangla/Banglish agents
 
 ## Contributing
 
