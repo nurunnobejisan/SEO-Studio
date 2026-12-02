@@ -483,16 +483,9 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
                   <DropdownMenuItem asChild>
                     <Link href="/settings/property">Settings</Link>
                   </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link href={signInHref(currentPath)}>Manage session</Link>
-                  </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
-            ) : (
-              <Button asChild variant="secondary" size="sm">
-                <Link href={signInHref(currentPath)}>Sign in</Link>
-              </Button>
-            )}
+            ) : null}
           </div>
         </header>
 

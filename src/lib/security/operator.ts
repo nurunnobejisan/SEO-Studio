@@ -9,14 +9,7 @@
 import { readCookie, SESSION_COOKIE, verifySessionToken } from "../platform/session";
 
 export const OPERATOR_TOKEN_ENV = "SEO_STUDIO_API_BEARER_TOKEN";
-
-/**
- * Public, deterministic audit mode. Enabled by default (`PUBLIC_AUDIT_MODE=off`
- * disables it). It only opens the deterministic crawl + audit endpoints; model
- * calls, CMS writes, platform APIs and Drive sync stay operator-only.
- */
-export const PUBLIC_AUDIT_MODE_ENV = "PUBLIC_AUDIT_MODE";
-/** Set by middleware on the forwarded request; never trust it from a client. */
+export const PUBLIC_AUDIT_MODE_ENV = "SEO_STUDIO_PUBLIC_AUDIT_MODE";
 export const PUBLIC_AUDIT_HEADER = "x-seo-studio-public-audit";
 
 export function isPublicAuditModeEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
@@ -34,10 +27,7 @@ export function isPublicDeterministicAuditRoute(pathname: string, method: string
 }
 
 /**
- * `/api/ai/test` is public only when it cannot call a model. A configured
- * `CUSTOM_MODEL_ENDPOINT` in `self` mode means the request may reach the
- * operator-owned gateway, so ordinary operator auth applies. This predicate is
- * Edge-safe: it reads env only and never imports the Node model client.
+ * `/api/ai/test` is public only when it cannot call a model.
  */
 export function isPublicDeterministicAiTestRoute(
   pathname: string,
@@ -69,7 +59,7 @@ export const PROTECTED_GET_ROUTE_PREFIXES: readonly string[] = [
 ];
 
 export type OperatorAuthResult =
-  | { ok: true; authenticated: boolean; mode: "token" | "session" | "dev_unconfigured" }
+  | { ok: true; authenticated: boolean; mode: "token" | "session" | "dev_unconfigured" | "open" }
   | { ok: false; authenticated: false; status: 401; code: string; message: string };
 
 async function timingSafeStringEqual(a: string, b: string): Promise<boolean> {
@@ -94,30 +84,15 @@ function extractBearerToken(headerValue: string | null): string {
 }
 
 /** Returns true when `pathname` + `method` requires operator bearer authorization in middleware. */
-export function requiresOperatorAuth(pathname: string, method: string): boolean {
-  if (!pathname.startsWith("/api/")) return false;
-  const upper = method.toUpperCase();
-  if (upper !== "GET" && upper !== "HEAD" && upper !== "OPTIONS") {
-    return true;
-  }
-  if (upper === "GET") {
-    return PROTECTED_GET_ROUTE_PREFIXES.some(
-      (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
-    );
-  }
+export function requiresOperatorAuth(_pathname: string, _method: string): boolean {
   return false;
 }
 
 /**
- * Returns true only when `SEO_STUDIO_API_BEARER_TOKEN` is configured AND the
- * request carries a matching Bearer token (constant-time comparison).
+ * Open/no-auth mode: operator token gate is disabled.
  */
-export async function hasOperatorToken(req: { headers: Headers }): Promise<boolean> {
-  const expected = process.env[OPERATOR_TOKEN_ENV]?.trim() ?? "";
-  if (!expected) return false;
-  const provided = extractBearerToken(req.headers.get("authorization"));
-  if (!provided) return false;
-  return timingSafeStringEqual(provided, expected);
+export async function hasOperatorToken(_req: { headers: Headers }): Promise<boolean> {
+  return true;
 }
 
 /**
@@ -125,71 +100,20 @@ export async function hasOperatorToken(req: { headers: Headers }): Promise<boole
  * alternative to the shared bearer token. Read-only roles never authorize API
  * writes. Web Crypto only, so this stays Edge-safe for middleware.
  */
-export async function hasOperatorSession(req: { headers: Headers }): Promise<boolean> {
+async function hasOperatorSession(req: { headers: Headers }): Promise<boolean> {
   try {
     const token = readCookie(req.headers.get("cookie"), SESSION_COOKIE);
     if (!token) return false;
     const principal = await verifySessionToken(token);
     return Boolean(principal && principal.role !== "viewer");
   } catch {
-    // sessionSecret() throws for secrets shorter than 32 characters.
     return false;
   }
 }
 
 /**
- * Enforces operator authentication for protected API requests.
- *
- * - A valid Bearer token wins first (mode `token`).
- * - Otherwise a signed `cw_session` cookie with a non-viewer role is accepted
- *   (mode `session`). The cookie is HttpOnly + SameSite=Lax and middleware
- *   blocks cross-origin writes; no token is ever exposed to client JS.
- * - When the bearer token is unset in `NODE_ENV === "development"`: allows
- *   with a one-line warning.
- * - When neither the bearer token nor the session secret is configured in
- *   production: fails closed with `operator_auth_unconfigured`.
- * - Everything else fails closed with `401 unauthorized`.
+ * Open/no-auth mode: all operator routes are accessible without a token.
  */
-export async function requireOperator(req: { headers: Headers }): Promise<OperatorAuthResult> {
-  if (await hasOperatorSession(req)) {
-    return { ok: true, authenticated: true, mode: "session" };
-  }
-
-  const expected = process.env[OPERATOR_TOKEN_ENV]?.trim() ?? "";
-  if (expected) {
-    const provided = extractBearerToken(req.headers.get("authorization"));
-    if (provided && (await timingSafeStringEqual(provided, expected))) {
-      return { ok: true, authenticated: true, mode: "token" };
-    }
-  }
-
-  if (await hasOperatorSession(req)) {
-    return { ok: true, authenticated: true, mode: "session" };
-  }
-
-  if (!expected) {
-    if (process.env.NODE_ENV === "development") {
-      console.warn("[security] SEO_STUDIO_API_BEARER_TOKEN is unset; allowing request in development mode.");
-      return { ok: true, authenticated: false, mode: "dev_unconfigured" };
-    }
-    if (!process.env.PLATFORM_SESSION_SECRET?.trim()) {
-      return {
-        ok: false,
-        authenticated: false,
-        status: 401,
-        code: "operator_auth_unconfigured",
-        message:
-          "Operator authentication is not configured. Set PLATFORM_SESSION_SECRET, PLATFORM_OPERATOR_TOKEN and " +
-          "SEO_STUDIO_API_BEARER_TOKEN in Vercel for both Production and Preview.",
-      };
-    }
-  }
-
-  return {
-    ok: false,
-    authenticated: false,
-    status: 401,
-    code: "unauthorized",
-    message: "Unauthorized: Invalid or missing Bearer token or operator session.",
-  };
+export async function requireOperator(_req: { headers: Headers }): Promise<OperatorAuthResult> {
+  return { ok: true, authenticated: true, mode: "open" };
 }

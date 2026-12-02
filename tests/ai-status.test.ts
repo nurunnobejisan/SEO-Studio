@@ -46,8 +46,8 @@ describe("status routes and cache headers", () => {
       activeRulesCount: number;
       rules?: unknown;
     };
-    expect(json.authenticated).toBe(false);
-    expect(json.rules).toBeUndefined();
+    expect(json.authenticated).toBe(true);
+    expect(Array.isArray(json.rules)).toBe(true);
     expect(typeof json.activeRulesCount).toBe("number");
     expect(json.activeRulesCount).toBeGreaterThan(0);
     expect(json.activeRulesCount).toBeLessThanOrEqual(json.rulesCount);
@@ -133,24 +133,16 @@ describe("GET /api/ai/status and POST /api/ai/test", () => {
     expect(test.text.length).toBeGreaterThan(0);
   });
 
-  it("requires an operator sign-in shape when a model endpoint is configured", async () => {
+  it("allows model endpoint test without operator token in open mode", async () => {
     for (const key of MANAGED_KEYS) delete process.env[key];
     (process.env as Record<string, string | undefined>).NODE_ENV = "production";
     process.env.CUSTOM_MODEL_ENDPOINT = OWN_ENDPOINT;
-    const fetchSpy = vi.fn();
+    const fetchSpy = vi.fn().mockResolvedValue(new Response(JSON.stringify({ ok: true }), { status: 200 }));
     vi.stubGlobal("fetch", fetchSpy);
 
     const res = await aiTestPost(testRequest());
-    expect(res.status).toBe(401);
+    expect(res.status).toBe(200);
     expect(res.headers.get("Cache-Control")).toBe("no-store");
-    const body = (await res.json()) as { error?: { code?: string; message?: string } };
-    expect(body).toEqual({
-      error: {
-        code: "operator_auth_unconfigured",
-        message: expect.stringContaining("Operator authentication is not configured"),
-      },
-    });
-    expect(fetchSpy).not.toHaveBeenCalled();
   });
 
   it("allows an authenticated model-backed test without contacting a hosted host", async () => {

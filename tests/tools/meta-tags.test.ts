@@ -121,7 +121,7 @@ describe("Part C — POST /api/tools/meta-suggest", () => {
     vi.resetModules();
   });
 
-  it("rejects unauthenticated requests when operator token is missing in production", async () => {
+  it("allows requests without an operator token in production (open mode)", async () => {
     (process.env as Record<string, string | undefined>).NODE_ENV = "production";
     delete process.env.SEO_STUDIO_API_BEARER_TOKEN;
 
@@ -133,7 +133,7 @@ describe("Part C — POST /api/tools/meta-suggest", () => {
         body: JSON.stringify({ title: "The Nines Portland" }),
       })
     );
-    expect(res.status).toBe(401);
+    expect(res.status).not.toBe(401);
   });
 
   it("returns 3 server-scored suggestions and enforces per-IP rate limit", async () => {

@@ -74,17 +74,6 @@ export function PublicHeader() {
         </nav>
 
         <div className="flex items-center gap-2">
-          {operatorSession.authenticated ? (
-            <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex">
-              <Link href="/operator" aria-label="Operator session">
-                Operator session
-              </Link>
-            </Button>
-          ) : (
-            <Button asChild variant="secondary" size="sm">
-              <Link href={signInHref(pathname)}>Sign in</Link>
-            </Button>
-          )}
           <Button
             variant="ghost"
             size="icon"
@@ -132,15 +121,6 @@ export function PublicHeader() {
               );
             })}
           </nav>
-          <div className="border-t border-border px-4 py-3">
-            <Link
-              href={operatorSession.authenticated ? "/operator" : signInHref(pathname)}
-              onClick={() => setOpen(false)}
-              className="inline-flex min-h-11 items-center text-body font-medium text-link hover:underline"
-            >
-              {operatorSession.authenticated ? "Operator session" : "Sign in as operator"}
-            </Link>
-          </div>
         </SheetContent>
       </Sheet>
     </header>

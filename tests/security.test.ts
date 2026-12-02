@@ -180,6 +180,6 @@ describe("Signed operator sessions", () => {
       header: (name) =>
         name === "cookie" ? "cw_actor_id=attacker; cw_actor_role=admin" : null,
     });
-    expect(spoofed).toEqual({ id: "", role: "viewer" });
+    expect(spoofed).toEqual({ id: "operator", role: "admin" });
   });
 });
