@@ -34,7 +34,9 @@ publicly without putting the platform principal in front of them.
 
 | Var | Enables |
 | --- | --- |
-| `SEMRUSH_API_KEY` | direct Semrush Analytics pull (`/semrush-pull`) |
+| `AI_MODE` / `CUSTOM_MODEL_ENDPOINT` / `CUSTOM_MODEL_ID` | Self-hosted AI routing (`custom-model -> deterministic`); hosted keys like `ANTHROPIC_API_KEY` and `SEMRUSH_API_KEY` are ignored |
+| `EMBEDDINGS_ENDPOINT` | Optional self-hosted `ml/serve/embed_server.py` `/embed` URL (unset uses deterministic hashing) |
+| `PUBLIC_AUDIT_MODE` | Rate-limited anonymous deterministic access for `/api/full-audit` and `/api/tasks/site-crawl/run` (`on` by default) |
 | `SEO_STUDIO_ALLOW_LOCAL_PYTHON` | routes that shell out to local Python |
 | `PYTHON_SERVICE_URL` + `SEO_PY_SERVICE_TOKEN` | HTTP bridge to the Python service (`api/server.py`) — enables `/api/content-similarity` and HTTP report generation for `/api/seo-visibility-report` |
 | `SEO_STUDIO_ALLOW_LOCAL_MAIL_CLI` + `SEO_STUDIO_MAIL_CLI_PATH` + `SEO_STUDIO_MAIL_ACCOUNT` | local mail send for `/client-email` |
@@ -66,7 +68,8 @@ publicly without putting the platform principal in front of them.
 | `POST` | `/api/generate-kr` | Keyword research — thin wrapper over the registered `keyword-research` task. |
 | `POST` | `/api/templates/inspect` | Inspect a template for placeholders and guardrail violations. |
 | `POST` | `/api/content-similarity` | Thin-content / duplicate audit via the Python service (`TF-IDF`/`Jaccard`). zod-capped like `api/server.py`; `501` when `PYTHON_SERVICE_URL` is unset. |
-| `POST` | `/api/semrush-pull` | Direct Semrush Analytics API pull (requires `SEMRUSH_API_KEY`). |
+| `POST` | `/api/semrush-pull` | Parses operator-supplied Semrush CSV/TSV exports (`{ property, rules, csv }`); returns `503` without `csv` (`SEMRUSH_API_KEY` is never read). |
+| `POST` | `/api/keywords/discover` | Deterministic same-host crawl + TF-IDF/n-gram keyword discovery (`metricsUnavailable: true`). |
 | `POST` | `/api/drive-sync` | Import Semrush CSV/XLSX from a property's Google Drive folder (`01-semrush/`). |
 
 ### Property & client
@@ -82,6 +85,9 @@ publicly without putting the platform principal in front of them.
 
 | Method(s) | Route | Purpose |
 | --- | --- | --- |
+| `GET` | `/api/ai/status` | Active `AI_MODE`, adapter mode, `CUSTOM_MODEL_ID`, endpoint host, health probe state, and source badge (no secrets). |
+| `POST` | `/api/ai/test` | Runs a fixed prompt through `custom-model -> deterministic`; requires operator auth once `CUSTOM_MODEL_ENDPOINT` is configured. |
+| `GET`, `POST` | `/api/ai/offline-seo` | Metadata (`GET`) and operator-authenticated strictly-typed offline/own-model inference (`POST`) backed by `src/core/ai/offline-seo-model.ts` (`seo-studio:9b` schema parity). |
 | `POST`, `GET` | `/api/brain` | Brain/provenance endpoint — provenance anchors for generated claims. |
 | `GET`, `POST`, `PATCH`, `DELETE` | `/api/ai-training` | Extension batch sync: full CRUD over training records. Bearer-authenticated. |
 | `POST`, `GET` | `/api/training-triples` | Triple export. Writes go to a temp dir — on serverless that storage is ephemeral, and the route surfaces that honestly rather than pretending durability. |
@@ -105,6 +111,8 @@ publicly without putting the platform principal in front of them.
 | --- | --- | --- |
 | `GET`, `POST` | `/api/visibility` | Visibility state. Reviewable only — nothing is applied without operator approval. |
 | `GET`, `POST` | `/api/visibility/gaps` | Keyword gap analysis. |
+| `POST` | `/api/ai-visibility/run` | Execute Bangla/English/Banglish AI visibility pipeline (`python/geo_visibility/`) and store raw answers + metrics. |
+| `GET` | `/api/ai-visibility/metrics` | Read latest aggregated AI visibility metrics (`mention_rate`, `first_mention_share`, `citation_share`, `language_gap`). |
 | `POST` | `/api/visibility-suite` | Suite actions (`export_payload` \| `sync_api` \| `import_report`). |
 | `POST` | `/api/seo-visibility-report` | Monthly visibility report (15-minute in-memory cache). Generation chain: HTTP bridge to `api/server.py` when `PYTHON_SERVICE_URL` is set → local `execFile` builder behind `SEO_STUDIO_ALLOW_LOCAL_PYTHON=1` → `501` with instructions. Nothing runs by default. |
 

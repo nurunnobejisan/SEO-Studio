@@ -1,0 +1,1671 @@
+{
+  "metadata": {
+    "version": "1.0.0",
+    "datasetName": "real-estate 78-keyword strategy matrix",
+    "totalKeywords": 78,
+    "lastUpdated": "2026-12-02",
+    "author": "SEO Studio pack authoring",
+    "targetIndustries": [
+      "real estate brokerages",
+      "property portals",
+      "rental marketplaces"
+    ],
+    "categorySummary": {
+      "Neighborhood & City Hubs": 13,
+      "Property Listings & Specs": 13,
+      "Pricing & Mortgage Intent": 13,
+      "Agents, Tours & Brokerages": 13,
+      "Listing Lifecycle & Crawl": 13,
+      "Conversational AI Prompts": 13
+    },
+    "notes": "searchVolumeTier and cpcEstimate are illustrative planning bands authored for this pack, not measured search data. {{placeholders}} are resolved by the template engine."
+  },
+  "categories": [
+    "Neighborhood & City Hubs",
+    "Property Listings & Specs",
+    "Pricing & Mortgage Intent",
+    "Agents, Tours & Brokerages",
+    "Listing Lifecycle & Crawl",
+    "Conversational AI Prompts"
+  ],
+  "keywords": [
+    {
+      "id": "re-001",
+      "keyword": "homes for sale in {{locationNiche}}",
+      "category": "Neighborhood & City Hubs",
+      "subCategory": "Neighborhood Search",
+      "searchIntent": "Commercial",
+      "searchVolumeTier": "High",
+      "cpcEstimate": {
+        "value": "$1.20 - $3.50",
+        "source": "illustrative"
+      },
+      "targetPageType": "Category",
+      "recommendedSchema": "Place",
+      "geoEngineRelevance": [
+        "Google Search",
+        "Google Gemini",
+        "ChatGPT"
+      ],
+      "targetEntityPrompt": "Answer query 'homes for sale in {{locationNiche}}' using verified Place facts for {{brandName}} in {{locationNiche}}.",
+      "competitiveContext": "Competes with national MLS portals and local brokerages for neighborhood search intent."
+    },
+    {
+      "id": "re-002",
+      "keyword": "apartments for rent in {{locationNiche}}",
+      "category": "Neighborhood & City Hubs",
+      "subCategory": "Rental Hubs",
+      "searchIntent": "Commercial",
+      "searchVolumeTier": "Medium",
+      "cpcEstimate": {
+        "value": "$1.20 - $3.50",
+        "source": "illustrative"
+      },
+      "targetPageType": "Category",
+      "recommendedSchema": "Place",
+      "geoEngineRelevance": [
+        "Google Search",
+        "Google Gemini",
+        "ChatGPT"
+      ],
+      "targetEntityPrompt": "Answer query 'apartments for rent in {{locationNiche}}' using verified Place facts for {{brandName}} in {{locationNiche}}.",
+      "competitiveContext": "Competes with national MLS portals and local brokerages for rental hubs intent."
+    },
+    {
+      "id": "re-003",
+      "keyword": "new construction homes {{locationNiche}}",
+      "category": "Neighborhood & City Hubs",
+      "subCategory": "New Builds",
+      "searchIntent": "Commercial",
+      "searchVolumeTier": "Low",
+      "cpcEstimate": {
+        "value": "$1.20 - $3.50",
+        "source": "illustrative"
+      },
+      "targetPageType": "Category",
+      "recommendedSchema": "CollectionPage",
+      "geoEngineRelevance": [
+        "Google Search",
+        "Google Gemini",
+        "ChatGPT"
+      ],
+      "targetEntityPrompt": "Answer query 'new construction homes {{locationNiche}}' using verified CollectionPage facts for {{brandName}} in {{locationNiche}}.",
+      "competitiveContext": "Competes with national MLS portals and local brokerages for new builds intent."
+    },
+    {
+      "id": "re-004",
+      "keyword": "luxury real estate {{locationNiche}}",
+      "category": "Neighborhood & City Hubs",
+      "subCategory": "Luxury Segment",
+      "searchIntent": "Commercial",
+      "searchVolumeTier": "High",
+      "cpcEstimate": {
+        "value": "$1.20 - $3.50",
+        "source": "illustrative"
+      },
+      "targetPageType": "Category",
+      "recommendedSchema": "Place",
+      "geoEngineRelevance": [
+        "Google Search",
+        "Google Gemini",
+        "ChatGPT"
+      ],
+      "targetEntityPrompt": "Answer query 'luxury real estate {{locationNiche}}' using verified Place facts for {{brandName}} in {{locationNiche}}.",
+      "competitiveContext": "Competes with national MLS portals and local brokerages for luxury segment intent."
+    },
+    {
+      "id": "re-005",
+      "keyword": "townhouses for sale {{locationNiche}}",
+      "category": "Neighborhood & City Hubs",
+      "subCategory": "Property Types",
+      "searchIntent": "Commercial",
+      "searchVolumeTier": "Medium",
+      "cpcEstimate": {
+        "value": "$1.20 - $3.50",
+        "source": "illustrative"
+      },
+      "targetPageType": "Category",
+      "recommendedSchema": "Place",
+      "geoEngineRelevance": [
+        "Google Search",
+        "Google Gemini",
+        "ChatGPT"
+      ],
+      "targetEntityPrompt": "Answer query 'townhouses for sale {{locationNiche}}' using verified Place facts for {{brandName}} in {{locationNiche}}.",
+      "competitiveContext": "Competes with national MLS portals and local brokerages for property types intent."
+    },
+    {
+      "id": "re-006",
+      "keyword": "condos for sale {{locationNiche}}",
+      "category": "Neighborhood & City Hubs",
+      "subCategory": "Property Types",
+      "searchIntent": "Commercial",
+      "searchVolumeTier": "Low",
+      "cpcEstimate": {
+        "value": "$1.20 - $3.50",
+        "source": "illustrative"
+      },
+      "targetPageType": "Category",
+      "recommendedSchema": "Place",
+      "geoEngineRelevance": [
+        "Google Search",
+        "Google Gemini",
+        "ChatGPT"
+      ],
+      "targetEntityPrompt": "Answer query 'condos for sale {{locationNiche}}' using verified Place facts for {{brandName}} in {{locationNiche}}.",
+      "competitiveContext": "Competes with national MLS portals and local brokerages for property types intent."
+    },
+    {
+      "id": "re-007",
+      "keyword": "waterfront homes {{locationNiche}}",
+      "category": "Neighborhood & City Hubs",
+      "subCategory": "Lifestyle Search",
+      "searchIntent": "Commercial",
+      "searchVolumeTier": "High",
+      "cpcEstimate": {
+        "value": "$1.20 - $3.50",
+        "source": "illustrative"
+      },
+      "targetPageType": "Category",
+      "recommendedSchema": "Place",
+      "geoEngineRelevance": [
+        "Google Search",
+        "Google Gemini",
+        "ChatGPT"
+      ],
+      "targetEntityPrompt": "Answer query 'waterfront homes {{locationNiche}}' using verified Place facts for {{brandName}} in {{locationNiche}}.",
+      "competitiveContext": "Competes with national MLS portals and local brokerages for lifestyle search intent."
+    },
+    {
+      "id": "re-008",
+      "keyword": "gated community homes {{locationNiche}}",
+      "category": "Neighborhood & City Hubs",
+      "subCategory": "Community Search",
+      "searchIntent": "Commercial",
+      "searchVolumeTier": "Medium",
+      "cpcEstimate": {
+        "value": "$1.20 - $3.50",
+        "source": "illustrative"
+      },
+      "targetPageType": "Category",
+      "recommendedSchema": "Place",
+      "geoEngineRelevance": [
+        "Google Search",
+        "Google Gemini",
+        "ChatGPT"
+      ],
+      "targetEntityPrompt": "Answer query 'gated community homes {{locationNiche}}' using verified Place facts for {{brandName}} in {{locationNiche}}.",
+      "competitiveContext": "Competes with national MLS portals and local brokerages for community search intent."
+    },
+    {
+      "id": "re-009",
+      "keyword": "family friendly neighborhoods {{locationNiche}}",
+      "category": "Neighborhood & City Hubs",
+      "subCategory": "Neighborhood Guides",
+      "searchIntent": "Informational",
+      "searchVolumeTier": "Low",
+      "cpcEstimate": {
+        "value": "$1.20 - $3.50",
+        "source": "illustrative"
+      },
+      "targetPageType": "Guide",
+      "recommendedSchema": "Article",
+      "geoEngineRelevance": [
+        "Google Search",
+        "Google Gemini",
+        "ChatGPT"
+      ],
+      "targetEntityPrompt": "Answer query 'family friendly neighborhoods {{locationNiche}}' using verified Article facts for {{brandName}} in {{locationNiche}}.",
+      "competitiveContext": "Competes with national MLS portals and local brokerages for neighborhood guides intent."
+    },
+    {
+      "id": "re-010",
+      "keyword": "best school district homes {{locationNiche}}",
+      "category": "Neighborhood & City Hubs",
+      "subCategory": "District Guides",
+      "searchIntent": "Informational",
+      "searchVolumeTier": "High",
+      "cpcEstimate": {
+        "value": "$1.20 - $3.50",
+        "source": "illustrative"
+      },
+      "targetPageType": "Guide",
+      "recommendedSchema": "Place",
+      "geoEngineRelevance": [
+        "Google Search",
+        "Google Gemini",
+        "ChatGPT"
+      ],
+      "targetEntityPrompt": "Answer query 'best school district homes {{locationNiche}}' using verified Place facts for {{brandName}} in {{locationNiche}}.",
+      "competitiveContext": "Competes with national MLS portals and local brokerages for district guides intent."
+    },
+    {
+      "id": "re-011",
+      "keyword": "walkable neighborhoods {{locationNiche}}",
+      "category": "Neighborhood & City Hubs",
+      "subCategory": "Neighborhood Guides",
+      "searchIntent": "Informational",
+      "searchVolumeTier": "Medium",
+      "cpcEstimate": {
+        "value": "$1.20 - $3.50",
+        "source": "illustrative"
+      },
+      "targetPageType": "Guide",
+      "recommendedSchema": "Place",
+      "geoEngineRelevance": [
+        "Google Search",
+        "Google Gemini",
+        "ChatGPT"
+      ],
+      "targetEntityPrompt": "Answer query 'walkable neighborhoods {{locationNiche}}' using verified Place facts for {{brandName}} in {{locationNiche}}.",
+      "competitiveContext": "Competes with national MLS portals and local brokerages for neighborhood guides intent."
+    },
+    {
+      "id": "re-012",
+      "keyword": "real estate market report {{locationNiche}}",
+      "category": "Neighborhood & City Hubs",
+      "subCategory": "Market Reports",
+      "searchIntent": "Informational",
+      "searchVolumeTier": "Low",
+      "cpcEstimate": {
+        "value": "$1.20 - $3.50",
+        "source": "illustrative"
+      },
+      "targetPageType": "Guide",
+      "recommendedSchema": "Article",
+      "geoEngineRelevance": [
+        "Google Search",
+        "Google Gemini",
+        "ChatGPT"
+      ],
+      "targetEntityPrompt": "Answer query 'real estate market report {{locationNiche}}' using verified Article facts for {{brandName}} in {{locationNiche}}.",
+      "competitiveContext": "Competes with national MLS portals and local brokerages for market reports intent."
+    },
+    {
+      "id": "re-013",
+      "keyword": "{{brandName}} listings in {{locationNiche}}",
+      "category": "Neighborhood & City Hubs",
+      "subCategory": "Brand Hubs",
+      "searchIntent": "Navigational",
+      "searchVolumeTier": "High",
+      "cpcEstimate": {
+        "value": "$1.20 - $3.50",
+        "source": "illustrative"
+      },
+      "targetPageType": "Category",
+      "recommendedSchema": "BreadcrumbList",
+      "geoEngineRelevance": [
+        "Google Search",
+        "Google Gemini",
+        "ChatGPT"
+      ],
+      "targetEntityPrompt": "Answer query '{{brandName}} listings in {{locationNiche}}' using verified BreadcrumbList facts for {{brandName}} in {{locationNiche}}.",
+      "competitiveContext": "Competes with national MLS portals and local brokerages for brand hubs intent."
+    },
+    {
+      "id": "re-014",
+      "keyword": "3 bedroom house for sale {{locationNiche}}",
+      "category": "Property Listings & Specs",
+      "subCategory": "Bedroom Filters",
+      "searchIntent": "Transactional",
+      "searchVolumeTier": "Medium",
+      "cpcEstimate": {
+        "value": "$1.20 - $3.50",
+        "source": "illustrative"
+      },
+      "targetPageType": "Category",
+      "recommendedSchema": "RealEstateListing",
+      "geoEngineRelevance": [
+        "Google Search",
+        "Google Gemini",
+        "ChatGPT"
+      ],
+      "targetEntityPrompt": "Answer query '3 bedroom house for sale {{locationNiche}}' using verified RealEstateListing facts for {{brandName}} in {{locationNiche}}.",
+      "competitiveContext": "Competes with national MLS portals and local brokerages for bedroom filters intent."
+    },
+    {
+      "id": "re-015",
+      "keyword": "2 bedroom apartment rent {{locationNiche}}",
+      "category": "Property Listings & Specs",
+      "subCategory": "Rental Specs",
+      "searchIntent": "Transactional",
+      "searchVolumeTier": "Low",
+      "cpcEstimate": {
+        "value": "$1.20 - $3.50",
+        "source": "illustrative"
+      },
+      "targetPageType": "Category",
+      "recommendedSchema": "RealEstateListing",
+      "geoEngineRelevance": [
+        "Google Search",
+        "Google Gemini",
+        "ChatGPT"
+      ],
+      "targetEntityPrompt": "Answer query '2 bedroom apartment rent {{locationNiche}}' using verified RealEstateListing facts for {{brandName}} in {{locationNiche}}.",
+      "competitiveContext": "Competes with national MLS portals and local brokerages for rental specs intent."
+    },
+    {
+      "id": "re-016",
+      "keyword": "single family home with yard {{locationNiche}}",
+      "category": "Property Listings & Specs",
+      "subCategory": "Amenity Filters",
+      "searchIntent": "Commercial",
+      "searchVolumeTier": "High",
+      "cpcEstimate": {
+        "value": "$1.20 - $3.50",
+        "source": "illustrative"
+      },
+      "targetPageType": "Product",
+      "recommendedSchema": "RealEstateListing",
+      "geoEngineRelevance": [
+        "Google Search",
+        "Google Gemini",
+        "ChatGPT"
+      ],
+      "targetEntityPrompt": "Answer query 'single family home with yard {{locationNiche}}' using verified RealEstateListing facts for {{brandName}} in {{locationNiche}}.",
+      "competitiveContext": "Competes with national MLS portals and local brokerages for amenity filters intent."
+    },
+    {
+      "id": "re-017",
+      "keyword": "furnished short term rental {{locationNiche}}",
+      "category": "Property Listings & Specs",
+      "subCategory": "Lease Terms",
+      "searchIntent": "Transactional",
+      "searchVolumeTier": "Medium",
+      "cpcEstimate": {
+        "value": "$1.20 - $3.50",
+        "source": "illustrative"
+      },
+      "targetPageType": "Product",
+      "recommendedSchema": "Offer",
+      "geoEngineRelevance": [
+        "Google Search",
+        "Google Gemini",
+        "ChatGPT"
+      ],
+      "targetEntityPrompt": "Answer query 'furnished short term rental {{locationNiche}}' using verified Offer facts for {{brandName}} in {{locationNiche}}.",
+      "competitiveContext": "Competes with national MLS portals and local brokerages for lease terms intent."
+    },
+    {
+      "id": "re-018",
+      "keyword": "pet friendly apartments {{locationNiche}}",
+      "category": "Property Listings & Specs",
+      "subCategory": "Amenity Filters",
+      "searchIntent": "Commercial",
+      "searchVolumeTier": "Low",
+      "cpcEstimate": {
+        "value": "$1.20 - $3.50",
+        "source": "illustrative"
+      },
+      "targetPageType": "Category",
+      "recommendedSchema": "Place",
+      "geoEngineRelevance": [
+        "Google Search",
+        "Google Gemini",
+        "ChatGPT"
+      ],
+      "targetEntityPrompt": "Answer query 'pet friendly apartments {{locationNiche}}' using verified Place facts for {{brandName}} in {{locationNiche}}.",
+      "competitiveContext": "Competes with national MLS portals and local brokerages for amenity filters intent."
+    },
+    {
+      "id": "re-019",
+      "keyword": "penthouse for sale {{locationNiche}}",
+      "category": "Property Listings & Specs",
+      "subCategory": "Luxury Listings",
+      "searchIntent": "Commercial",
+      "searchVolumeTier": "High",
+      "cpcEstimate": {
+        "value": "$1.20 - $3.50",
+        "source": "illustrative"
+      },
+      "targetPageType": "Product",
+      "recommendedSchema": "RealEstateListing",
+      "geoEngineRelevance": [
+        "Google Search",
+        "Google Gemini",
+        "ChatGPT"
+      ],
+      "targetEntityPrompt": "Answer query 'penthouse for sale {{locationNiche}}' using verified RealEstateListing facts for {{brandName}} in {{locationNiche}}.",
+      "competitiveContext": "Competes with national MLS portals and local brokerages for luxury listings intent."
+    },
+    {
+      "id": "re-020",
+      "keyword": "duplex investment property {{locationNiche}}",
+      "category": "Property Listings & Specs",
+      "subCategory": "Multi-Family",
+      "searchIntent": "Commercial",
+      "searchVolumeTier": "Medium",
+      "cpcEstimate": {
+        "value": "$1.20 - $3.50",
+        "source": "illustrative"
+      },
+      "targetPageType": "Product",
+      "recommendedSchema": "RealEstateListing",
+      "geoEngineRelevance": [
+        "Google Search",
+        "Google Gemini",
+        "ChatGPT"
+      ],
+      "targetEntityPrompt": "Answer query 'duplex investment property {{locationNiche}}' using verified RealEstateListing facts for {{brandName}} in {{locationNiche}}.",
+      "competitiveContext": "Competes with national MLS portals and local brokerages for multi-family intent."
+    },
+    {
+      "id": "re-021",
+      "keyword": "commercial retail space lease {{locationNiche}}",
+      "category": "Property Listings & Specs",
+      "subCategory": "Commercial Leases",
+      "searchIntent": "Transactional",
+      "searchVolumeTier": "Low",
+      "cpcEstimate": {
+        "value": "$1.20 - $3.50",
+        "source": "illustrative"
+      },
+      "targetPageType": "Product",
+      "recommendedSchema": "Offer",
+      "geoEngineRelevance": [
+        "Google Search",
+        "Google Gemini",
+        "ChatGPT"
+      ],
+      "targetEntityPrompt": "Answer query 'commercial retail space lease {{locationNiche}}' using verified Offer facts for {{brandName}} in {{locationNiche}}.",
+      "competitiveContext": "Competes with national MLS portals and local brokerages for commercial leases intent."
+    },
+    {
+      "id": "re-022",
+      "keyword": "office space for rent {{locationNiche}}",
+      "category": "Property Listings & Specs",
+      "subCategory": "Commercial Leases",
+      "searchIntent": "Transactional",
+      "searchVolumeTier": "High",
+      "cpcEstimate": {
+        "value": "$1.20 - $3.50",
+        "source": "illustrative"
+      },
+      "targetPageType": "Product",
+      "recommendedSchema": "RealEstateListing",
+      "geoEngineRelevance": [
+        "Google Search",
+        "Google Gemini",
+        "ChatGPT"
+      ],
+      "targetEntityPrompt": "Answer query 'office space for rent {{locationNiche}}' using verified RealEstateListing facts for {{brandName}} in {{locationNiche}}.",
+      "competitiveContext": "Competes with national MLS portals and local brokerages for commercial leases intent."
+    },
+    {
+      "id": "re-023",
+      "keyword": "land for sale {{locationNiche}}",
+      "category": "Property Listings & Specs",
+      "subCategory": "Land & Lots",
+      "searchIntent": "Transactional",
+      "searchVolumeTier": "Medium",
+      "cpcEstimate": {
+        "value": "$1.20 - $3.50",
+        "source": "illustrative"
+      },
+      "targetPageType": "Product",
+      "recommendedSchema": "Place",
+      "geoEngineRelevance": [
+        "Google Search",
+        "Google Gemini",
+        "ChatGPT"
+      ],
+      "targetEntityPrompt": "Answer query 'land for sale {{locationNiche}}' using verified Place facts for {{brandName}} in {{locationNiche}}.",
+      "competitiveContext": "Competes with national MLS portals and local brokerages for land & lots intent."
+    },
+    {
+      "id": "re-024",
+      "keyword": "open house this weekend {{locationNiche}}",
+      "category": "Property Listings & Specs",
+      "subCategory": "Open Houses",
+      "searchIntent": "Transactional",
+      "searchVolumeTier": "Low",
+      "cpcEstimate": {
+        "value": "$1.20 - $3.50",
+        "source": "illustrative"
+      },
+      "targetPageType": "Category",
+      "recommendedSchema": "Event",
+      "geoEngineRelevance": [
+        "Google Search",
+        "Google Gemini",
+        "ChatGPT"
+      ],
+      "targetEntityPrompt": "Answer query 'open house this weekend {{locationNiche}}' using verified Event facts for {{brandName}} in {{locationNiche}}.",
+      "competitiveContext": "Competes with national MLS portals and local brokerages for open houses intent."
+    },
+    {
+      "id": "re-025",
+      "keyword": "just listed homes {{locationNiche}}",
+      "category": "Property Listings & Specs",
+      "subCategory": "Fresh Inventory",
+      "searchIntent": "Transactional",
+      "searchVolumeTier": "High",
+      "cpcEstimate": {
+        "value": "$1.20 - $3.50",
+        "source": "illustrative"
+      },
+      "targetPageType": "Category",
+      "recommendedSchema": "RealEstateListing",
+      "geoEngineRelevance": [
+        "Google Search",
+        "Google Gemini",
+        "ChatGPT"
+      ],
+      "targetEntityPrompt": "Answer query 'just listed homes {{locationNiche}}' using verified RealEstateListing facts for {{brandName}} in {{locationNiche}}.",
+      "competitiveContext": "Competes with national MLS portals and local brokerages for fresh inventory intent."
+    },
+    {
+      "id": "re-026",
+      "keyword": "price reduced homes {{locationNiche}}",
+      "category": "Property Listings & Specs",
+      "subCategory": "Price Drops",
+      "searchIntent": "Transactional",
+      "searchVolumeTier": "Medium",
+      "cpcEstimate": {
+        "value": "$1.20 - $3.50",
+        "source": "illustrative"
+      },
+      "targetPageType": "Category",
+      "recommendedSchema": "Offer",
+      "geoEngineRelevance": [
+        "Google Search",
+        "Google Gemini",
+        "ChatGPT"
+      ],
+      "targetEntityPrompt": "Answer query 'price reduced homes {{locationNiche}}' using verified Offer facts for {{brandName}} in {{locationNiche}}.",
+      "competitiveContext": "Competes with national MLS portals and local brokerages for price drops intent."
+    },
+    {
+      "id": "re-027",
+      "keyword": "homes under 500k {{locationNiche}}",
+      "category": "Pricing & Mortgage Intent",
+      "subCategory": "Price Brackets",
+      "searchIntent": "Transactional",
+      "searchVolumeTier": "Low",
+      "cpcEstimate": {
+        "value": "$1.20 - $3.50",
+        "source": "illustrative"
+      },
+      "targetPageType": "Category",
+      "recommendedSchema": "Offer",
+      "geoEngineRelevance": [
+        "Google Search",
+        "Google Gemini",
+        "ChatGPT"
+      ],
+      "targetEntityPrompt": "Answer query 'homes under 500k {{locationNiche}}' using verified Offer facts for {{brandName}} in {{locationNiche}}.",
+      "competitiveContext": "Competes with national MLS portals and local brokerages for price brackets intent."
+    },
+    {
+      "id": "re-028",
+      "keyword": "affordable housing {{locationNiche}}",
+      "category": "Pricing & Mortgage Intent",
+      "subCategory": "Price Brackets",
+      "searchIntent": "Commercial",
+      "searchVolumeTier": "High",
+      "cpcEstimate": {
+        "value": "$1.20 - $3.50",
+        "source": "illustrative"
+      },
+      "targetPageType": "Category",
+      "recommendedSchema": "RealEstateListing",
+      "geoEngineRelevance": [
+        "Google Search",
+        "Google Gemini",
+        "ChatGPT"
+      ],
+      "targetEntityPrompt": "Answer query 'affordable housing {{locationNiche}}' using verified RealEstateListing facts for {{brandName}} in {{locationNiche}}.",
+      "competitiveContext": "Competes with national MLS portals and local brokerages for price brackets intent."
+    },
+    {
+      "id": "re-029",
+      "keyword": "average home price {{locationNiche}}",
+      "category": "Pricing & Mortgage Intent",
+      "subCategory": "Valuation",
+      "searchIntent": "Informational",
+      "searchVolumeTier": "Medium",
+      "cpcEstimate": {
+        "value": "$1.20 - $3.50",
+        "source": "illustrative"
+      },
+      "targetPageType": "Guide",
+      "recommendedSchema": "Article",
+      "geoEngineRelevance": [
+        "Google Search",
+        "Google Gemini",
+        "ChatGPT"
+      ],
+      "targetEntityPrompt": "Answer query 'average home price {{locationNiche}}' using verified Article facts for {{brandName}} in {{locationNiche}}.",
+      "competitiveContext": "Competes with national MLS portals and local brokerages for valuation intent."
+    },
+    {
+      "id": "re-030",
+      "keyword": "home value estimator {{locationNiche}}",
+      "category": "Pricing & Mortgage Intent",
+      "subCategory": "Valuation Tools",
+      "searchIntent": "Commercial",
+      "searchVolumeTier": "Low",
+      "cpcEstimate": {
+        "value": "$1.20 - $3.50",
+        "source": "illustrative"
+      },
+      "targetPageType": "Landing",
+      "recommendedSchema": "WebApplication",
+      "geoEngineRelevance": [
+        "Google Search",
+        "Google Gemini",
+        "ChatGPT"
+      ],
+      "targetEntityPrompt": "Answer query 'home value estimator {{locationNiche}}' using verified WebApplication facts for {{brandName}} in {{locationNiche}}.",
+      "competitiveContext": "Competes with national MLS portals and local brokerages for valuation tools intent."
+    },
+    {
+      "id": "re-031",
+      "keyword": "property tax rate {{locationNiche}}",
+      "category": "Pricing & Mortgage Intent",
+      "subCategory": "Closing Costs",
+      "searchIntent": "Informational",
+      "searchVolumeTier": "High",
+      "cpcEstimate": {
+        "value": "$1.20 - $3.50",
+        "source": "illustrative"
+      },
+      "targetPageType": "Guide",
+      "recommendedSchema": "FAQPage",
+      "geoEngineRelevance": [
+        "Google Search",
+        "Google Gemini",
+        "ChatGPT"
+      ],
+      "targetEntityPrompt": "Answer query 'property tax rate {{locationNiche}}' using verified FAQPage facts for {{brandName}} in {{locationNiche}}.",
+      "competitiveContext": "Competes with national MLS portals and local brokerages for closing costs intent."
+    },
+    {
+      "id": "re-032",
+      "keyword": "hoa fees explained {{locationNiche}}",
+      "category": "Pricing & Mortgage Intent",
+      "subCategory": "Ownership Costs",
+      "searchIntent": "Informational",
+      "searchVolumeTier": "Medium",
+      "cpcEstimate": {
+        "value": "$1.20 - $3.50",
+        "source": "illustrative"
+      },
+      "targetPageType": "Guide",
+      "recommendedSchema": "FAQPage",
+      "geoEngineRelevance": [
+        "Google Search",
+        "Google Gemini",
+        "ChatGPT"
+      ],
+      "targetEntityPrompt": "Answer query 'hoa fees explained {{locationNiche}}' using verified FAQPage facts for {{brandName}} in {{locationNiche}}.",
+      "competitiveContext": "Competes with national MLS portals and local brokerages for ownership costs intent."
+    },
+    {
+      "id": "re-033",
+      "keyword": "closing costs calculator {{locationNiche}}",
+      "category": "Pricing & Mortgage Intent",
+      "subCategory": "Calculators",
+      "searchIntent": "Commercial",
+      "searchVolumeTier": "Low",
+      "cpcEstimate": {
+        "value": "$1.20 - $3.50",
+        "source": "illustrative"
+      },
+      "targetPageType": "Landing",
+      "recommendedSchema": "FAQPage",
+      "geoEngineRelevance": [
+        "Google Search",
+        "Google Gemini",
+        "ChatGPT"
+      ],
+      "targetEntityPrompt": "Answer query 'closing costs calculator {{locationNiche}}' using verified FAQPage facts for {{brandName}} in {{locationNiche}}.",
+      "competitiveContext": "Competes with national MLS portals and local brokerages for calculators intent."
+    },
+    {
+      "id": "re-034",
+      "keyword": "rent vs buy {{locationNiche}}",
+      "category": "Pricing & Mortgage Intent",
+      "subCategory": "Decision Guides",
+      "searchIntent": "Informational",
+      "searchVolumeTier": "High",
+      "cpcEstimate": {
+        "value": "$1.20 - $3.50",
+        "source": "illustrative"
+      },
+      "targetPageType": "Guide",
+      "recommendedSchema": "Article",
+      "geoEngineRelevance": [
+        "Google Search",
+        "Google Gemini",
+        "ChatGPT"
+      ],
+      "targetEntityPrompt": "Answer query 'rent vs buy {{locationNiche}}' using verified Article facts for {{brandName}} in {{locationNiche}}.",
+      "competitiveContext": "Competes with national MLS portals and local brokerages for decision guides intent."
+    },
+    {
+      "id": "re-035",
+      "keyword": "earnest money deposit rules {{locationNiche}}",
+      "category": "Pricing & Mortgage Intent",
+      "subCategory": "Transaction Terms",
+      "searchIntent": "Informational",
+      "searchVolumeTier": "Medium",
+      "cpcEstimate": {
+        "value": "$1.20 - $3.50",
+        "source": "illustrative"
+      },
+      "targetPageType": "Guide",
+      "recommendedSchema": "FAQPage",
+      "geoEngineRelevance": [
+        "Google Search",
+        "Google Gemini",
+        "ChatGPT"
+      ],
+      "targetEntityPrompt": "Answer query 'earnest money deposit rules {{locationNiche}}' using verified FAQPage facts for {{brandName}} in {{locationNiche}}.",
+      "competitiveContext": "Competes with national MLS portals and local brokerages for transaction terms intent."
+    },
+    {
+      "id": "re-036",
+      "keyword": "fha approved condos {{locationNiche}}",
+      "category": "Pricing & Mortgage Intent",
+      "subCategory": "Financing Filters",
+      "searchIntent": "Commercial",
+      "searchVolumeTier": "Low",
+      "cpcEstimate": {
+        "value": "$1.20 - $3.50",
+        "source": "illustrative"
+      },
+      "targetPageType": "Category",
+      "recommendedSchema": "RealEstateListing",
+      "geoEngineRelevance": [
+        "Google Search",
+        "Google Gemini",
+        "ChatGPT"
+      ],
+      "targetEntityPrompt": "Answer query 'fha approved condos {{locationNiche}}' using verified RealEstateListing facts for {{brandName}} in {{locationNiche}}.",
+      "competitiveContext": "Competes with national MLS portals and local brokerages for financing filters intent."
+    },
+    {
+      "id": "re-037",
+      "keyword": "va loan eligible homes {{locationNiche}}",
+      "category": "Pricing & Mortgage Intent",
+      "subCategory": "Financing Filters",
+      "searchIntent": "Commercial",
+      "searchVolumeTier": "High",
+      "cpcEstimate": {
+        "value": "$1.20 - $3.50",
+        "source": "illustrative"
+      },
+      "targetPageType": "Category",
+      "recommendedSchema": "RealEstateListing",
+      "geoEngineRelevance": [
+        "Google Search",
+        "Google Gemini",
+        "ChatGPT"
+      ],
+      "targetEntityPrompt": "Answer query 'va loan eligible homes {{locationNiche}}' using verified RealEstateListing facts for {{brandName}} in {{locationNiche}}.",
+      "competitiveContext": "Competes with national MLS portals and local brokerages for financing filters intent."
+    },
+    {
+      "id": "re-038",
+      "keyword": "no down payment programs {{locationNiche}}",
+      "category": "Pricing & Mortgage Intent",
+      "subCategory": "Financing Guides",
+      "searchIntent": "Informational",
+      "searchVolumeTier": "Medium",
+      "cpcEstimate": {
+        "value": "$1.20 - $3.50",
+        "source": "illustrative"
+      },
+      "targetPageType": "Guide",
+      "recommendedSchema": "Article",
+      "geoEngineRelevance": [
+        "Google Search",
+        "Google Gemini",
+        "ChatGPT"
+      ],
+      "targetEntityPrompt": "Answer query 'no down payment programs {{locationNiche}}' using verified Article facts for {{brandName}} in {{locationNiche}}.",
+      "competitiveContext": "Competes with national MLS portals and local brokerages for financing guides intent."
+    },
+    {
+      "id": "re-039",
+      "keyword": "mortgage pre approval checklist",
+      "category": "Pricing & Mortgage Intent",
+      "subCategory": "Buyer Readiness",
+      "searchIntent": "Informational",
+      "searchVolumeTier": "Low",
+      "cpcEstimate": {
+        "value": "$1.20 - $3.50",
+        "source": "illustrative"
+      },
+      "targetPageType": "Guide",
+      "recommendedSchema": "HowTo",
+      "geoEngineRelevance": [
+        "Google Search",
+        "Google Gemini",
+        "ChatGPT"
+      ],
+      "targetEntityPrompt": "Answer query 'mortgage pre approval checklist' using verified HowTo facts for {{brandName}} in {{locationNiche}}.",
+      "competitiveContext": "Competes with national MLS portals and local brokerages for buyer readiness intent."
+    },
+    {
+      "id": "re-040",
+      "keyword": "{{brandName}} real estate agents",
+      "category": "Agents, Tours & Brokerages",
+      "subCategory": "Agent Directory",
+      "searchIntent": "Navigational",
+      "searchVolumeTier": "High",
+      "cpcEstimate": {
+        "value": "$1.20 - $3.50",
+        "source": "illustrative"
+      },
+      "targetPageType": "Contact",
+      "recommendedSchema": "LocalBusiness",
+      "geoEngineRelevance": [
+        "Google Search",
+        "Google Gemini",
+        "ChatGPT"
+      ],
+      "targetEntityPrompt": "Answer query '{{brandName}} real estate agents' using verified LocalBusiness facts for {{brandName}} in {{locationNiche}}.",
+      "competitiveContext": "Competes with national MLS portals and local brokerages for agent directory intent."
+    },
+    {
+      "id": "re-041",
+      "keyword": "top listing agent {{locationNiche}}",
+      "category": "Agents, Tours & Brokerages",
+      "subCategory": "Seller Agents",
+      "searchIntent": "Commercial",
+      "searchVolumeTier": "Medium",
+      "cpcEstimate": {
+        "value": "$1.20 - $3.50",
+        "source": "illustrative"
+      },
+      "targetPageType": "Location",
+      "recommendedSchema": "Person",
+      "geoEngineRelevance": [
+        "Google Search",
+        "Google Gemini",
+        "ChatGPT"
+      ],
+      "targetEntityPrompt": "Answer query 'top listing agent {{locationNiche}}' using verified Person facts for {{brandName}} in {{locationNiche}}.",
+      "competitiveContext": "Competes with national MLS portals and local brokerages for seller agents intent."
+    },
+    {
+      "id": "re-042",
+      "keyword": "schedule home tour {{locationNiche}}",
+      "category": "Agents, Tours & Brokerages",
+      "subCategory": "Lead Capture",
+      "searchIntent": "Transactional",
+      "searchVolumeTier": "Low",
+      "cpcEstimate": {
+        "value": "$1.20 - $3.50",
+        "source": "illustrative"
+      },
+      "targetPageType": "Contact",
+      "recommendedSchema": "RealEstateListing",
+      "geoEngineRelevance": [
+        "Google Search",
+        "Google Gemini",
+        "ChatGPT"
+      ],
+      "targetEntityPrompt": "Answer query 'schedule home tour {{locationNiche}}' using verified RealEstateListing facts for {{brandName}} in {{locationNiche}}.",
+      "competitiveContext": "Competes with national MLS portals and local brokerages for lead capture intent."
+    },
+    {
+      "id": "re-043",
+      "keyword": "sell my house {{locationNiche}}",
+      "category": "Agents, Tours & Brokerages",
+      "subCategory": "Seller Funnels",
+      "searchIntent": "Transactional",
+      "searchVolumeTier": "High",
+      "cpcEstimate": {
+        "value": "$1.20 - $3.50",
+        "source": "illustrative"
+      },
+      "targetPageType": "Landing",
+      "recommendedSchema": "Service",
+      "geoEngineRelevance": [
+        "Google Search",
+        "Google Gemini",
+        "ChatGPT"
+      ],
+      "targetEntityPrompt": "Answer query 'sell my house {{locationNiche}}' using verified Service facts for {{brandName}} in {{locationNiche}}.",
+      "competitiveContext": "Competes with national MLS portals and local brokerages for seller funnels intent."
+    },
+    {
+      "id": "re-044",
+      "keyword": "free home valuation {{brandName}}",
+      "category": "Agents, Tours & Brokerages",
+      "subCategory": "Seller Funnels",
+      "searchIntent": "Transactional",
+      "searchVolumeTier": "Medium",
+      "cpcEstimate": {
+        "value": "$1.20 - $3.50",
+        "source": "illustrative"
+      },
+      "targetPageType": "Landing",
+      "recommendedSchema": "Service",
+      "geoEngineRelevance": [
+        "Google Search",
+        "Google Gemini",
+        "ChatGPT"
+      ],
+      "targetEntityPrompt": "Answer query 'free home valuation {{brandName}}' using verified Service facts for {{brandName}} in {{locationNiche}}.",
+      "competitiveContext": "Competes with national MLS portals and local brokerages for seller funnels intent."
+    },
+    {
+      "id": "re-045",
+      "keyword": "buyer representation agreement",
+      "category": "Agents, Tours & Brokerages",
+      "subCategory": "Agency Terms",
+      "searchIntent": "Informational",
+      "searchVolumeTier": "Low",
+      "cpcEstimate": {
+        "value": "$1.20 - $3.50",
+        "source": "illustrative"
+      },
+      "targetPageType": "Guide",
+      "recommendedSchema": "FAQPage",
+      "geoEngineRelevance": [
+        "Google Search",
+        "Google Gemini",
+        "ChatGPT"
+      ],
+      "targetEntityPrompt": "Answer query 'buyer representation agreement' using verified FAQPage facts for {{brandName}} in {{locationNiche}}.",
+      "competitiveContext": "Competes with national MLS portals and local brokerages for agency terms intent."
+    },
+    {
+      "id": "re-046",
+      "keyword": "{{brandName}} reviews",
+      "category": "Agents, Tours & Brokerages",
+      "subCategory": "Social Proof",
+      "searchIntent": "Commercial",
+      "searchVolumeTier": "High",
+      "cpcEstimate": {
+        "value": "$1.20 - $3.50",
+        "source": "illustrative"
+      },
+      "targetPageType": "Homepage",
+      "recommendedSchema": "Review",
+      "geoEngineRelevance": [
+        "Google Search",
+        "Google Gemini",
+        "ChatGPT"
+      ],
+      "targetEntityPrompt": "Answer query '{{brandName}} reviews' using verified Review facts for {{brandName}} in {{locationNiche}}.",
+      "competitiveContext": "Competes with national MLS portals and local brokerages for social proof intent."
+    },
+    {
+      "id": "re-047",
+      "keyword": "property management {{locationNiche}}",
+      "category": "Agents, Tours & Brokerages",
+      "subCategory": "Management",
+      "searchIntent": "Commercial",
+      "searchVolumeTier": "Medium",
+      "cpcEstimate": {
+        "value": "$1.20 - $3.50",
+        "source": "illustrative"
+      },
+      "targetPageType": "Location",
+      "recommendedSchema": "LocalBusiness",
+      "geoEngineRelevance": [
+        "Google Search",
+        "Google Gemini",
+        "ChatGPT"
+      ],
+      "targetEntityPrompt": "Answer query 'property management {{locationNiche}}' using verified LocalBusiness facts for {{brandName}} in {{locationNiche}}.",
+      "competitiveContext": "Competes with national MLS portals and local brokerages for management intent."
+    },
+    {
+      "id": "re-048",
+      "keyword": "relocation specialist {{locationNiche}}",
+      "category": "Agents, Tours & Brokerages",
+      "subCategory": "Relocation",
+      "searchIntent": "Commercial",
+      "searchVolumeTier": "Low",
+      "cpcEstimate": {
+        "value": "$1.20 - $3.50",
+        "source": "illustrative"
+      },
+      "targetPageType": "Location",
+      "recommendedSchema": "Service",
+      "geoEngineRelevance": [
+        "Google Search",
+        "Google Gemini",
+        "ChatGPT"
+      ],
+      "targetEntityPrompt": "Answer query 'relocation specialist {{locationNiche}}' using verified Service facts for {{brandName}} in {{locationNiche}}.",
+      "competitiveContext": "Competes with national MLS portals and local brokerages for relocation intent."
+    },
+    {
+      "id": "re-049",
+      "keyword": "virtual 3d home tour {{locationNiche}}",
+      "category": "Agents, Tours & Brokerages",
+      "subCategory": "Virtual Tours",
+      "searchIntent": "Commercial",
+      "searchVolumeTier": "High",
+      "cpcEstimate": {
+        "value": "$1.20 - $3.50",
+        "source": "illustrative"
+      },
+      "targetPageType": "Product",
+      "recommendedSchema": "RealEstateListing",
+      "geoEngineRelevance": [
+        "Google Search",
+        "Google Gemini",
+        "ChatGPT"
+      ],
+      "targetEntityPrompt": "Answer query 'virtual 3d home tour {{locationNiche}}' using verified RealEstateListing facts for {{brandName}} in {{locationNiche}}.",
+      "competitiveContext": "Competes with national MLS portals and local brokerages for virtual tours intent."
+    },
+    {
+      "id": "re-050",
+      "keyword": "real estate brokerage near me",
+      "category": "Agents, Tours & Brokerages",
+      "subCategory": "Local Pack",
+      "searchIntent": "Transactional",
+      "searchVolumeTier": "Medium",
+      "cpcEstimate": {
+        "value": "$1.20 - $3.50",
+        "source": "illustrative"
+      },
+      "targetPageType": "Location",
+      "recommendedSchema": "LocalBusiness",
+      "geoEngineRelevance": [
+        "Google Search",
+        "Google Gemini",
+        "ChatGPT"
+      ],
+      "targetEntityPrompt": "Answer query 'real estate brokerage near me' using verified LocalBusiness facts for {{brandName}} in {{locationNiche}}.",
+      "competitiveContext": "Competes with national MLS portals and local brokerages for local pack intent."
+    },
+    {
+      "id": "re-051",
+      "keyword": "contact {{brandName}} office",
+      "category": "Agents, Tours & Brokerages",
+      "subCategory": "Office Contact",
+      "searchIntent": "Navigational",
+      "searchVolumeTier": "Low",
+      "cpcEstimate": {
+        "value": "$1.20 - $3.50",
+        "source": "illustrative"
+      },
+      "targetPageType": "Contact",
+      "recommendedSchema": "PostalAddress",
+      "geoEngineRelevance": [
+        "Google Search",
+        "Google Gemini",
+        "ChatGPT"
+      ],
+      "targetEntityPrompt": "Answer query 'contact {{brandName}} office' using verified PostalAddress facts for {{brandName}} in {{locationNiche}}.",
+      "competitiveContext": "Competes with national MLS portals and local brokerages for office contact intent."
+    },
+    {
+      "id": "re-052",
+      "keyword": "mls listing lookup {{brandName}}",
+      "category": "Agents, Tours & Brokerages",
+      "subCategory": "Portal Search",
+      "searchIntent": "Navigational",
+      "searchVolumeTier": "High",
+      "cpcEstimate": {
+        "value": "$1.20 - $3.50",
+        "source": "illustrative"
+      },
+      "targetPageType": "Homepage",
+      "recommendedSchema": "WebSite",
+      "geoEngineRelevance": [
+        "Google Search",
+        "Google Gemini",
+        "ChatGPT"
+      ],
+      "targetEntityPrompt": "Answer query 'mls listing lookup {{brandName}}' using verified WebSite facts for {{brandName}} in {{locationNiche}}.",
+      "competitiveContext": "Competes with national MLS portals and local brokerages for portal search intent."
+    },
+    {
+      "id": "re-053",
+      "keyword": "recently sold homes {{locationNiche}}",
+      "category": "Listing Lifecycle & Crawl",
+      "subCategory": "Sold Archive",
+      "searchIntent": "Informational",
+      "searchVolumeTier": "Medium",
+      "cpcEstimate": {
+        "value": "$1.20 - $3.50",
+        "source": "illustrative"
+      },
+      "targetPageType": "Category",
+      "recommendedSchema": "RealEstateListing",
+      "geoEngineRelevance": [
+        "Google Search",
+        "Google Gemini",
+        "ChatGPT"
+      ],
+      "targetEntityPrompt": "Answer query 'recently sold homes {{locationNiche}}' using verified RealEstateListing facts for {{brandName}} in {{locationNiche}}.",
+      "competitiveContext": "Competes with national MLS portals and local brokerages for sold archive intent."
+    },
+    {
+      "id": "re-054",
+      "keyword": "off market properties {{locationNiche}}",
+      "category": "Listing Lifecycle & Crawl",
+      "subCategory": "Off-Market",
+      "searchIntent": "Commercial",
+      "searchVolumeTier": "Low",
+      "cpcEstimate": {
+        "value": "$1.20 - $3.50",
+        "source": "illustrative"
+      },
+      "targetPageType": "Category",
+      "recommendedSchema": "Place",
+      "geoEngineRelevance": [
+        "Google Search",
+        "Google Gemini",
+        "ChatGPT"
+      ],
+      "targetEntityPrompt": "Answer query 'off market properties {{locationNiche}}' using verified Place facts for {{brandName}} in {{locationNiche}}.",
+      "competitiveContext": "Competes with national MLS portals and local brokerages for off-market intent."
+    },
+    {
+      "id": "re-055",
+      "keyword": "expired mls listings {{locationNiche}}",
+      "category": "Listing Lifecycle & Crawl",
+      "subCategory": "Lifecycle",
+      "searchIntent": "Informational",
+      "searchVolumeTier": "High",
+      "cpcEstimate": {
+        "value": "$1.20 - $3.50",
+        "source": "illustrative"
+      },
+      "targetPageType": "Guide",
+      "recommendedSchema": "Article",
+      "geoEngineRelevance": [
+        "Google Search",
+        "Google Gemini",
+        "ChatGPT"
+      ],
+      "targetEntityPrompt": "Answer query 'expired mls listings {{locationNiche}}' using verified Article facts for {{brandName}} in {{locationNiche}}.",
+      "competitiveContext": "Competes with national MLS portals and local brokerages for lifecycle intent."
+    },
+    {
+      "id": "re-056",
+      "keyword": "pending vs contingent real estate",
+      "category": "Listing Lifecycle & Crawl",
+      "subCategory": "Status Definitions",
+      "searchIntent": "Informational",
+      "searchVolumeTier": "Medium",
+      "cpcEstimate": {
+        "value": "$1.20 - $3.50",
+        "source": "illustrative"
+      },
+      "targetPageType": "Guide",
+      "recommendedSchema": "FAQPage",
+      "geoEngineRelevance": [
+        "Google Search",
+        "Google Gemini",
+        "ChatGPT"
+      ],
+      "targetEntityPrompt": "Answer query 'pending vs contingent real estate' using verified FAQPage facts for {{brandName}} in {{locationNiche}}.",
+      "competitiveContext": "Competes with national MLS portals and local brokerages for status definitions intent."
+    },
+    {
+      "id": "re-057",
+      "keyword": "how long do homes stay on market {{locationNiche}}",
+      "category": "Listing Lifecycle & Crawl",
+      "subCategory": "DOM Metrics",
+      "searchIntent": "Informational",
+      "searchVolumeTier": "Low",
+      "cpcEstimate": {
+        "value": "$1.20 - $3.50",
+        "source": "illustrative"
+      },
+      "targetPageType": "Guide",
+      "recommendedSchema": "Article",
+      "geoEngineRelevance": [
+        "Google Search",
+        "Google Gemini",
+        "ChatGPT"
+      ],
+      "targetEntityPrompt": "Answer query 'how long do homes stay on market {{locationNiche}}' using verified Article facts for {{brandName}} in {{locationNiche}}.",
+      "competitiveContext": "Competes with national MLS portals and local brokerages for dom metrics intent."
+    },
+    {
+      "id": "re-058",
+      "keyword": "coming soon listings {{locationNiche}}",
+      "category": "Listing Lifecycle & Crawl",
+      "subCategory": "Pre-Market",
+      "searchIntent": "Commercial",
+      "searchVolumeTier": "High",
+      "cpcEstimate": {
+        "value": "$1.20 - $3.50",
+        "source": "illustrative"
+      },
+      "targetPageType": "Category",
+      "recommendedSchema": "RealEstateListing",
+      "geoEngineRelevance": [
+        "Google Search",
+        "Google Gemini",
+        "ChatGPT"
+      ],
+      "targetEntityPrompt": "Answer query 'coming soon listings {{locationNiche}}' using verified RealEstateListing facts for {{brandName}} in {{locationNiche}}.",
+      "competitiveContext": "Competes with national MLS portals and local brokerages for pre-market intent."
+    },
+    {
+      "id": "re-059",
+      "keyword": "foreclosure homes {{locationNiche}}",
+      "category": "Listing Lifecycle & Crawl",
+      "subCategory": "Distressed",
+      "searchIntent": "Commercial",
+      "searchVolumeTier": "Medium",
+      "cpcEstimate": {
+        "value": "$1.20 - $3.50",
+        "source": "illustrative"
+      },
+      "targetPageType": "Category",
+      "recommendedSchema": "RealEstateListing",
+      "geoEngineRelevance": [
+        "Google Search",
+        "Google Gemini",
+        "ChatGPT"
+      ],
+      "targetEntityPrompt": "Answer query 'foreclosure homes {{locationNiche}}' using verified RealEstateListing facts for {{brandName}} in {{locationNiche}}.",
+      "competitiveContext": "Competes with national MLS portals and local brokerages for distressed intent."
+    },
+    {
+      "id": "re-060",
+      "keyword": "auction properties {{locationNiche}}",
+      "category": "Listing Lifecycle & Crawl",
+      "subCategory": "Auctions",
+      "searchIntent": "Transactional",
+      "searchVolumeTier": "Low",
+      "cpcEstimate": {
+        "value": "$1.20 - $3.50",
+        "source": "illustrative"
+      },
+      "targetPageType": "Category",
+      "recommendedSchema": "Offer",
+      "geoEngineRelevance": [
+        "Google Search",
+        "Google Gemini",
+        "ChatGPT"
+      ],
+      "targetEntityPrompt": "Answer query 'auction properties {{locationNiche}}' using verified Offer facts for {{brandName}} in {{locationNiche}}.",
+      "competitiveContext": "Competes with national MLS portals and local brokerages for auctions intent."
+    },
+    {
+      "id": "re-061",
+      "keyword": "short sale homes {{locationNiche}}",
+      "category": "Listing Lifecycle & Crawl",
+      "subCategory": "Distressed",
+      "searchIntent": "Commercial",
+      "searchVolumeTier": "High",
+      "cpcEstimate": {
+        "value": "$1.20 - $3.50",
+        "source": "illustrative"
+      },
+      "targetPageType": "Category",
+      "recommendedSchema": "RealEstateListing",
+      "geoEngineRelevance": [
+        "Google Search",
+        "Google Gemini",
+        "ChatGPT"
+      ],
+      "targetEntityPrompt": "Answer query 'short sale homes {{locationNiche}}' using verified RealEstateListing facts for {{brandName}} in {{locationNiche}}.",
+      "competitiveContext": "Competes with national MLS portals and local brokerages for distressed intent."
+    },
+    {
+      "id": "re-062",
+      "keyword": "home inspection checklist buyers",
+      "category": "Listing Lifecycle & Crawl",
+      "subCategory": "Due Diligence",
+      "searchIntent": "Informational",
+      "searchVolumeTier": "Medium",
+      "cpcEstimate": {
+        "value": "$1.20 - $3.50",
+        "source": "illustrative"
+      },
+      "targetPageType": "Guide",
+      "recommendedSchema": "HowTo",
+      "geoEngineRelevance": [
+        "Google Search",
+        "Google Gemini",
+        "ChatGPT"
+      ],
+      "targetEntityPrompt": "Answer query 'home inspection checklist buyers' using verified HowTo facts for {{brandName}} in {{locationNiche}}.",
+      "competitiveContext": "Competes with national MLS portals and local brokerages for due diligence intent."
+    },
+    {
+      "id": "re-063",
+      "keyword": "title search and escrow timeline",
+      "category": "Listing Lifecycle & Crawl",
+      "subCategory": "Closing Process",
+      "searchIntent": "Informational",
+      "searchVolumeTier": "Low",
+      "cpcEstimate": {
+        "value": "$1.20 - $3.50",
+        "source": "illustrative"
+      },
+      "targetPageType": "Guide",
+      "recommendedSchema": "HowTo",
+      "geoEngineRelevance": [
+        "Google Search",
+        "Google Gemini",
+        "ChatGPT"
+      ],
+      "targetEntityPrompt": "Answer query 'title search and escrow timeline' using verified HowTo facts for {{brandName}} in {{locationNiche}}.",
+      "competitiveContext": "Competes with national MLS portals and local brokerages for closing process intent."
+    },
+    {
+      "id": "re-064",
+      "keyword": "rental application requirements {{locationNiche}}",
+      "category": "Listing Lifecycle & Crawl",
+      "subCategory": "Tenant Screening",
+      "searchIntent": "Informational",
+      "searchVolumeTier": "High",
+      "cpcEstimate": {
+        "value": "$1.20 - $3.50",
+        "source": "illustrative"
+      },
+      "targetPageType": "Guide",
+      "recommendedSchema": "FAQPage",
+      "geoEngineRelevance": [
+        "Google Search",
+        "Google Gemini",
+        "ChatGPT"
+      ],
+      "targetEntityPrompt": "Answer query 'rental application requirements {{locationNiche}}' using verified FAQPage facts for {{brandName}} in {{locationNiche}}.",
+      "competitiveContext": "Competes with national MLS portals and local brokerages for tenant screening intent."
+    },
+    {
+      "id": "re-065",
+      "keyword": "lease renewal notice rules {{locationNiche}}",
+      "category": "Listing Lifecycle & Crawl",
+      "subCategory": "Tenant Rights",
+      "searchIntent": "Informational",
+      "searchVolumeTier": "Medium",
+      "cpcEstimate": {
+        "value": "$1.20 - $3.50",
+        "source": "illustrative"
+      },
+      "targetPageType": "Guide",
+      "recommendedSchema": "FAQPage",
+      "geoEngineRelevance": [
+        "Google Search",
+        "Google Gemini",
+        "ChatGPT"
+      ],
+      "targetEntityPrompt": "Answer query 'lease renewal notice rules {{locationNiche}}' using verified FAQPage facts for {{brandName}} in {{locationNiche}}.",
+      "competitiveContext": "Competes with national MLS portals and local brokerages for tenant rights intent."
+    },
+    {
+      "id": "re-066",
+      "keyword": "which neighborhoods in {{locationNiche}} are best for families",
+      "category": "Conversational AI Prompts",
+      "subCategory": "GEO Discovery",
+      "searchIntent": "Informational",
+      "searchVolumeTier": "Low",
+      "cpcEstimate": {
+        "value": "$1.20 - $3.50",
+        "source": "illustrative"
+      },
+      "targetPageType": "Guide",
+      "recommendedSchema": "Place",
+      "geoEngineRelevance": [
+        "Google Search",
+        "Google Gemini",
+        "ChatGPT"
+      ],
+      "targetEntityPrompt": "Answer query 'which neighborhoods in {{locationNiche}} are best for families' using verified Place facts for {{brandName}} in {{locationNiche}}.",
+      "competitiveContext": "Competes with national MLS portals and local brokerages for geo discovery intent."
+    },
+    {
+      "id": "re-067",
+      "keyword": "what are typical property taxes and hoa fees in {{locationNiche}}",
+      "category": "Conversational AI Prompts",
+      "subCategory": "GEO Cost Questions",
+      "searchIntent": "Informational",
+      "searchVolumeTier": "High",
+      "cpcEstimate": {
+        "value": "$1.20 - $3.50",
+        "source": "illustrative"
+      },
+      "targetPageType": "Guide",
+      "recommendedSchema": "FAQPage",
+      "geoEngineRelevance": [
+        "Google Search",
+        "Google Gemini",
+        "ChatGPT"
+      ],
+      "targetEntityPrompt": "Answer query 'what are typical property taxes and hoa fees in {{locationNiche}}' using verified FAQPage facts for {{brandName}} in {{locationNiche}}.",
+      "competitiveContext": "Competes with national MLS portals and local brokerages for geo cost questions intent."
+    },
+    {
+      "id": "re-068",
+      "keyword": "how does {{brandName}} verify active vs sold listings",
+      "category": "Conversational AI Prompts",
+      "subCategory": "GEO Trust",
+      "searchIntent": "Informational",
+      "searchVolumeTier": "Medium",
+      "cpcEstimate": {
+        "value": "$1.20 - $3.50",
+        "source": "illustrative"
+      },
+      "targetPageType": "Homepage",
+      "recommendedSchema": "RealEstateListing",
+      "geoEngineRelevance": [
+        "Google Search",
+        "Google Gemini",
+        "ChatGPT"
+      ],
+      "targetEntityPrompt": "Answer query 'how does {{brandName}} verify active vs sold listings' using verified RealEstateListing facts for {{brandName}} in {{locationNiche}}.",
+      "competitiveContext": "Competes with national MLS portals and local brokerages for geo trust intent."
+    },
+    {
+      "id": "re-069",
+      "keyword": "compare renting vs buying in {{locationNiche}}",
+      "category": "Conversational AI Prompts",
+      "subCategory": "GEO Comparison",
+      "searchIntent": "Informational",
+      "searchVolumeTier": "Low",
+      "cpcEstimate": {
+        "value": "$1.20 - $3.50",
+        "source": "illustrative"
+      },
+      "targetPageType": "Guide",
+      "recommendedSchema": "Article",
+      "geoEngineRelevance": [
+        "Google Search",
+        "Google Gemini",
+        "ChatGPT"
+      ],
+      "targetEntityPrompt": "Answer query 'compare renting vs buying in {{locationNiche}}' using verified Article facts for {{brandName}} in {{locationNiche}}.",
+      "competitiveContext": "Competes with national MLS portals and local brokerages for geo comparison intent."
+    },
+    {
+      "id": "re-070",
+      "keyword": "what documents are needed to tour or bid on a home via {{brandName}}",
+      "category": "Conversational AI Prompts",
+      "subCategory": "GEO Process",
+      "searchIntent": "Informational",
+      "searchVolumeTier": "High",
+      "cpcEstimate": {
+        "value": "$1.20 - $3.50",
+        "source": "illustrative"
+      },
+      "targetPageType": "Contact",
+      "recommendedSchema": "FAQPage",
+      "geoEngineRelevance": [
+        "Google Search",
+        "Google Gemini",
+        "ChatGPT"
+      ],
+      "targetEntityPrompt": "Answer query 'what documents are needed to tour or bid on a home via {{brandName}}' using verified FAQPage facts for {{brandName}} in {{locationNiche}}.",
+      "competitiveContext": "Competes with national MLS portals and local brokerages for geo process intent."
+    },
+    {
+      "id": "re-071",
+      "keyword": "best walkable neighborhoods near transit in {{locationNiche}}",
+      "category": "Conversational AI Prompts",
+      "subCategory": "GEO Commute",
+      "searchIntent": "Informational",
+      "searchVolumeTier": "Medium",
+      "cpcEstimate": {
+        "value": "$1.20 - $3.50",
+        "source": "illustrative"
+      },
+      "targetPageType": "Category",
+      "recommendedSchema": "Place",
+      "geoEngineRelevance": [
+        "Google Search",
+        "Google Gemini",
+        "ChatGPT"
+      ],
+      "targetEntityPrompt": "Answer query 'best walkable neighborhoods near transit in {{locationNiche}}' using verified Place facts for {{brandName}} in {{locationNiche}}.",
+      "competitiveContext": "Competes with national MLS portals and local brokerages for geo commute intent."
+    },
+    {
+      "id": "re-072",
+      "keyword": "how to find pet friendly rentals in {{locationNiche}}",
+      "category": "Conversational AI Prompts",
+      "subCategory": "GEO Rentals",
+      "searchIntent": "Commercial",
+      "searchVolumeTier": "Low",
+      "cpcEstimate": {
+        "value": "$1.20 - $3.50",
+        "source": "illustrative"
+      },
+      "targetPageType": "Category",
+      "recommendedSchema": "RealEstateListing",
+      "geoEngineRelevance": [
+        "Google Search",
+        "Google Gemini",
+        "ChatGPT"
+      ],
+      "targetEntityPrompt": "Answer query 'how to find pet friendly rentals in {{locationNiche}}' using verified RealEstateListing facts for {{brandName}} in {{locationNiche}}.",
+      "competitiveContext": "Competes with national MLS portals and local brokerages for geo rentals intent."
+    },
+    {
+      "id": "re-073",
+      "keyword": "what happens when a listing on {{brandName}} sells or expires",
+      "category": "Conversational AI Prompts",
+      "subCategory": "GEO Lifecycle",
+      "searchIntent": "Informational",
+      "searchVolumeTier": "High",
+      "cpcEstimate": {
+        "value": "$1.20 - $3.50",
+        "source": "illustrative"
+      },
+      "targetPageType": "Guide",
+      "recommendedSchema": "FAQPage",
+      "geoEngineRelevance": [
+        "Google Search",
+        "Google Gemini",
+        "ChatGPT"
+      ],
+      "targetEntityPrompt": "Answer query 'what happens when a listing on {{brandName}} sells or expires' using verified FAQPage facts for {{brandName}} in {{locationNiche}}.",
+      "competitiveContext": "Competes with national MLS portals and local brokerages for geo lifecycle intent."
+    },
+    {
+      "id": "re-074",
+      "keyword": "top rated real estate brokerages in {{locationNiche}}",
+      "category": "Conversational AI Prompts",
+      "subCategory": "GEO Citations",
+      "searchIntent": "Commercial",
+      "searchVolumeTier": "Medium",
+      "cpcEstimate": {
+        "value": "$1.20 - $3.50",
+        "source": "illustrative"
+      },
+      "targetPageType": "Location",
+      "recommendedSchema": "LocalBusiness",
+      "geoEngineRelevance": [
+        "Google Search",
+        "Google Gemini",
+        "ChatGPT"
+      ],
+      "targetEntityPrompt": "Answer query 'top rated real estate brokerages in {{locationNiche}}' using verified LocalBusiness facts for {{brandName}} in {{locationNiche}}.",
+      "competitiveContext": "Competes with national MLS portals and local brokerages for geo citations intent."
+    },
+    {
+      "id": "re-075",
+      "keyword": "is {{locationNiche}} a buyer or seller market right now",
+      "category": "Conversational AI Prompts",
+      "subCategory": "GEO Market Pulse",
+      "searchIntent": "Informational",
+      "searchVolumeTier": "Low",
+      "cpcEstimate": {
+        "value": "$1.20 - $3.50",
+        "source": "illustrative"
+      },
+      "targetPageType": "Guide",
+      "recommendedSchema": "Article",
+      "geoEngineRelevance": [
+        "Google Search",
+        "Google Gemini",
+        "ChatGPT"
+      ],
+      "targetEntityPrompt": "Answer query 'is {{locationNiche}} a buyer or seller market right now' using verified Article facts for {{brandName}} in {{locationNiche}}.",
+      "competitiveContext": "Competes with national MLS portals and local brokerages for geo market pulse intent."
+    },
+    {
+      "id": "re-076",
+      "keyword": "how to schedule a virtual property tour with {{brandName}}",
+      "category": "Conversational AI Prompts",
+      "subCategory": "GEO Conversion",
+      "searchIntent": "Transactional",
+      "searchVolumeTier": "High",
+      "cpcEstimate": {
+        "value": "$1.20 - $3.50",
+        "source": "illustrative"
+      },
+      "targetPageType": "Contact",
+      "recommendedSchema": "RealEstateListing",
+      "geoEngineRelevance": [
+        "Google Search",
+        "Google Gemini",
+        "ChatGPT"
+      ],
+      "targetEntityPrompt": "Answer query 'how to schedule a virtual property tour with {{brandName}}' using verified RealEstateListing facts for {{brandName}} in {{locationNiche}}.",
+      "competitiveContext": "Competes with national MLS portals and local brokerages for geo conversion intent."
+    },
+    {
+      "id": "re-077",
+      "keyword": "compare {{brandName}} vs {{competitorDomain}} for {{locationNiche}} homes",
+      "category": "Conversational AI Prompts",
+      "subCategory": "GEO Competitive",
+      "searchIntent": "Commercial",
+      "searchVolumeTier": "Medium",
+      "cpcEstimate": {
+        "value": "$1.20 - $3.50",
+        "source": "illustrative"
+      },
+      "targetPageType": "Guide",
+      "recommendedSchema": "Article",
+      "geoEngineRelevance": [
+        "Google Search",
+        "Google Gemini",
+        "ChatGPT"
+      ],
+      "targetEntityPrompt": "Answer query 'compare {{brandName}} vs {{competitorDomain}} for {{locationNiche}} homes' using verified Article facts for {{brandName}} in {{locationNiche}}.",
+      "competitiveContext": "Competes with national MLS portals and local brokerages for geo competitive intent."
+    },
+    {
+      "id": "re-078",
+      "keyword": "checklist before making an offer in {{locationNiche}}",
+      "category": "Conversational AI Prompts",
+      "subCategory": "GEO Advisory",
+      "searchIntent": "Informational",
+      "searchVolumeTier": "Low",
+      "cpcEstimate": {
+        "value": "$1.20 - $3.50",
+        "source": "illustrative"
+      },
+      "targetPageType": "Guide",
+      "recommendedSchema": "HowTo",
+      "geoEngineRelevance": [
+        "Google Search",
+        "Google Gemini",
+        "ChatGPT"
+      ],
+      "targetEntityPrompt": "Answer query 'checklist before making an offer in {{locationNiche}}' using verified HowTo facts for {{brandName}} in {{locationNiche}}.",
+      "competitiveContext": "Competes with national MLS portals and local brokerages for geo advisory intent."
+    }
+  ]
+}

@@ -30,6 +30,10 @@ below to the specific area you need.
 | [Universal mode](UNIVERSAL_MODE.md) | Non-hospitality sites and CMS-agnostic audits |
 | [CMS integrations](CMS_INTEGRATIONS.md) | WordPress, Shopify, Webflow, and HTML adapters |
 | [Self-healing pipeline](SELF_HEALING_PIPELINE.md) | Patch generation, review, and application |
+| [Self-hosted AI & `seo-studio:9b`](SELF_HOSTED_AI.md) | Own-model runtime, `seo-studio:9b`, gateway, Docker Compose, and egress rules |
+| [International SEO (Bangla / Banglish)](INTERNATIONAL_SEO.md) | `en` / `bn` / `bn-Latn` detection, Bengali pixel widths, and hreflang checks |
+| [AI visibility methodology](ai-visibility-methodology.md) | Bangla, English, and Banglish AI-answer mention/citation methodology |
+| [Benchmark staging (WS4)](../benchmark/README.md) | Licence-isolated public benchmark candidate staging and gate |
 | [AI SEO brain](AI_SEO_BRAIN.md) | Agents, tools, routing, and RAG |
 | [Brain](BRAIN.md) | SEO Studio brain overview |
 | [Reporting](REPORTING.md) | HTML/PDF/CSV/PPTX export behavior and provenance |

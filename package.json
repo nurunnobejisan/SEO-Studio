@@ -14,6 +14,7 @@
     "preview:seo": "tsx scripts/seo-preview-cli.ts",
     "test:ts": "node --import tsx --test tests/ts/*.test.ts",
     "export:schemas": "tsx scripts/export-schemas.ts",
+    "schemas:check": "tsx scripts/export-schemas.ts --check",
     "export:json-schemas": "tsx scripts/export-json-schemas.ts",
     "widths:generate": "tsx scripts/generate-bengali-widths.ts",
     "widths:check": "tsx scripts/generate-bengali-widths.ts --check",

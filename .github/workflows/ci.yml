@@ -47,6 +47,8 @@ jobs:
         run: npm run lint
       - name: Validate training data (governance gate)
         run: npm run train:validate
+      - name: Verify Zod-to-JSON-Schema mirror (shared/schemas/)
+        run: npm run schemas:check
       - name: Unit tests (Vitest)
         run: npm test
       - name: SEO integrity linter (10 gates)

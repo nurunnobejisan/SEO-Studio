@@ -26,6 +26,36 @@ const SHARED_SCHEMAS = [
   "site-manifest.schema.json",
 ] as const;
 
+const CHECK_MODE = process.argv.includes("--check");
+
+if (CHECK_MODE) {
+  console.log("Checking shared JSON Schema mirror parity (schemas/ == shared/schemas/)...");
+  const drift: string[] = [];
+  for (const fileName of SHARED_SCHEMAS) {
+    const sourcePath = path.join(sourceDir, fileName);
+    const targetPath = path.join(targetDir, fileName);
+    if (!fs.existsSync(sourcePath)) {
+      drift.push(`Missing canonical schema: schemas/${fileName}`);
+      continue;
+    }
+    if (!fs.existsSync(targetPath)) {
+      drift.push(`Missing mirrored schema: shared/schemas/${fileName} (run npm run export:schemas)`);
+      continue;
+    }
+    const expected = JSON.stringify(JSON.parse(fs.readFileSync(sourcePath, "utf8")) as unknown, null, 2) + "\n";
+    const actual = fs.readFileSync(targetPath, "utf8");
+    if (actual !== expected) {
+      drift.push(`Drifted mirror: shared/schemas/${fileName} differs from schemas/${fileName} (run npm run export:schemas)`);
+    }
+  }
+  if (drift.length > 0) {
+    console.error("❌ Schema mirror drift detected:\n" + drift.map((d) => `  - ${d}`).join("\n"));
+    process.exit(1);
+  }
+  console.log(`✔ All ${SHARED_SCHEMAS.length} mirrored JSON Schema contracts match schemas/.`);
+  process.exit(0);
+}
+
 fs.mkdirSync(targetDir, { recursive: true });
 
 console.log("Mirroring shared JSON Schema contracts from schemas/ → shared/schemas/ ...");

@@ -53,6 +53,8 @@ const { patch, validation, deferred } = await generateFixPatch(report, {
 
 ### 1. Multi-tier model router (`router.ts`)
 
+> **3.2.0 self-hosted runtime note:** `src/core/ai/models.ts` enforces a 100% self-hosted provider chain (`custom-model -> deterministic`) with zero hosted LLM request paths. Legacy hosted keys (`ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY`) are ignored; for local offline execution see [`docs/SELF_HOSTED_AI.md`](SELF_HOSTED_AI.md) (`seo-studio:9b` and `src/core/ai/offline-seo-model.ts`).
+
 | Tier | Tasks | Providers |
 | --- | --- | --- |
 | **Tier 1** (fast/cheap) | `structured_extraction`, `metadata_generation`, `alt_text_generation`, `schema_generation` | Gemini Flash, Groq Llama, SEO Studio tuned model |

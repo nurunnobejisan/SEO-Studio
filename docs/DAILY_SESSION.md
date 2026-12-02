@@ -61,7 +61,7 @@ GITHUB_TOKEN=github_pat_...                                    # fine-grained
 | `DAILY_SESSION_LEARN_REPO` | for note saving | Repository receiving learning notes |
 | `DAILY_SESSION_RESEARCH_REPO` | optional | Roadmap/notes the learning agent reads |
 | `GITHUB_TOKEN` | for writes | Server-side token: `Contents:RW`, `Pull requests:RW` |
-| `ANTHROPIC_API_KEY` or `GEMINI_API_KEY` | optional | AI-authored plans; without one the agent produces a deterministic plan from real repository inspection |
+| `AI_MODE` / `CUSTOM_MODEL_ENDPOINT` | optional | Self-hosted AI endpoint for authored plans; without one (or under `AI_MODE=deterministic`) the agent produces a deterministic plan from real repository inspection (`ANTHROPIC_API_KEY` / `GEMINI_API_KEY` are ignored in 3.2.0) |
 
 **Without any configuration** the dashboard still loads and shows the exact
 setup step for each phase — it never fabricates a repository.
