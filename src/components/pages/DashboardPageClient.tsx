@@ -18,8 +18,8 @@ import { TelemetryGrid } from "@/components/motion";
 import { useWorkspace } from "@/components/shell/WorkspaceContext";
 import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Input, Skeleton } from "@/components/ui/index";
 import {
+  buildCoreWebVitals,
   buildDistributionSeries,
-  buildMeasuredVitals,
   summarizeSeverityCounts,
 } from "@/lib/audit-view-model";
 import { TASKS_CONFIG } from "@/tasks/tasks.config";
@@ -287,7 +287,7 @@ export function DashboardPageClient() {
           className="lg:col-span-2"
           data={buildDistributionSeries(auditReport)}
         />
-        <VitalsBar desktop={buildMeasuredVitals(auditReport)} mobile={buildMeasuredVitals(auditReport)} />
+        <VitalsBar coreWebVitals={buildCoreWebVitals(auditReport)} />
       </section>
 
       {/* Row 3: Domain Metrics + Task Progress */}

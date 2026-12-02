@@ -83,6 +83,7 @@ const images = z.object({
   totalImages: z.number(),
   missingAltCount: z.number(),
   oversizedCount: z.number(),
+  unsizedCount: z.number().optional(),
   legacyFormatCount: z.number(),
   lazyLoadedCount: z.number(),
   optimizationOpportunityBytes: z.number(),
@@ -296,6 +297,27 @@ const geoAuditSchema: z.ZodType<GeoAuditReport> = z.object({
   provenance: geoProvenance,
 });
 
+const cwvMetricShare = z.object({
+  label: z.enum(["LCP", "INP", "CLS"]),
+  goodPct: z.number(),
+  needsWorkPct: z.number(),
+  poorPct: z.number(),
+  measuredValue: z.string(),
+});
+
+const cwvDeviceSnapshot = z.object({
+  device: z.enum(["desktop", "mobile"]),
+  provenance: z.enum(["measured", "estimated"]),
+  metrics: z.array(cwvMetricShare),
+});
+
+const coreWebVitalsSchema = z.object({
+  provenance: z.enum(["measured", "estimated"]),
+  source: z.enum(["crux-psi", "local-heuristic"]),
+  desktop: cwvDeviceSnapshot,
+  mobile: cwvDeviceSnapshot,
+});
+
 export const auditReportSchema = z.object({
   id: z.string(),
   targetUrl: z.string(),
@@ -322,6 +344,7 @@ export const auditReportSchema = z.object({
   schemaValidation,
   aiGeoVisibility,
   geoAudit: geoAuditSchema.nullable().optional(),
+  coreWebVitals: coreWebVitalsSchema.optional(),
   algorithmImpact,
   actionPlan: z.array(actionItem),
   dataProvenance,

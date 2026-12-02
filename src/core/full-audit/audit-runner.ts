@@ -33,12 +33,13 @@ import {
   generateAiVisibilityReport,
   generateKeywordSuggestions,
 } from "../open-seo/index.ts";
-import type {
+import {
   ActionItem,
   DataProvenanceReport,
   FullWebsiteAuditReport,
   SeverityLevel,
 } from "./types.ts";
+import { resolveCoreWebVitals, type PsiStrategyFetcher } from "./cwv.ts";
 
 const USER_AGENT = "SEO StudioSeoBot/3.0 (+https://seo-studio.ai/bot)";
 const FETCH_TIMEOUT_MS = 15000;
@@ -62,6 +63,8 @@ export interface AuditRunnerOptions {
   includeGeo?: boolean;
   /** Overrides ALLOW_SIMULATED_DATA for a single run (public audits force false). */
   allowSimulated?: boolean;
+  /** Optional PageSpeed Insights strategy fetcher override (for tests or custom transport). */
+  psiFetcher?: PsiStrategyFetcher;
 }
 
 function collectSchemaTypes(jsonLd: Array<{ "@type"?: string | string[] }>): string[] {
@@ -580,11 +583,39 @@ export async function runFullWebsiteAudit(
     weighted.reduce((sum, w) => sum + w.weight * w.value, 0) / (totalWeight || 1)
   );
 
+  const legacyFormatCount = snapshot.images.filter((img) =>
+    ["jpg", "jpeg", "png", "gif"].includes((img.format || "").toLowerCase())
+  ).length;
+  const unsizedCount = snapshot.images.filter(
+    (img) => img.width === null || img.height === null
+  ).length;
+
+  // 7b. Core Web Vitals (Desktop + Mobile via CrUX/PSI when available, otherwise distinct local models).
+  const coreWebVitals = await resolveCoreWebVitals({
+    targetUrl,
+    offline,
+    psiFetcher: options.psiFetcher,
+    localInput: {
+      responseTimeMs,
+      hasCompression,
+      totalImages: snapshot.images.length,
+      unsizedCount,
+      oversizedCount: 0,
+      legacyFormatCount,
+      scriptCount: snapshot.scriptSrcs.length,
+      wordCount: snapshot.wordCount,
+      hasViewportTag: snapshot.hasViewport,
+    },
+  });
+
   // 8. Provenance.
   const provenance: DataProvenanceReport = {
     measured: [
       "technicalHealth (status, response time, server, compression, security headers)",
       "crawlability (robots.txt, sitemaps, canonical, indexability signals, link counts)",
+      ...(coreWebVitals.provenance === "measured"
+        ? ["coreWebVitals (PageSpeed Insights CrUX desktop & mobile distributions)"]
+        : []),
       ...(geoAudit
         ? [
             "geoAudit.llmsTxt (llms.txt HTTP status, structure, links, size)",
@@ -597,12 +628,17 @@ export async function runFullWebsiteAudit(
       "images (counts, alt text, formats, lazy-loading)",
       "schemaValidation (JSON-LD types parsed from the page)",
     ],
-    estimated: includeGeo
-      ? [
-          "aiGeoVisibility.visibilityScore / geoAudit.citability.score (documented on-page heuristic)",
-          "geoAudit.drift (comparison against the previous local snapshot)",
-        ]
-      : [],
+    estimated: [
+      ...(coreWebVitals.provenance === "estimated"
+        ? ["coreWebVitals (distinct desktop broadband & 4G mobile crawl heuristic models)"]
+        : []),
+      ...(includeGeo
+        ? [
+            "aiGeoVisibility.visibilityScore / geoAudit.citability.score (documented on-page heuristic)",
+            "geoAudit.drift (comparison against the previous local snapshot)",
+          ]
+        : []),
+    ],
     unavailable: [
       ...(gscConnected && includeGsc ? [] : ["searchConsole (Google Search Console not connected)"]),
       "keywordsAndGaps (no keyword-volume provider connected)",
@@ -694,9 +730,8 @@ export async function runFullWebsiteAudit(
       totalImages: snapshot.images.length,
       missingAltCount: snapshot.images.filter((img) => !img.alt || !img.alt.trim()).length,
       oversizedCount: 0, // requires per-image byte size (not fetched)
-      legacyFormatCount: snapshot.images.filter((img) =>
-        ["jpg", "jpeg", "png", "gif"].includes((img.format || "").toLowerCase())
-      ).length,
+      unsizedCount,
+      legacyFormatCount,
       lazyLoadedCount: snapshot.images.filter((img) => (img.loading || "").toLowerCase() === "lazy").length,
       optimizationOpportunityBytes: 0, // unmeasured
     },
@@ -744,6 +779,7 @@ export async function runFullWebsiteAudit(
     },
     actionPlan: [...buildActionPlan(issues, 1), ...(geoAudit ? buildGeoActionPlan(geoAudit) : [])],
     geoAudit,
+    coreWebVitals,
     dataProvenance: provenance,
   };
 }

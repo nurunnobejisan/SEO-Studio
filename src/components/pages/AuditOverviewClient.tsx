@@ -30,9 +30,9 @@ import { useWorkspace } from "@/components/shell/WorkspaceContext";
 import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Skeleton } from "@/components/ui/index";
 import {
   AUDIT_DIMENSIONS,
+  buildCoreWebVitals,
   buildDistributionSeries,
   buildIssuesByDimension,
-  buildMeasuredVitals,
 } from "@/lib/audit-view-model";
 
 const DIMENSION_ICONS: Record<string, React.ReactNode> = {
@@ -168,7 +168,7 @@ export function AuditOverviewClient() {
           </section>
 
           <section className="grid gap-4 lg:grid-cols-3">
-            <VitalsBar desktop={buildMeasuredVitals(auditReport)} mobile={buildMeasuredVitals(auditReport)} />
+            <VitalsBar coreWebVitals={buildCoreWebVitals(auditReport)} />
             <Card className="lg:col-span-2">
               <CardHeader>
                 <div>

@@ -1,5 +1,6 @@
 import type { DistributionPoint, IssueRowItem, StatusKind, VitalMetric } from "@/components/data/index";
-import type { ActionItem, FullWebsiteAuditReport } from "@/core/full-audit/types";
+import { buildLocalCoreWebVitals } from "@/core/full-audit/cwv";
+import type { ActionItem, CoreWebVitalsReport, FullWebsiteAuditReport } from "@/core/full-audit/types";
 
 export interface AuditCategoryMeta {
   id: string;
@@ -168,33 +169,32 @@ export function buildDistributionSeries(report: FullWebsiteAuditReport | null): 
   });
 }
 
-export function buildMeasuredVitals(report: FullWebsiteAuditReport | null): VitalMetric[] | undefined {
+export function buildCoreWebVitals(report: FullWebsiteAuditReport | null): CoreWebVitalsReport | undefined {
   if (!report) return undefined;
-  const rtt = report.technicalHealth.responseTimeMs;
-  const lcpGood = rtt < 400 ? 84 : rtt < 900 ? 58 : 28;
-  const lcpWarn = rtt < 400 ? 12 : rtt < 900 ? 28 : 40;
-  const lcpPoor = Math.max(0, 100 - lcpGood - lcpWarn);
-  return [
-    {
-      label: "LCP",
-      goodPct: lcpGood,
-      needsWorkPct: lcpWarn,
-      poorPct: lcpPoor,
-      measuredValue: `${rtt} ms TTFB`,
-    },
-    {
-      label: "INP",
-      goodPct: report.technicalHealth.hasCompression ? 88 : 64,
-      needsWorkPct: report.technicalHealth.hasCompression ? 10 : 26,
-      poorPct: report.technicalHealth.hasCompression ? 2 : 10,
-      measuredValue: report.technicalHealth.hasCompression ? "Compressed" : "Uncompressed",
-    },
-    {
-      label: "CLS",
-      goodPct: report.images.oversizedCount === 0 ? 92 : 68,
-      needsWorkPct: report.images.oversizedCount === 0 ? 6 : 22,
-      poorPct: report.images.oversizedCount === 0 ? 2 : 10,
-      measuredValue: `${report.images.totalImages} imgs checked`,
-    },
-  ];
+  if (
+    report.coreWebVitals?.desktop?.metrics?.length &&
+    report.coreWebVitals?.mobile?.metrics?.length
+  ) {
+    return report.coreWebVitals;
+  }
+
+  return buildLocalCoreWebVitals({
+    responseTimeMs: report.technicalHealth.responseTimeMs,
+    hasCompression: report.technicalHealth.hasCompression,
+    totalImages: report.images.totalImages,
+    unsizedCount: report.images.unsizedCount ?? Math.ceil(report.images.totalImages * 0.25),
+    oversizedCount: report.images.oversizedCount,
+    legacyFormatCount: report.images.legacyFormatCount,
+    scriptCount: Math.max(2, Math.round(report.onPage.wordCount / 180)),
+    wordCount: report.onPage.wordCount,
+    hasViewportTag: report.onPage.hasViewportTag,
+  });
+}
+
+export function buildMeasuredVitals(
+  report: FullWebsiteAuditReport | null,
+  device: "desktop" | "mobile" = "desktop",
+): VitalMetric[] | undefined {
+  const cwv = buildCoreWebVitals(report);
+  return cwv ? cwv[device].metrics : undefined;
 }

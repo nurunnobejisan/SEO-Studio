@@ -90,9 +90,31 @@ export interface ImageAuditSummary {
   totalImages: number;
   missingAltCount: number;
   oversizedCount: number;
+  unsizedCount?: number;
   legacyFormatCount: number;
   lazyLoadedCount: number;
   optimizationOpportunityBytes: number;
+}
+
+export interface CoreWebVitalsMetricShare {
+  label: "LCP" | "INP" | "CLS";
+  goodPct: number;
+  needsWorkPct: number;
+  poorPct: number;
+  measuredValue: string;
+}
+
+export interface CoreWebVitalsDeviceSnapshot {
+  device: "desktop" | "mobile";
+  provenance: "measured" | "estimated";
+  metrics: CoreWebVitalsMetricShare[];
+}
+
+export interface CoreWebVitalsReport {
+  provenance: "measured" | "estimated";
+  source: "crux-psi" | "local-heuristic";
+  desktop: CoreWebVitalsDeviceSnapshot;
+  mobile: CoreWebVitalsDeviceSnapshot;
 }
 
 export interface GscPerformanceSummary {
@@ -213,6 +235,8 @@ export interface FullWebsiteAuditReport {
   aiGeoVisibility: AiGeoVisibilitySummary;
   /** Deterministic llms.txt / AI-crawler / citability / drift checks (null when GEO is disabled). */
   geoAudit?: GeoAuditReport | null;
+  /** Desktop vs Mobile Core Web Vitals (CrUX/PSI measured when available, otherwise distinct device heuristics). */
+  coreWebVitals?: CoreWebVitalsReport;
   algorithmImpact: AlgorithmImpactSummary;
   actionPlan: ActionItem[];
   /** Where each section's data came from (measured / estimated / unavailable). */

@@ -3,6 +3,7 @@
 import * as React from "react";
 import { Monitor, Smartphone } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/index";
+import type { CoreWebVitalsReport } from "@/core/full-audit/types";
 import { cn } from "@/lib/utils";
 import { ProvenanceBadge, type ProvenanceStatus } from "./ProvenanceBadge";
 
@@ -15,6 +16,7 @@ export interface VitalMetric {
 }
 
 export interface VitalsBarProps {
+  coreWebVitals?: CoreWebVitalsReport;
   desktop?: VitalMetric[];
   mobile?: VitalMetric[];
   provenance?: ProvenanceStatus;
@@ -22,13 +24,17 @@ export interface VitalsBarProps {
 }
 
 /**
- * 100% stacked horizontal Core Web Vitals bar with Desktop/Mobile toggle and semantic legend.
- * Shows an honest unmeasured state when no CrUX/field data has been recorded.
+ * 100% stacked horizontal Core Web Vitals bar with Desktop/Mobile toggle,
+ * smooth segment width transitions, percentage tooltips, and provenance badge.
  */
-export function VitalsBar({ desktop, mobile, provenance, className }: VitalsBarProps) {
-  const [mode, setMode] = React.useState<"desktop" | "mobile">("desktop");
-  const metrics = mode === "desktop" ? desktop : mobile;
+export function VitalsBar({ coreWebVitals, desktop, mobile, provenance, className }: VitalsBarProps) {
+  const [activeDevice, setActiveDevice] = React.useState<"desktop" | "mobile">("desktop");
+  const deviceSnapshot = coreWebVitals?.[activeDevice];
+  const metrics = deviceSnapshot?.metrics ?? (activeDevice === "desktop" ? desktop : mobile);
   const hasData = Boolean(metrics && metrics.length > 0);
+  const resolvedProvenance: ProvenanceStatus = !hasData
+    ? "unavailable"
+    : deviceSnapshot?.provenance ?? provenance ?? coreWebVitals?.provenance ?? "measured";
 
   return (
     <Card className={cn("flex flex-col justify-between", className)}>
@@ -37,19 +43,26 @@ export function VitalsBar({ desktop, mobile, provenance, className }: VitalsBarP
           <div className="flex flex-wrap items-center gap-2">
             <CardTitle>Core Web Vitals</CardTitle>
             <ProvenanceBadge
-              status={provenance ?? (hasData ? "measured" : "unavailable")}
+              status={resolvedProvenance}
               label="Core Web Vitals"
             />
           </div>
           <CardDescription>LCP, INP, and CLS share distribution</CardDescription>
         </div>
-        <div className="inline-flex rounded-sm border border-border bg-surface-2 p-0.5">
+        <div
+          role="group"
+          aria-label="Core Web Vitals device view"
+          className="inline-flex rounded-sm border border-border bg-surface-2 p-0.5"
+        >
           <button
             type="button"
-            onClick={() => setMode("desktop")}
+            aria-pressed={activeDevice === "desktop"}
+            onClick={() => setActiveDevice("desktop")}
             className={cn(
-              "inline-flex h-7 items-center gap-1 rounded-sm px-2 text-caption font-medium transition-colors",
-              mode === "desktop" ? "bg-surface text-text shadow-specular" : "text-text-muted hover:text-text"
+              "inline-flex h-7 items-center gap-1 rounded-sm px-2.5 text-caption font-medium transition-all duration-200",
+              activeDevice === "desktop"
+                ? "bg-surface text-text shadow-specular ring-1 ring-border/70"
+                : "text-text-muted hover:text-text"
             )}
           >
             <Monitor className="h-3.5 w-3.5" aria-hidden="true" />
@@ -57,10 +70,13 @@ export function VitalsBar({ desktop, mobile, provenance, className }: VitalsBarP
           </button>
           <button
             type="button"
-            onClick={() => setMode("mobile")}
+            aria-pressed={activeDevice === "mobile"}
+            onClick={() => setActiveDevice("mobile")}
             className={cn(
-              "inline-flex h-7 items-center gap-1 rounded-sm px-2 text-caption font-medium transition-colors",
-              mode === "mobile" ? "bg-surface text-text shadow-specular" : "text-text-muted hover:text-text"
+              "inline-flex h-7 items-center gap-1 rounded-sm px-2.5 text-caption font-medium transition-all duration-200",
+              activeDevice === "mobile"
+                ? "bg-surface text-text shadow-specular ring-1 ring-border/70"
+                : "text-text-muted hover:text-text"
             )}
           >
             <Smartphone className="h-3.5 w-3.5" aria-hidden="true" />
@@ -89,25 +105,41 @@ export function VitalsBar({ desktop, mobile, provenance, className }: VitalsBarP
               const g = (m.goodPct / total) * 100;
               const n = (m.needsWorkPct / total) * 100;
               const p = (m.poorPct / total) * 100;
+              const goodRounded = Math.round(g);
+              const needsRounded = Math.round(n);
+              const poorRounded = Math.round(p);
+              const tooltip = `Good: ${goodRounded}% · Needs improvement: ${needsRounded}% · Poor: ${poorRounded}%`;
+
               return (
                 <div key={m.label} className="space-y-1.5">
-                  <div className="flex items-center justify-between text-caption">
+                  <div className="flex items-center justify-between gap-2 text-caption">
                     <span className="font-medium text-text">{m.label}</span>
-                    <span className="nums text-text-muted">
-                      {m.measuredValue ? m.measuredValue : `${Math.round(g)}% good`}
+                    <span className="nums text-text-muted text-right">
+                      {m.measuredValue ? m.measuredValue : `${goodRounded}% good`}
                     </span>
                   </div>
-                  <svg
+                  <div
                     role="img"
-                    aria-label={`${m.label}: ${Math.round(g)}% good, ${Math.round(n)}% needs improvement, ${Math.round(p)}% poor`}
-                    viewBox="0 0 100 6"
-                    preserveAspectRatio="none"
-                    className="h-2.5 w-full overflow-hidden rounded-full bg-surface-2"
+                    aria-label={`${m.label}: ${goodRounded}% good, ${needsRounded}% needs improvement, ${poorRounded}% poor`}
+                    title={tooltip}
+                    className="flex h-2.5 w-full overflow-hidden rounded-full bg-surface-2"
                   >
-                    <rect x="0" y="0" width={g} height="6" fill="rgb(var(--success))" />
-                    <rect x={g} y="0" width={n} height="6" fill="rgb(var(--warning))" />
-                    <rect x={g + n} y="0" width={p} height="6" fill="rgb(var(--error))" />
-                  </svg>
+                    <div
+                      title={tooltip}
+                      style={{ width: `${g}%` }}
+                      className="h-full bg-success transition-all duration-300 ease-out"
+                    />
+                    <div
+                      title={tooltip}
+                      style={{ width: `${n}%` }}
+                      className="h-full bg-warning transition-all duration-300 ease-out"
+                    />
+                    <div
+                      title={tooltip}
+                      style={{ width: `${p}%` }}
+                      className="h-full bg-error transition-all duration-300 ease-out"
+                    />
+                  </div>
                 </div>
               );
             })}
