@@ -95,3 +95,16 @@ def test_python_model_matches_exported_schema(model_name: str, schema_file: str)
                 f"{model_name}.{name} default {fields[name]!r} does not match "
                 f"schema default {prop['default']!r}"
             )
+
+
+@pytest.mark.parametrize("schema_file", sorted(set(MODEL_TO_SCHEMA.values())))
+def test_shared_schema_mirror_matches_canonical_schemas(schema_file: str) -> None:
+    canonical_path = ROOT / "schemas" / schema_file
+    mirror_path = SCHEMA_DIR / schema_file
+    assert canonical_path.is_file(), f"missing canonical schema {canonical_path}"
+    assert mirror_path.is_file(), f"missing mirrored schema {mirror_path}"
+    canonical = json.loads(canonical_path.read_text(encoding="utf-8"))
+    mirror_raw = mirror_path.read_text(encoding="utf-8")
+    assert mirror_raw == json.dumps(canonical, indent=2) + "\n", (
+        f"shared/schemas/{schema_file} drifted from schemas/{schema_file}; run npm run export:schemas"
+    )

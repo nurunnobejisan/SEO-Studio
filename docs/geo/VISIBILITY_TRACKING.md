@@ -5,6 +5,8 @@ cites. This is a **measurement** layer; it is not a rank tracker.
 
 ## Provider matrix
 
+> **3.2.0 self-hosted & egress contract:** `src/core/visibility/adapters.ts` marks hosted provider adapters (`ChatGPT`, `Claude`, `Perplexity`, `Gemini`) `configured: false` / `unavailable` without making outbound calls, even if legacy env vars are present (`docs/SELF_HOSTED_AI.md` §8). Use CSV citation imports (`POST /api/visibility` with `csv`) or the Bangla/English/Banglish runner (`python/geo_visibility/`, `/api/ai-visibility/run`).
+
 | Surface | Key | Status |
 | --- | --- | --- |
 | ChatGPT | `OPENAI_API_KEY` | Adapter enabled when set |

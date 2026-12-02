@@ -49,7 +49,16 @@ export interface SeoTemplate {
   commonMistakes: CommonMistake[];
   kpiBenchmarks: KpiBenchmark[];
   contentMarkdown: string;
-  schemaType: "FAQPage" | "Article" | "Hotel" | "LocalBusiness" | "SoftwareApplication" | "HowTo";
+  schemaType:
+    | "FAQPage"
+    | "Article"
+    | "NewsArticle"
+    | "Hotel"
+    | "LocalBusiness"
+    | "Product"
+    | "RealEstateListing"
+    | "SoftwareApplication"
+    | "HowTo";
   relatedTemplateSlugs: string[];
 }
 

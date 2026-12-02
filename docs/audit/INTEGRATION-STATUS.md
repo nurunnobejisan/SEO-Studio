@@ -9,7 +9,7 @@
 
 | Integration Name | Category | Status | Auth Mechanism | Fallback Behavior |
 |---|---|---|---|---|
-| **Anthropic Claude (3.5 Sonnet)** | AI LLM | Configured via `ANTHROPIC_API_KEY` | Bearer Token | Unit test mock injector (`deps.callClaude`) |
+| **Self-Hosted AI (`seo-studio:9b` / Gateway)** | AI LLM | `AI_MODE=self` + `CUSTOM_MODEL_ENDPOINT` (`ANTHROPIC_API_KEY` ignored in 3.2.0) | Bearer Token (`CUSTOM_MODEL_API_KEY`) | Offline deterministic fallback (`source: "deterministic"`) |
 | **Supabase PostgreSQL** | Database | Configured via `SUPABASE_URL` | Service Role Key | Transparent in-memory store (`memoryProperties`, `memoryRuns`) |
 | **Google Workspace (Docs / Sheets / Slides)** | Workspace | Service Account Credentials | OAuth2 / Private Key | Local JSON & Base64 download manager |
 | **Google Search Console API** | Search Console | Service Account Credentials | OAuth2 / Scopes | Manual CSV ranking/query dropzone |

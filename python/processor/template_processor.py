@@ -52,6 +52,11 @@ class TemplateProcessor:
     # from render_all_templates() so the default batch never changes (issue #26).
     OPT_IN_TEMPLATE_FILES: dict[str, str] = {
         "hotel-booking-flow-local-seo-audit": "hotel-booking-flow-local-seo-audit.md",
+        "ecommerce-product-offer-audit": "ecommerce-product-offer-audit.md",
+        "saas-geo-llms-audit": "saas-geo-llms-audit.md",
+        "local-business-clinic-nap-audit": "local-business-clinic-nap-audit.md",
+        "publisher-news-eeat-audit": "publisher-news-eeat-audit.md",
+        "real-estate-listings-audit": "real-estate-listings-audit.md",
     }
 
     def __init__(self, templates_dir: Optional[Path] = None) -> None:

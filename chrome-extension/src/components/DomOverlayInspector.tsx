@@ -12,6 +12,7 @@ import {
   BookmarkCheck,
 } from "lucide-react";
 import { PageAuditData } from "../types/extension";
+import { BanglaOfflineDiagnosticsCard } from "./BanglaOfflineDiagnosticsCard";
 
 interface Props {
   data: PageAuditData;
@@ -339,6 +340,9 @@ export function DomOverlayInspector({ data, activeTabId }: Props) {
           )}
         </div>
       </div>
+
+      {/* Banglish Normalizer & Offline seo-studio:9b Side-Panel Diagnostics */}
+      <BanglaOfflineDiagnosticsCard data={data} />
     </div>
   );
 }
