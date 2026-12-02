@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { SignInRequired } from "@/components/shell/SignInRequired";
-import { apiErrorMessage, apiFetch, isAuthErrorCode } from "@/lib/api";
+import { apiErrorMessage, apiFetch } from "@/lib/api";
 import { downloadBlobWithCountdown } from "@/lib/download-manager";
 import { GenerationProgressModal } from "./GenerationProgressModal";
 import { SlideDeckPreview } from "./SlideDeckPreview";
@@ -74,7 +73,6 @@ export function SeoVisibilityReportModal({ defaultProperty, onClose, onCompleted
   const [busy, setBusy] = useState(false);
   const [crawlBusy, setCrawlBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [authRequired, setAuthRequired] = useState(false);
   const [crawlInfo, setCrawlInfo] = useState<CrawlPreview | null>(null);
   const [summary, setSummary] = useState<ReportSummary | null>(null);
   const [narrative, setNarrative] = useState<string | null>(null);
@@ -103,7 +101,6 @@ export function SeoVisibilityReportModal({ defaultProperty, onClose, onCompleted
 
   async function handleInspectWebsite() {
     setError(null);
-    setAuthRequired(false);
     setCrawlBusy(true);
     try {
       const form = new FormData();
@@ -138,7 +135,6 @@ export function SeoVisibilityReportModal({ defaultProperty, onClose, onCompleted
     }
 
     setError(null);
-    setAuthRequired(false);
     setBusy(true);
     try {
       const preparedXlsx = await slimWorkbookIfNeeded(xlsxFile);
@@ -200,10 +196,6 @@ export function SeoVisibilityReportModal({ defaultProperty, onClose, onCompleted
           output?: { executiveSummary?: string | null };
           flags?: unknown;
         };
-        if (isAuthErrorCode(taskRes.status, taskJson)) {
-          setAuthRequired(true);
-          return;
-        }
         if (taskRes.ok) {
           setNarrative(taskJson.data?.executiveSummary ?? taskJson.output?.executiveSummary ?? null);
           setFlags(
@@ -595,13 +587,7 @@ export function SeoVisibilityReportModal({ defaultProperty, onClose, onCompleted
         </div>
       </div>
 
-      {authRequired && (
-        <div className="mt-4">
-          <SignInRequired description="Sign in as an operator to record this report in the run history." />
-        </div>
-      )}
-
-      {error && !authRequired && (
+      {error && (
         <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-caption text-rose-700">
           {error}
         </div>

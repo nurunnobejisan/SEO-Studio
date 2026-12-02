@@ -16,7 +16,6 @@ import {
 import { CrawlPulseScene } from "@/components/motion/TelemetryScenes";
 import { TelemetryGrid } from "@/components/motion";
 import { useWorkspace } from "@/components/shell/WorkspaceContext";
-import { SignInRequired } from "@/components/shell/SignInRequired";
 import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Input, Skeleton } from "@/components/ui/index";
 import {
   buildDistributionSeries,
@@ -46,7 +45,6 @@ export function DashboardPageClient() {
     previousAuditReport,
     auditLoading,
     auditError,
-    auditAuthRequired,
     runFullWebsiteAudit,
   } = useWorkspace();
 
@@ -230,16 +228,12 @@ export function DashboardPageClient() {
       />
 
       {auditError && (
-        auditAuthRequired ? (
-          <SignInRequired nextPath="/" description={auditError} onRetry={() => void runFullWebsiteAudit()} />
-        ) : (
-          <InlineAlert
-            variant="error"
-            title="Audit could not complete"
-            description={auditError}
-            onRetry={() => void runFullWebsiteAudit()}
-          />
-        )
+        <InlineAlert
+          variant="error"
+          title="Audit could not complete"
+          description={auditError}
+          onRetry={() => void runFullWebsiteAudit()}
+        />
       )}
 
       {auditLoading && (

@@ -1,11 +1,9 @@
 "use client";
 
 import * as React from "react";
-import { apiErrorMessage, isAuthErrorCode } from "@/lib/api";
-import Link from "next/link";
+import { apiErrorMessage } from "@/lib/api";
 import { Plus, RotateCcw } from "lucide-react";
-import { DataTable, InlineAlert, KpiTile, PageHeader } from "@/components/data/index";
-import { SignInRequired } from "@/components/shell/SignInRequired";
+import { DataTable, KpiTile, PageHeader } from "@/components/data/index";
 import {
   Badge,
   Button,
@@ -35,13 +33,8 @@ interface TrainingRule {
 
 export function AiTrainingClient() {
   const [rules, setRules] = React.useState<TrainingRule[]>([]);
-  const [rulesCount, setRulesCount] = React.useState(0);
-  const [activeRulesCount, setActiveRulesCount] = React.useState(0);
-  const [historyCount, setHistoryCount] = React.useState(0);
   const [history, setHistory] = React.useState<TrainingChangeEntry[]>([]);
   const [loading, setLoading] = React.useState(true);
-  const [isOperator, setIsOperator] = React.useState(false);
-  const [authRequired, setAuthRequired] = React.useState(false);
 
   const [search, setSearch] = React.useState("");
   const [selectedRule, setSelectedRule] = React.useState<TrainingRule | null>(null);
@@ -55,36 +48,14 @@ export function AiTrainingClient() {
   async function loadAll() {
     setLoading(true);
     try {
-      const [sessionRes, trainRes] = await Promise.all([
-        fetch("/api/platform/session", { cache: "no-store" }),
-        fetch("/api/ai-training", { cache: "no-store" }),
-      ]);
-      if (sessionRes.ok) {
-        const sess = (await sessionRes.json()) as {
-          authenticated?: boolean;
-          devAuth?: boolean;
-          principal?: { role?: string };
-        };
-        const allowed = Boolean(sess.devAuth) || (Boolean(sess.authenticated) && sess.principal?.role !== "viewer");
-        setIsOperator(allowed);
-      }
+      const trainRes = await fetch("/api/ai-training", { cache: "no-store" });
       if (trainRes.ok) {
         const json = (await trainRes.json()) as {
           rules?: TrainingRule[];
-          rulesCount?: number;
-          activeRulesCount?: number;
-          historyCount?: number;
           history?: TrainingChangeEntry[];
         };
-        const nextRules = json.rules ?? [];
-        const nextHistory = json.history ?? [];
-        setRules(nextRules);
-        setHistory(nextHistory);
-        setRulesCount(json.rulesCount ?? nextRules.length);
-        setActiveRulesCount(
-          json.activeRulesCount ?? nextRules.filter((r) => r.active).length
-        );
-        setHistoryCount(json.historyCount ?? nextHistory.length);
+        setRules(json.rules ?? []);
+        setHistory(json.history ?? []);
       }
     } finally {
       setLoading(false);
@@ -102,7 +73,6 @@ export function AiTrainingClient() {
       return;
     }
     setSaving(true);
-    setAuthRequired(false);
     try {
       const res = await fetch("/api/ai-training", {
         method: "POST",
@@ -120,10 +90,6 @@ export function AiTrainingClient() {
         rules?: TrainingRule[];
         history?: TrainingChangeEntry[];
       };
-      if (isAuthErrorCode(res.status, json)) {
-        setAuthRequired(true);
-        return;
-      }
       if (!res.ok) throw new Error(apiErrorMessage(json) || "Could not save rule.");
       if (json.rules) setRules(json.rules);
       if (json.history) setHistory(json.history);
@@ -139,7 +105,6 @@ export function AiTrainingClient() {
 
   async function handleRevert(historyId: string) {
     setSaving(true);
-    setAuthRequired(false);
     try {
       const res = await fetch("/api/ai-training", {
         method: "POST",
@@ -152,10 +117,6 @@ export function AiTrainingClient() {
         rules?: TrainingRule[];
         history?: TrainingChangeEntry[];
       };
-      if (isAuthErrorCode(res.status, json)) {
-        setAuthRequired(true);
-        return;
-      }
       if (res.ok) {
         if (json.rules) setRules(json.rules);
         if (json.history) setHistory(json.history);
@@ -167,9 +128,6 @@ export function AiTrainingClient() {
   }
 
   const activeRules = rules.filter((r) => r.active);
-  const displayedTotalRules = isOperator ? rules.length : rulesCount;
-  const displayedActiveRules = isOperator ? activeRules.length : activeRulesCount;
-  const displayedHistoryCount = isOperator ? history.length : historyCount;
   const filteredRules = React.useMemo(() => {
     const q = search.trim().toLowerCase();
     if (!q) return rules;
@@ -187,47 +145,28 @@ export function AiTrainingClient() {
         title="AI Training Rules"
         description="Manage agency guardrails, brand standards, and workflow prompts."
         primaryAction={
-          isOperator ? (
-            <Button variant="primary" icon={<Plus className="h-4 w-4" />} onClick={() => setCreateOpen(true)}>
-              Add rule
-            </Button>
-          ) : undefined
+          <Button variant="primary" icon={<Plus className="h-4 w-4" />} onClick={() => setCreateOpen(true)}>
+            Add rule
+          </Button>
         }
       />
 
-      {authRequired && (
-        <SignInRequired description="Sign in as an operator to save or revert training rules." />
-      )}
-
       <div className="grid gap-4 sm:grid-cols-3">
-        <KpiTile label="Total rules" value={displayedTotalRules} />
-        <KpiTile label="Active rules" value={displayedActiveRules} />
-        <KpiTile label="Change log entries" value={displayedHistoryCount} />
+        <KpiTile label="Total rules" value={rules.length} />
+        <KpiTile label="Active rules" value={activeRules.length} />
+        <KpiTile label="Change log entries" value={history.length} />
       </div>
 
-      {!isOperator ? (
-        <InlineAlert
-          variant="warning"
-          title="Operator authentication required for rule details"
-          description="Non-operator sessions display summary counts only. Sign in through the Operator Console to view, edit, or revert training rules."
-          action={
-            <Button variant="secondary" size="sm" asChild>
-              <Link href="/platform">Open Operator Console</Link>
-            </Button>
-          }
-        />
-      ) : (
-        <>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-heading text-text">Active &amp; Archived Rules</h2>
-            <div className="w-full sm:w-64">
-              <Input
-                type="search"
-                placeholder="Search rules..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                aria-label="Filter training rules"
-              />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-heading text-text">Active &amp; Archived Rules</h2>
+        <div className="w-full sm:w-64">
+          <Input
+            type="search"
+            placeholder="Search rules..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            aria-label="Filter training rules"
+          />
             </div>
           </div>
 
@@ -300,8 +239,6 @@ export function AiTrainingClient() {
               />
             </div>
           )}
-        </>
-      )}
 
       {/* Rule Details Sheet */}
       <Sheet open={Boolean(selectedRule)} onOpenChange={(open) => !open && setSelectedRule(null)}>

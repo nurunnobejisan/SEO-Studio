@@ -21,10 +21,6 @@ const MANAGED_KEYS = [
 
 const OWN_ENDPOINT = "https://models.internal.example.com/v1/chat/completions";
 
-function testRequest(headers: Record<string, string> = {}): Request {
-  return new Request("http://localhost:3000/api/ai/test", { method: "POST", headers });
-}
-
 function restoreEnv() {
   for (const key of MANAGED_KEYS) delete process.env[key];
   Object.assign(process.env, ENV_SNAPSHOT);
@@ -35,7 +31,7 @@ function restoreEnv() {
 describe("status routes and cache headers", () => {
   afterEach(restoreEnv);
 
-  it("GET /api/ai-training reports activeRulesCount without exposing rule text", async () => {
+  it("GET /api/ai-training reports activeRulesCount and rules openly without operator token", async () => {
     delete process.env.SEO_STUDIO_API_BEARER_TOKEN;
     const res = await aiTrainingGet(new Request("http://localhost:3000/api/ai-training"));
     expect(res.status).toBe(200);
@@ -44,10 +40,10 @@ describe("status routes and cache headers", () => {
       authenticated: boolean;
       rulesCount: number;
       activeRulesCount: number;
-      rules?: unknown;
+      rules?: unknown[];
     };
-    expect(json.authenticated).toBe(false);
-    expect(json.rules).toBeUndefined();
+    expect(json.authenticated).toBe(true);
+    expect(Array.isArray(json.rules)).toBe(true);
     expect(typeof json.activeRulesCount).toBe("number");
     expect(json.activeRulesCount).toBeGreaterThan(0);
     expect(json.activeRulesCount).toBeLessThanOrEqual(json.rulesCount);
@@ -116,7 +112,7 @@ describe("GET /api/ai/status and POST /api/ai/test", () => {
     expect(status.statusLabel).toBe("AI: Own model · offline — deterministic mode");
     expect(status.sourceBadge).toBe("Deterministic");
 
-    const testRes = await aiTestPost(testRequest());
+    const testRes = await aiTestPost();
     expect(testRes.status).toBe(200);
     expect(testRes.headers.get("Cache-Control")).toBe("no-store");
     const test = (await testRes.json()) as {
@@ -133,31 +129,10 @@ describe("GET /api/ai/status and POST /api/ai/test", () => {
     expect(test.text.length).toBeGreaterThan(0);
   });
 
-  it("requires an operator sign-in shape when a model endpoint is configured", async () => {
+  it("allows an open model-backed test without contacting a hosted host", async () => {
     for (const key of MANAGED_KEYS) delete process.env[key];
     (process.env as Record<string, string | undefined>).NODE_ENV = "production";
     process.env.CUSTOM_MODEL_ENDPOINT = OWN_ENDPOINT;
-    const fetchSpy = vi.fn();
-    vi.stubGlobal("fetch", fetchSpy);
-
-    const res = await aiTestPost(testRequest());
-    expect(res.status).toBe(401);
-    expect(res.headers.get("Cache-Control")).toBe("no-store");
-    const body = (await res.json()) as { error?: { code?: string; message?: string } };
-    expect(body).toEqual({
-      error: {
-        code: "operator_auth_unconfigured",
-        message: expect.stringContaining("Operator authentication is not configured"),
-      },
-    });
-    expect(fetchSpy).not.toHaveBeenCalled();
-  });
-
-  it("allows an authenticated model-backed test without contacting a hosted host", async () => {
-    for (const key of MANAGED_KEYS) delete process.env[key];
-    (process.env as Record<string, string | undefined>).NODE_ENV = "production";
-    process.env.CUSTOM_MODEL_ENDPOINT = OWN_ENDPOINT;
-    process.env.SEO_STUDIO_API_BEARER_TOKEN = "operator-token-with-at-least-32-bytes";
     const fetchMock = vi.fn(async (url: unknown) => {
       const target = String(url);
       if (target.endsWith("/health")) {
@@ -171,10 +146,9 @@ describe("GET /api/ai/status and POST /api/ai/test", () => {
     });
     vi.stubGlobal("fetch", fetchMock);
 
-    const res = await aiTestPost(
-      testRequest({ authorization: "Bearer operator-token-with-at-least-32-bytes" }),
-    );
+    const res = await aiTestPost();
     expect(res.status).toBe(200);
+    expect(res.headers.get("Cache-Control")).toBe("no-store");
     const body = (await res.json()) as { source: string; ok: boolean };
     expect(body.source).toBe("own-model");
     expect(body.ok).toBe(true);
@@ -192,7 +166,7 @@ describe("GET /api/ai/status and POST /api/ai/test", () => {
     const fetchSpy = vi.fn();
     vi.stubGlobal("fetch", fetchSpy);
 
-    const res = await aiTestPost(testRequest());
+    const res = await aiTestPost();
     expect(res.status).toBe(200);
     const body = (await res.json()) as { source: string; badge: string };
     expect(body.source).toBe("deterministic");

@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import { PUBLIC_AUDIT_HEADER, isPublicAuditModeEnabled } from "@/lib/security/operator";
 import { TaskExecutionError } from "@/tasks/keyword-research";
 import { resolveTaskRunner } from "@/tasks/registry";
 
@@ -26,23 +25,7 @@ export async function POST(req: Request, context: { params: { taskId: string } }
     );
   }
 
-  const rawBody = await req.json().catch(() => null);
-  const publicAudit =
-    isPublicAuditModeEnabled() && req.headers.get(PUBLIC_AUDIT_HEADER) === "1";
-  // Public mode only allows deterministic crawl + full audit. Everything else
-  // (model-backed rewrites, CMS, Drive, exports) remains operator-only.
-  if (publicAudit) {
-    return NextResponse.json(
-      {
-        error: {
-          code: "unauthorized",
-          message: "Sign in as operator to run this task in public audit mode.",
-        },
-      },
-      { status: 401 },
-    );
-  }
-  const body = rawBody;
+  const body = await req.json().catch(() => null);
   try {
     const result = await runner(body);
     return NextResponse.json({

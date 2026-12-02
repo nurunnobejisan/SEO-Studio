@@ -112,8 +112,8 @@ describe("offline strictly-typed SEO model SDK & API route", () => {
     expect(parsed.ragSynthesis?.citations[0]?.chunkId).toBe("doc-1");
   });
 
-  it("GET & POST /api/ai/offline-seo enforce operator auth, strict schemas, and no-store", async () => {
-    process.env.SEO_STUDIO_API_BEARER_TOKEN = "test-operator-secret";
+  it("GET & POST /api/ai/offline-seo work without auth, enforce strict schemas, and set no-store", async () => {
+    delete process.env.SEO_STUDIO_API_BEARER_TOKEN;
     delete process.env.CUSTOM_MODEL_ENDPOINT;
 
     const getRes = await offlineSeoGet();
@@ -123,21 +123,20 @@ describe("offline strictly-typed SEO model SDK & API route", () => {
     expect(statusPayload.modelId).toBe(DEFAULT_OFFLINE_MODEL_ID);
     expect(statusPayload.offlineCapable).toBe(true);
 
-    const unauthRes = await offlineSeoPost(
+    const openRes = await offlineSeoPost(
       new Request("http://localhost:3000/api/ai/offline-seo", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ task: "full", input: { url: "https://example.com" } }),
+        body: JSON.stringify({ task: "full", mode: "deterministic", input: { url: "https://example.com" } }),
       }),
     );
-    expect(unauthRes.status).toBe(401);
+    expect(openRes.status).toBe(200);
 
     const badPayloadRes = await offlineSeoPost(
       new Request("http://localhost:3000/api/ai/offline-seo", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: "Bearer test-operator-secret",
         },
         body: JSON.stringify({ task: "schema_generation", input: { url: "not-a-url" } }),
       }),

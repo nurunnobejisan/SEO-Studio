@@ -13,8 +13,6 @@ import {
   Input,
   toast,
 } from "@/components/ui/index";
-import { SignInRequired } from "@/components/shell/SignInRequired";
-import { isAuthErrorCode } from "@/lib/api";
 import { UNAVAILABLE_METRIC, type KeywordRow } from "@/lib/keywords/schemas";
 
 export interface KeywordsDiscoveryDialogProps {
@@ -46,7 +44,6 @@ export function KeywordsDiscoveryDialog({
   const [url, setUrl] = React.useState(defaultUrl);
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
-  const [authRequired, setAuthRequired] = React.useState(false);
   const [candidates, setCandidates] = React.useState<KeywordRow[]>([]);
   const [pagesCrawled, setPagesCrawled] = React.useState(0);
 
@@ -54,7 +51,6 @@ export function KeywordsDiscoveryDialog({
     if (open) {
       setUrl(defaultUrl);
       setError(null);
-      setAuthRequired(false);
       setCandidates([]);
       setPagesCrawled(0);
     }
@@ -63,7 +59,6 @@ export function KeywordsDiscoveryDialog({
   async function run() {
     setBusy(true);
     setError(null);
-    setAuthRequired(false);
     setCandidates([]);
     try {
       const response = await fetch("/api/keywords/discover", {
@@ -72,10 +67,6 @@ export function KeywordsDiscoveryDialog({
         body: JSON.stringify({ url: url.trim(), maxPages: 25 }),
       });
       const json = (await response.json().catch(() => ({}))) as DiscoveryResponse;
-      if (isAuthErrorCode(response.status, json)) {
-        setAuthRequired(true);
-        return;
-      }
       if (!response.ok) {
         setError(apiMessage(json.error));
         return;
@@ -136,10 +127,6 @@ export function KeywordsDiscoveryDialog({
           <p className="text-caption text-text-muted">
             Discovered terms have no measured search volume or difficulty. Both render as “{UNAVAILABLE_METRIC}”.
           </p>
-
-          {authRequired && (
-            <SignInRequired description="Sign in as an operator to run self-hosted keyword discovery." />
-          )}
 
           {error && (
             <p role="alert" className="rounded border border-error/30 bg-error-soft px-3 py-2 text-caption text-error-fg">

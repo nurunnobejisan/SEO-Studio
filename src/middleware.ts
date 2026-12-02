@@ -17,13 +17,7 @@
  */
 
 import { NextResponse, type NextRequest } from "next/server";
-import {
-  PUBLIC_AUDIT_HEADER,
-  isPublicDeterministicAiTestRoute,
-  isPublicDeterministicAuditRoute,
-  requireOperator,
-  requiresOperatorAuth,
-} from "./lib/security/operator";
+import { PUBLIC_AUDIT_HEADER } from "./lib/security/operator";
 import {
   RATE_LIMITS,
   clientKey,
@@ -95,45 +89,18 @@ export async function middleware(req: NextRequest): Promise<NextResponse> {
     return jsonError(403, "cross_origin_blocked", "Cross-origin request blocked.");
   }
 
-  // The sign-in route must be reachable without the bearer token it issues;
-  // its own POST handler validates PLATFORM_OPERATOR_TOKEN. CSRF and rate
-  // limiting above still apply.
-  //
-  // The public marker is always stripped and only set by middleware itself,
-  // so a client cannot claim public status on protected routes. Route handlers
-  // use it to stay deterministic and to cap crawl depth. The zero-env AI test
-  // is public too, but only when no model endpoint can be reached.
   const requestHeaders = new Headers(req.headers);
   requestHeaders.delete(PUBLIC_AUDIT_HEADER);
-  const publicAudit = isPublicDeterministicAuditRoute(pathname, req.method);
-  const publicAiTest = isPublicDeterministicAiTestRoute(pathname, req.method);
-  if (publicAudit) {
-    requestHeaders.set(PUBLIC_AUDIT_HEADER, "1");
-  } else if (
-    !publicAiTest &&
-    pathname !== "/api/platform/session" &&
-    requiresOperatorAuth(pathname, req.method)
-  ) {
-    const auth = await requireOperator(req);
-    if (!auth.ok) {
-      // Stable error shape for clients mapping `unauthorized` to a sign-in CTA.
-      return jsonError(auth.status, auth.code, auth.message);
-    }
-  }
 
   const ip = clientKey(req.headers);
-  const rule = publicAudit ? RATE_LIMITS.publicAudit : limitForRequest(pathname, req.method);
-  const key = publicAudit
-    ? `public-audit:${ip}`
-    : `api:${ip}:${pathname.split("/").slice(0, 3).join("/")}`;
+  const rule = limitForRequest(pathname, req.method);
+  const key = `api:${ip}:${pathname.split("/").slice(0, 3).join("/")}`;
   const result = consume(key, rule);
   if (!result.allowed) {
     return jsonError(
       429,
       "rate_limited",
-      publicAudit
-        ? "Anonymous audit limit reached. Sign in as operator for unlimited runs."
-        : "Too many requests. Please retry shortly.",
+      "Too many requests. Please retry shortly.",
       {
         "Retry-After": String(result.retryAfter),
         "X-RateLimit-Limit": String(rule.limit),
@@ -143,9 +110,7 @@ export async function middleware(req: NextRequest): Promise<NextResponse> {
     );
   }
 
-  const response = publicAudit
-    ? NextResponse.next({ request: { headers: requestHeaders } })
-    : NextResponse.next();
+  const response = NextResponse.next({ request: { headers: requestHeaders } });
   response.headers.set("X-RateLimit-Limit", String(rule.limit));
   response.headers.set("X-RateLimit-Remaining", String(result.remaining));
   response.headers.set("X-RateLimit-Reset", String(Math.ceil(result.resetAt / 1000)));

@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { apiErrorMessage, isAuthErrorCode } from "@/lib/api";
+import { apiErrorMessage } from "@/lib/api";
 import type { FullWebsiteAuditReport } from "@/core/full-audit/types";
 import type { TaskStatus } from "@/tasks/tasks.config";
 import {
@@ -72,8 +72,6 @@ interface WorkspaceContextValue {
   auditHistory: AuditHistoryEntry[];
   auditLoading: boolean;
   auditError: string | null;
-  /** True after a 401/403: UI must offer a sign-in CTA instead of a dead spinner. */
-  auditAuthRequired: boolean;
   runFullWebsiteAudit: (urlOverride?: string) => Promise<FullWebsiteAuditReport | null>;
 }
 
@@ -130,10 +128,9 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   const [auditHistory, setAuditHistory] = React.useState<AuditHistoryEntry[]>([]);
   const [auditLoading, setAuditLoading] = React.useState(false);
   const [auditError, setAuditError] = React.useState<string | null>(null);
-  const [auditAuthRequired, setAuditAuthRequired] = React.useState(false);
   const [operatorSession, setOperatorSession] = React.useState<OperatorSessionState>({
-    checked: false,
-    authenticated: false,
+    checked: true,
+    authenticated: true,
   });
 
   React.useEffect(() => {
@@ -345,7 +342,6 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
 
       setAuditLoading(true);
       setAuditError(null);
-      setAuditAuthRequired(false);
       try {
         const res = await fetch("/api/full-audit", {
           method: "POST",
@@ -363,11 +359,6 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
           report?: FullWebsiteAuditReport;
         };
         if (!res.ok || !json.report) {
-          if (isAuthErrorCode(res.status, json)) {
-            setAuditAuthRequired(true);
-            setAuditError("Operator sign-in required to run this audit.");
-            return null;
-          }
           throw new Error(apiErrorMessage(json) || "Full website audit failed.");
         }
 
@@ -437,7 +428,6 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         auditHistory,
         auditLoading,
         auditError,
-        auditAuthRequired,
         runFullWebsiteAudit,
       }}
     >

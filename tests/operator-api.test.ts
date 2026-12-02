@@ -137,8 +137,8 @@ describe("WS1 PR 1d — operator state API", () => {
 
     const foreign = await stateGet(request("GET", `http://localhost/api/operator/state?propertyId=${PROPERTY_A}`, ORG_B));
     expect(foreign.status).toBe(404);
-    const anon = await stateGet(request("GET", `http://localhost/api/operator/state?propertyId=${PROPERTY_A}`));
-    expect(anon.status).toBe(401);
+    const unmapped = await stateGet(request("GET", `http://localhost/api/operator/state?propertyId=${PROPERTY_A}`));
+    expect(unmapped.status).toBe(404);
   });
 });
 
@@ -156,8 +156,9 @@ describe("WS1 PR 1d — property picker", () => {
     const bodyB = (await b.json()) as { properties: Array<{ id: string }> };
     expect(bodyB.properties.map((item) => item.id)).toEqual([PROPERTY_B]);
 
-    const anon = await propertiesGet(request("GET", "http://localhost/api/operator/properties"));
-    expect(anon.status).toBe(401);
+    const unmapped = await propertiesGet(request("GET", "http://localhost/api/operator/properties"));
+    expect(unmapped.status).toBe(200);
+    expect(((await unmapped.json()) as { properties: unknown[] }).properties).toEqual([]);
   });
 });
 

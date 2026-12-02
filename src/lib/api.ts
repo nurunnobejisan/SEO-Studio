@@ -23,25 +23,11 @@ export function apiErrorMessage(body: unknown): string | undefined {
   const code = typeof record.code === "string" ? record.code.trim() : "";
   const message = typeof record.message === "string" ? record.message.trim() : "";
 
-  if (code === "unauthorized") {
-    return "You're not signed in. Open /sign-in and enter the operator token.";
-  }
-  if (code === "operator_auth_unconfigured") {
-    const configHint =
-      "Set PLATFORM_SESSION_SECRET, PLATFORM_OPERATOR_TOKEN and SEO_STUDIO_API_BEARER_TOKEN " +
-      "in Vercel for both Production and Preview.";
-    return message ? `${message} ${configHint}` : `Operator authentication is not configured. ${configHint}`;
-  }
   return message || code || undefined;
 }
-/** True for 401/403 responses that require an operator sign-in (not rate limits). */
-export function isAuthErrorCode(status: number, body?: unknown): boolean {
-  if (status !== 401 && status !== 403) return false;
-  if (!body || typeof body !== "object") return true;
-  const error = (body as Record<string, unknown>).error;
-  if (!error || typeof error !== "object") return true;
-  const code = (error as Record<string, unknown>).code;
-  return typeof code !== "string" || !code.startsWith("rate_");
+/** Open access mode: no operator sign-in gate is enforced. */
+export function isAuthErrorCode(_status: number, _body?: unknown): boolean {
+  return false;
 }
 
 const EXTENSION_SYNC_CONFIG_KEY = "seo_studio_api_sync_config";

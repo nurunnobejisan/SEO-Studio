@@ -3,7 +3,6 @@
 import * as React from "react";
 import { Plus, RotateCcw, Sparkles, Trash2 } from "lucide-react";
 import { InlineAlert, PageHeader, PanelCard, StatusIcon } from "@/components/data/index";
-import { SignInRequired } from "@/components/shell/SignInRequired";
 import { useWorkspace } from "@/components/shell/WorkspaceContext";
 import {
   Badge,
@@ -23,7 +22,7 @@ import {
   type TwitterCardType,
 } from "@/core/tools/meta-tags";
 import { META_DESC_PIXEL_LIMIT, TITLE_PIXEL_LIMIT } from "@/engine/pixelCalculator";
-import { apiFetch, isAuthErrorCode } from "@/lib/api";
+import { apiFetch } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { ToolOutputActions } from "./ToolActions";
 
@@ -106,7 +105,6 @@ export function MetaTagGenerator() {
 
   const [suggestLoading, setSuggestLoading] = React.useState(false);
   const [suggestError, setSuggestError] = React.useState<string | null>(null);
-  const [suggestAuthRequired, setSuggestAuthRequired] = React.useState(false);
   const [suggestions, setSuggestions] = React.useState<SuggestedMetaOption[]>([]);
 
   const applyActiveProperty = React.useCallback(
@@ -212,7 +210,6 @@ export function MetaTagGenerator() {
 
     setSuggestLoading(true);
     setSuggestError(null);
-    setSuggestAuthRequired(false);
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 10_000);
 
@@ -236,10 +233,6 @@ export function MetaTagGenerator() {
         suggestions?: SuggestedMetaOption[];
         error?: unknown;
       };
-      if (isAuthErrorCode(res.status, data)) {
-        setSuggestAuthRequired(true);
-        return;
-      }
       if (!res.ok) {
         setSuggestError("AI unavailable");
         return;
@@ -347,11 +340,7 @@ export function MetaTagGenerator() {
                   status={analysis.descPixel.status}
                 />
 
-                {suggestAuthRequired && (
-                  <SignInRequired description="Sign in as an operator to use AI meta suggestions." />
-                )}
-
-                {suggestError && !suggestAuthRequired && (
+                {suggestError && (
                   <InlineAlert variant="warning" title={suggestError} />
                 )}
 

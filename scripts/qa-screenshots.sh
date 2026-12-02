@@ -15,7 +15,6 @@ PAGES=(
   "geo-visibility:/geo/visibility"
   "reports:/reports"
   "settings-ai:/settings/ai"
-  "sign-in:/sign-in"
   "design-system:/dev/ui"
 )
 VIEWPORTS=("375,812" "768,1024" "1280,800" "1440,900")

@@ -78,7 +78,7 @@ export function buildOperatorDigest(
     "",
     ...(items.length > 0 ? items.map((item) => `- ${item}`) : ["No operator action required."]),
     "",
-    "Sign in to the Operator page to review and decide.",
+    "Open the Operator page to review and decide.",
   ].join("\n");
 
   return { propertyId, generatedAt: at, subject, body, counts, items };

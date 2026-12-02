@@ -82,9 +82,7 @@ describe("status and test endpoints stay deterministic-safe with no env", () => 
 
   it("test runs a tiny fixed prompt and reports the deterministic source", async () => {
     for (const key of KEYS) delete process.env[key];
-    const res = await testPost(
-      new Request("http://localhost/api/ai/test", { method: "POST" }),
-    );
+    const res = await testPost();
     const body = (await res.json()) as {
       ok: boolean;
       source: string;

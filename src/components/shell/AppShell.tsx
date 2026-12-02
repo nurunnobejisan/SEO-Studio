@@ -17,8 +17,6 @@ import {
 import { BrandMark } from "@/components/BrandMark";
 import { SignalPulse } from "@/components/motion";
 import {
-  Avatar,
-  AvatarFallback,
   Breadcrumb,
   BreadcrumbItem,
   BreadcrumbLink,
@@ -62,7 +60,6 @@ import {
 } from "./nav-config";
 import { PropertySwitcher } from "./PropertySwitcher";
 import { getAiStatusPresentation, SidebarStatusFooter } from "./SidebarStatusFooter";
-import { signInHref } from "./SignInRequired";
 import { WorkspaceProvider, useWorkspace } from "./WorkspaceContext";
 
 const AutoPilotModal = dynamic(
@@ -153,15 +150,12 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
     toggleTheme,
     autoPilotOpen,
     setAutoPilotOpen,
-    operatorSession,
     setCommandPaletteOpen,
     refreshRuns,
     aiStatus,
     versionInfo,
   } = useWorkspace();
   const aiPresentation = getAiStatusPresentation(aiStatus);
-  const currentPath = pathname + (searchParams.toString() ? `?${searchParams.toString()}` : "");
-  const isAuthenticated = operatorSession.authenticated;
 
   const activeSectionId = resolveSectionFromPath(pathname);
   const [selectedSectionId, setSelectedSectionId] = React.useState<NavSectionId>(activeSectionId);
@@ -467,32 +461,6 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
-
-            {operatorSession.authenticated ? (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <button type="button" aria-label="Operator account" className="shrink-0 rounded-full">
-                    <Avatar className="h-8 w-8">
-                      <AvatarFallback>OP</AvatarFallback>
-                    </Avatar>
-                  </button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-48">
-                  <DropdownMenuLabel>Operator session</DropdownMenuLabel>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem asChild>
-                    <Link href="/settings/property">Settings</Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link href={signInHref(currentPath)}>Manage session</Link>
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            ) : (
-              <Button asChild variant="secondary" size="sm">
-                <Link href={signInHref(currentPath)}>Sign in</Link>
-              </Button>
-            )}
           </div>
         </header>
 
@@ -544,7 +512,7 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
           <SheetHeader>
             <SheetTitle>Full Audit Pipeline</SheetTitle>
             <SheetDescription>
-              Crawl and audit the active property. Deterministic crawl/full audit works without sign-in; other pipeline steps require an operator session.
+              Crawl and audit the active property across deterministic checks and AI-assisted pipeline steps.
             </SheetDescription>
           </SheetHeader>
           <div className="p-5">

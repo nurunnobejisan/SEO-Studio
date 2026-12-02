@@ -12,7 +12,7 @@
 
 import { NextResponse, type NextRequest } from "next/server";
 import type { HttpMethod, PlatformRequest } from "../../../../../platform/index.ts";
-import { isAuthenticatedPrincipal, principalFromRequest } from "../../../../lib/platform/auth.ts";
+import { principalFromRequest } from "../../../../lib/platform/auth.ts";
 import { getPlatformRuntime } from "../../../../lib/platform/runtime.ts";
 import { recordChange } from "../../../../core/outcomes/record.ts";
 
@@ -51,22 +51,6 @@ async function forward(req: NextRequest, context: RouteContext): Promise<NextRes
 
   const subPath = (context.params.path ?? []).join("/");
   const principal = await readPrincipal(req);
-
-  // Fail closed: everything except the public health probe needs a verified
-  // session. Local dev auth (`PLATFORM_DEV_AUTH=1`) satisfies this too.
-  const isHealth = (subPath === "health" || subPath === "v1/health") && method === "GET";
-  if (!isHealth && !isAuthenticatedPrincipal(principal)) {
-    return NextResponse.json(
-      {
-        error: {
-          code: "unauthenticated",
-          message:
-            "A valid session is required. Sign in, or set PLATFORM_SESSION_SECRET and issue a cw_session token.",
-        },
-      },
-      { status: 401 }
-    );
-  }
 
   const platformRequest: PlatformRequest = {
     method: method as HttpMethod,

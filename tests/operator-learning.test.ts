@@ -222,14 +222,14 @@ describe("WS1 PR 1c — signed-in HTTP decision route", () => {
   it("rejects unauthenticated callers and cross-tenant property ids", async () => {
     const client = seededClient();
     setOperatorDecisionDepsForTests({ client });
-    const unauth = await decideRoute(
+    const unmapped = await decideRoute(
       new NextRequest("http://localhost/api/operator/approvals/apr_1/decide", {
         method: "POST",
         body: JSON.stringify({ propertyId: PROPERTY_A, decision: "rejected" }),
       }),
       { params: { id: "apr_1" } },
     );
-    expect(unauth.status).toBe(401);
+    expect(unmapped.status).toBe(404);
 
     const foreign = await decideRoute(
       new NextRequest("http://localhost/api/operator/approvals/apr_1/decide", {

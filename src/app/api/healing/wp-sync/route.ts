@@ -8,7 +8,6 @@ import {
 } from "../../../../../healing/index";
 import type { JsonLdNode } from "../../../../../rules/types";
 import { assertEgressAllowed, EgressBlockedError, safeFetch } from "@/lib/security/egress";
-import { requireOperator } from "@/lib/security/operator";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -52,13 +51,6 @@ const RollbackSchema = z
 const WpSyncRequestSchema = z.discriminatedUnion("action", [PushSchema, RollbackSchema]);
 
 export async function GET(request: Request) {
-  const auth = await requireOperator(request);
-  if (!auth.ok) {
-    return NextResponse.json(
-      { error: { code: auth.code, message: auth.message } },
-      { status: auth.status, headers: NO_STORE },
-    );
-  }
   const siteUrl = new URL(request.url).searchParams.get("siteUrl") ?? undefined;
   return NextResponse.json(
     { entries: sharedLedger.list(siteUrl), total: sharedLedger.size() },
@@ -67,14 +59,6 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const auth = await requireOperator(request);
-  if (!auth.ok) {
-    return NextResponse.json(
-      { error: { code: auth.code, message: auth.message } },
-      { status: auth.status, headers: NO_STORE },
-    );
-  }
-
   let raw: unknown;
   try {
     raw = await request.json();

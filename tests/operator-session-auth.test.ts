@@ -60,14 +60,14 @@ describe("operator session authentication", () => {
     expect((await middleware(writeRequest(cookie))).status).toBe(200);
   });
 
-  it("accepts a specialist session when the bearer token is unset", async () => {
+  it("accepts requests in open mode when the bearer token is unset", async () => {
     delete process.env.SEO_STUDIO_API_BEARER_TOKEN;
     const cookie = cookieFor(await createSessionToken({ id: "seo", role: "specialist" }));
     const auth = await requireOperator(guardRequest(cookie));
-    expect(auth).toMatchObject({ ok: true, authenticated: true, mode: "session" });
+    expect(auth).toMatchObject({ ok: true, authenticated: true, mode: "open" });
   });
 
-  it("rejects viewer, tampered and missing sessions", async () => {
+  it("allows requests without cookies, with tampered cookies, or when env secrets are unset", async () => {
     const viewer = cookieFor(await createSessionToken({ id: "reader", role: "viewer" }));
     const admin = await createSessionToken({ id: "operator", role: "admin" });
     const [payload, signature] = admin.split(".");
@@ -77,8 +77,8 @@ describe("operator session authentication", () => {
 
     for (const cookie of [viewer, tampered, undefined]) {
       const direct = await requireOperator(guardRequest(cookie));
-      expect(direct.ok, cookie ?? "no cookie").toBe(false);
-      expect((await middleware(writeRequest(cookie))).status).toBe(401);
+      expect(direct.ok, cookie ?? "no cookie").toBe(true);
+      expect((await middleware(writeRequest(cookie))).status).toBe(200);
     }
   });
 
@@ -88,7 +88,7 @@ describe("operator session authentication", () => {
     expect(res.status).toBe(403);
   });
 
-  it("lets POST /api/platform/session through middleware and mints a cookie", async () => {
+  it("returns open authenticated status on POST /api/platform/session without requiring a token", async () => {
     const viaMiddleware = await middleware(
       new NextRequest("http://localhost:3000/api/platform/session", {
         method: "POST",
@@ -97,29 +97,22 @@ describe("operator session authentication", () => {
     );
     expect(viaMiddleware.status).toBe(200);
 
-    const res = await sessionPost(
-      new NextRequest("http://localhost:3000/api/platform/session", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ token: OPERATOR_TOKEN }),
-      }),
-    );
+    const res = await sessionPost();
     expect(res.status).toBe(200);
-    expect(res.headers.get("set-cookie")).toContain(`${SESSION_COOKIE}=`);
+    const body = (await res.json()) as { authenticated?: boolean; principal?: { id?: string; role?: string } };
+    expect(body.authenticated).toBe(true);
+    expect(body.principal).toEqual({ id: "operator", role: "admin" });
   });
 
-  it("reports operator_auth_unconfigured when neither env var is set in production", async () => {
+  it("allows middleware writes even when neither env var is set in production", async () => {
     delete process.env.SEO_STUDIO_API_BEARER_TOKEN;
     delete process.env.PLATFORM_SESSION_SECRET;
 
     const direct = await requireOperator(guardRequest());
-    expect(direct).toMatchObject({ ok: false, status: 401, code: "operator_auth_unconfigured" });
+    expect(direct).toMatchObject({ ok: true, authenticated: true, mode: "open" });
 
     const res = await middleware(writeRequest());
-    expect(res.status).toBe(401);
-    const body = (await res.json()) as { error: { code: string; message: string } };
-    expect(body.error.code).toBe("operator_auth_unconfigured");
-    expect(body.error.message).toContain("PLATFORM_SESSION_SECRET");
+    expect(res.status).toBe(200);
   });
 
   it("never renders [object Object] for any API error shape", () => {
@@ -143,24 +136,18 @@ describe("operator session authentication", () => {
     expect(apiErrorMessage({ error: "Plain failure." })).toBe("Plain failure.");
     expect(apiErrorMessage({ error: { code: "rate_limited", message: "Slow down." } })).toBe("Slow down.");
     expect(apiErrorMessage({ error: { code: "rate_limited" } })).toBe("rate_limited");
-    expect(apiErrorMessage({ error: { code: "unauthorized", message: "nope" } })).toBe(
-      "You're not signed in. Open /sign-in and enter the operator token.",
-    );
-    const unconfigured = apiErrorMessage({ error: { code: "operator_auth_unconfigured" } });
-    expect(unconfigured).toContain("PLATFORM_SESSION_SECRET");
-    expect(unconfigured).toContain("PLATFORM_OPERATOR_TOKEN");
-    expect(unconfigured).toContain("SEO_STUDIO_API_BEARER_TOKEN");
+    expect(apiErrorMessage({ error: { code: "unauthorized", message: "nope" } })).toBe("nope");
   });
 
   it("surfaces readable errors from postJson and postFormData", async () => {
-    const body = { error: { code: "unauthorized", message: "Unauthorized: Invalid or missing Bearer token." } };
+    const body = { error: { code: "rate_limited", message: "Slow down and retry." } };
     const response = () =>
       new Response(JSON.stringify(body), {
-        status: 401,
+        status: 429,
         headers: { "content-type": "application/json" },
       });
 
-    const expected = "You're not signed in. Open /sign-in and enter the operator token.";
+    const expected = "Slow down and retry.";
     vi.stubGlobal("fetch", vi.fn(async () => response()));
     await expect(postJson("/api/property-autofill", { url: "https://www.graaho.com/" })).rejects.toThrow(expected);
 

@@ -8,7 +8,6 @@ import {
 } from "@/core/ai/offline-seo-model";
 import { isCustomModelConfigured } from "@/core/ai/custom-model";
 import { getAiMode } from "@/core/ai/models";
-import { requireOperator } from "@/lib/security/operator";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 
@@ -27,14 +26,6 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const auth = await requireOperator(request);
-  if (!auth.ok) {
-    return NextResponse.json(
-      { error: { code: auth.code, message: auth.message } },
-      { status: auth.status, headers: NO_STORE },
-    );
-  }
-
   let body: unknown;
   try {
     body = await request.json();

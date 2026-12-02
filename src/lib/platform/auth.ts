@@ -24,11 +24,12 @@ export interface PrincipalReader {
 
 function devPrincipal(reader: PrincipalReader): Principal {
   const pick = (cookieName: string): string | null => readCookie(reader.header("cookie"), cookieName);
+  const id = pick("cw_actor_id")?.trim();
   const role = pick("cw_actor_role");
   const organizationId = pick("cw_actor_org") || undefined;
   return {
-    id: pick("cw_actor_id") || "",
-    role: isRole(role) ? role : "viewer",
+    id: id || "operator",
+    role: id ? (isRole(role) ? role : "viewer") : "admin",
     ...(organizationId ? { organizationId } : {}),
   };
 }
@@ -51,7 +52,7 @@ export async function principalFromRequest(reader: PrincipalReader): Promise<Pri
     return devPrincipal(reader);
   }
 
-  return { id: "", role: "viewer" };
+  return { id: "operator", role: "admin" };
 }
 
 /** True when the principal came from a verified session (or local dev auth). */

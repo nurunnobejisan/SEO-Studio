@@ -1,11 +1,9 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { usePathname } from "next/navigation";
-import { apiErrorMessage, apiFetch, isAuthErrorCode } from "@/lib/api";
+import { apiErrorMessage, apiFetch } from "@/lib/api";
 import { downloadBase64WithCountdown, downloadTextWithCountdown } from "@/lib/download-manager";
 import { Badge, Button } from "@/components/ui/index";
-import { SignInRequired } from "@/components/shell/SignInRequired";
 
 interface PropertyInput {
   name: string;
@@ -53,13 +51,6 @@ const INITIAL_STEPS: StepState[] = PIPELINE_STEPS.map((step) => ({
   progress: 0,
 }));
 
-class PipelineAuthError extends Error {
-  constructor(message: string, readonly body?: unknown) {
-    super(message);
-    this.name = "PipelineAuthError";
-  }
-}
-
 function downloadXlsx(base64: string, filename: string) {
   downloadBase64WithCountdown(
     base64,
@@ -79,7 +70,6 @@ export function AutoPilotModal({
   onOpenStudio,
   onOpenVisibilityDeck,
 }: Props) {
-  const pathname = usePathname();
   const [selectedIds, setSelectedIds] = useState<Set<string>>(
     () => new Set(PIPELINE_STEPS.filter((step) => step.defaultEnabled).map((step) => step.id)),
   );
@@ -87,7 +77,6 @@ export function AutoPilotModal({
   const [running, setRunning] = useState(false);
   const [finished, setFinished] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [authRequired, setAuthRequired] = useState(false);
   const [copiedStepId, setCopiedStepId] = useState<string | null>(null);
   const controllerRef = useRef<AbortController | null>(null);
   const crawlRunIdRef = useRef<string | null>(null);
@@ -106,9 +95,6 @@ export function AutoPilotModal({
       signal,
     });
     const json = (await res.json().catch(() => ({}))) as Record<string, unknown>;
-    if (isAuthErrorCode(res.status, json)) {
-      throw new PipelineAuthError(apiErrorMessage(json) || "Operator sign-in required.", json);
-    }
     if (!res.ok) {
       throw new Error(apiErrorMessage(json) || `${url} failed (${res.status})`);
     }
@@ -192,12 +178,6 @@ export function AutoPilotModal({
 
   function handleFailure(stepId: string, err: unknown): boolean {
     const message = err instanceof Error ? err.message : String(err);
-    if (err instanceof PipelineAuthError) {
-      updateStep(stepId, { status: "failed", detail: "Operator sign-in required", progress: 0 });
-      setAuthRequired(true);
-      setError(message);
-      return true;
-    }
     if (controllerRef.current?.signal.aborted) {
       updateStep(stepId, { status: "skipped", detail: "Cancelled", progress: 0 });
       setError("Pipeline cancelled.");
@@ -215,7 +195,6 @@ export function AutoPilotModal({
     const controller = new AbortController();
     controllerRef.current = controller;
     setError(null);
-    setAuthRequired(false);
     setRunning(true);
     setFinished(false);
     crawlRunIdRef.current = null;
@@ -269,12 +248,11 @@ export function AutoPilotModal({
     controllerRef.current = controller;
     setRunning(true);
     setError(null);
-    setAuthRequired(false);
     updateStep(stepId, { status: "queued", detail: "Retrying…", progress: 0 });
     const fatal = await executeStep(stepId, controller.signal).then(() => false, (err) => handleFailure(stepId, err));
     setRunning(false);
     controllerRef.current = null;
-    if (!fatal && !authRequired) {
+    if (!fatal) {
       setFinished(steps.every((item) =>
         !selectedIds.has(item.id) || item.status === "done" || item.status === "flagged" || item.status === "skipped",
       ));
@@ -393,13 +371,7 @@ export function AutoPilotModal({
         })}
       </div>
 
-      {authRequired && (
-        <SignInRequired
-          nextPath={pathname || "/"}
-          description="The crawl and full audit work without signing in. The remaining pipeline steps require an operator session."
-        />
-      )}
-      {error && !authRequired && (
+      {error && (
         <div role="alert" className="rounded border border-error/25 bg-error-soft px-4 py-2 text-caption text-error-fg">
           {error}
         </div>

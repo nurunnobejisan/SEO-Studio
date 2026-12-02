@@ -27,7 +27,6 @@ import {
 } from "@/components/data/index";
 import { CrawlPulseScene } from "@/components/motion/TelemetryScenes";
 import { useWorkspace } from "@/components/shell/WorkspaceContext";
-import { SignInRequired } from "@/components/shell/SignInRequired";
 import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Skeleton } from "@/components/ui/index";
 import {
   AUDIT_DIMENSIONS,
@@ -57,7 +56,6 @@ export function AuditOverviewClient() {
     auditHistory,
     auditLoading,
     auditError,
-    auditAuthRequired,
     runFullWebsiteAudit,
   } = useWorkspace();
 
@@ -123,16 +121,12 @@ export function AuditOverviewClient() {
       />
 
       {auditError && (
-        auditAuthRequired ? (
-          <SignInRequired nextPath="/audit" description={auditError} onRetry={() => void runFullWebsiteAudit()} />
-        ) : (
-          <InlineAlert
-            variant="error"
-            title="Audit failed"
-            description={auditError}
-            onRetry={() => void runFullWebsiteAudit()}
-          />
-        )
+        <InlineAlert
+          variant="error"
+          title="Audit failed"
+          description={auditError}
+          onRetry={() => void runFullWebsiteAudit()}
+        />
       )}
       {exportError && (
         <InlineAlert variant="error" title="Export failed" description={exportError} onRetry={() => setExportError(null)} retryLabel="Dismiss" />

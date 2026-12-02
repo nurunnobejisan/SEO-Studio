@@ -10,37 +10,11 @@ import {
   LoadingState,
   ProvenanceBadge,
 } from "../src/components/data/index";
-import {
-  SignInRequired,
-  isOperatorAuthFailure,
-  signInHref,
-} from "../src/components/shell/SignInRequired";
 
 const root = process.cwd();
 const src = (relativePath: string) => readFileSync(path.join(root, relativePath), "utf8");
 
 describe("Phase 1/2 — shared shells, patterns, and provenance", () => {
-  it("builds a same-origin sign-in link that returns to the current path", () => {
-    expect(signInHref("/tasks?status=queued")).toBe("/sign-in?next=%2Ftasks%3Fstatus%3Dqueued");
-    expect(signInHref("https://evil.example")).toBe("/sign-in?next=%2F");
-    expect(signInHref("//evil.example")).toBe("/sign-in?next=%2F");
-  });
-
-  it("renders the shared operator sign-in CTA with the requested return path", () => {
-    const html = renderToStaticMarkup(createElement(SignInRequired, { nextPath: "/tasks" }));
-    expect(html).toContain("Operator sign-in required");
-    expect(html).toContain("Sign in as operator to run this");
-    expect(html).toContain("/sign-in?next=%2Ftasks");
-    expect(html).toContain('role="alert"');
-  });
-
-  it("treats 401/403 as auth-required but excludes rate-limit responses", () => {
-    expect(isOperatorAuthFailure({ status: 401 })).toBe(true);
-    expect(isOperatorAuthFailure({ status: 403, code: "forbidden" })).toBe(true);
-    expect(isOperatorAuthFailure({ status: 429, code: "rate_limited" })).toBe(false);
-    expect(isOperatorAuthFailure({ status: 403, code: "rate_limit_exceeded" })).toBe(false);
-  });
-
   it("renders shared loading/error patterns with live regions", () => {
     const loading = renderToStaticMarkup(createElement(LoadingState, { label: "Loading audit" }));
     const error = renderToStaticMarkup(
@@ -183,7 +157,7 @@ describe("Phase 1/2 — source guards", () => {
     expect(showcase).not.toContain("connected: true");
   });
 
-  it("offers SignInRequired in every operator-only action surface", () => {
+  it("removes SignInRequired and operator sign-in gates from every action surface", () => {
     for (const file of [
       "src/components/OperatorV4Console.tsx",
       "src/components/OperatorConsole.tsx",
@@ -195,9 +169,14 @@ describe("Phase 1/2 — source guards", () => {
       "src/components/pages/KeywordsDiscoveryDialog.tsx",
       "src/components/pages/DashboardPageClient.tsx",
       "src/components/pages/AuditOverviewClient.tsx",
+      "src/components/shell/AppShell.tsx",
+      "src/components/shell/PublicHeader.tsx",
     ]) {
-      expect(src(file)).toContain("SignInRequired");
+      const content = src(file);
+      expect(content).not.toContain("SignInRequired");
+      expect(content).not.toContain("signInHref");
     }
+    expect(src("src/app/(public)/sign-in/page.tsx")).toContain('redirect("/")');
   });
 
   it("contains no hardcoded property names or obsolete third-party CTA copy", () => {

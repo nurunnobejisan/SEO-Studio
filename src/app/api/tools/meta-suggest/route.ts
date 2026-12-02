@@ -2,7 +2,6 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { generateClaudeText, isClaudeConfigured } from "@/core/claude";
 import { getMetaDescPixelStatus } from "@/engine/pixelCalculator";
-import { requireOperator } from "@/lib/security/operator";
 import { clientKey, consume, RATE_LIMITS } from "@/lib/security/rate-limit";
 
 export const runtime = "nodejs";
@@ -67,11 +66,6 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
 }
 
 export async function POST(req: Request) {
-  const auth = await requireOperator(req);
-  if (!auth.ok) {
-    return NextResponse.json({ error: auth.message, code: auth.code }, { status: auth.status });
-  }
-
   const rateResult = consume(
     `route:meta-suggest:${clientKey(req.headers)}`,
     RATE_LIMITS.aiGeneration
