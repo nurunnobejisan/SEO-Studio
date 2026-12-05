@@ -51,7 +51,7 @@ Shared Core (src/core/) & Task Modules (src/tasks/<task-id>/)
 | Parsing | `papaparse` (CSV), SheetJS `xlsx` (XLSX/XLS) |
 | Validation | `zod` on every API boundary and task `schema.ts` |
 | Database | Supabase Postgres + SQL migrations in `supabase/migrations` (`0001_init.sql`, `0002_task_runs.sql`) |
-| LLM | `@anthropic-ai/sdk` via `src/core/claude.ts`, `temperature: 0.2` pinned for **all** generation calls |
+| LLM | **self-hosted only** — `src/core/claude.ts` `generateClaudeText` keeps its legacy name but routes to own model (`src/core/ai/custom-model` `runOwnModelTask`) → deterministic fallback; **no hosted provider** (Anthropic/Gemini/Groq/OpenRouter/Pollinations/OpenAI/Perplexity) is contacted regardless of ambient keys; `@anthropic-ai/sdk` is **not** used (unused dependency); egress allowlist blocks `api.anthropic.com`/`api.semrush.com`; `temperature: 0.2` (`CLAUDE_TEMPERATURE`) for generation calls |
 | Tests | `vitest` (`tests/**/*.test.ts` and `src/tasks/**/*.test.ts`) |
 
 ## 3. Phases & Task Registry (`src/tasks/tasks.config.ts`)

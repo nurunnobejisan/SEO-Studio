@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- `docs/SPEC.md`: corrected stale claim that `@anthropic-ai/sdk` / `src/core/claude.ts` makes Claude generation calls. SEO-Studio keeps its **zero-hosted-LLM egress contract** — `generateClaudeText` routes to self-hosted own model → deterministic fallback, no hosted provider is contacted, `@anthropic-ai/sdk` is unused, `api.anthropic.com`/`api.semrush.com` are blocked by egress. No code behavior change.
+
 ## [3.2.0] - 2026-11-29
 
 Phases 1–4 of the 3.2.0 self-hosted release:
