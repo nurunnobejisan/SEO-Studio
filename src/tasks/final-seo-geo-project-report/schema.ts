@@ -8,6 +8,34 @@ export const deliverableMilestoneItemSchema = z.object({
   evidenceOrOutputUrl: z.string().optional(),
 });
 
+export const referringDomainsRunSummarySchema = z.object({
+  propertyName: z.string(),
+  filename: z.string(),
+  generatedAt: z.string(),
+  summary: z.object({
+    inputRows: z.number(),
+    mergedRows: z.number(),
+    keptRows: z.number(),
+    removedByAscore: z.number(),
+    removedInvalid: z.number(),
+    unverified: z.number(),
+    validityChecked: z.boolean(),
+    ascoreThreshold: z.number(),
+    minAscoreKept: z.number().nullable(),
+    maxAscoreKept: z.number().nullable(),
+    bands: z.object({ "6-9": z.number(), "10-29": z.number(), "30-49": z.number(), "50+": z.number() }),
+  }),
+  rows: z.array(z.object({
+    "Domain ascore": z.number(),
+    Domain: z.string(),
+    Backlinks: z.number(),
+    "IP Address": z.string(),
+    Country: z.string(),
+    "First seen": z.string(),
+    "Last seen": z.string(),
+  })),
+}).optional();
+
 export const finalSeoGeoProjectReportInputSchema = z.object({
   propertyId: z.string().uuid().optional(),
   property: z.object({
@@ -21,6 +49,7 @@ export const finalSeoGeoProjectReportInputSchema = z.object({
   engagementStartDate: z.string().default("2026-01-01"),
   engagementEndDate: z.string().default("2026-12-31"),
   completedTasksCount: z.number().int().nonnegative().default(22),
+  referringDomainsRun: referringDomainsRunSummarySchema,
 });
 
 export type FinalSeoGeoProjectReportInput = z.infer<

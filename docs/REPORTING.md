@@ -79,3 +79,29 @@ PPTX/PDF generation is CPU-heavy.
 Tests: `tests/reporting.test.ts` (schema, escaping, PDF structure, OOXML package,
 file naming, dependency declaration, provenance legend, `geoAudit` round trip and
 additive export buttons).
+
+## Referring Domains converter (Semrush export)
+
+The **Referring Domains Converter** task (`semrush-referring-domains`) accepts one or more raw Semrush "Referring Domains" CSV/XLSX exports and produces a client deliverable named from the selected property:
+
+`{Property Name} - Referring Domains.xlsx`
+
+Rules:
+- Required input columns: `Domain ascore`, `Domain` (plus Backlinks, IP Address, Country, First seen, Last seen when present).
+- Rows are merged by normalized domain (lowercase/trimmed): `Domain ascore` = max, `Backlinks` = sum, `First seen` = earliest, `Last seen` = latest.
+- Only `Domain ascore >= 6` rows are kept by default (configurable).
+- Optional server-side website validity check (default on): DNS + HTTPS/HTTP GET (8s timeout) behind the SSRF guard. `valid` and `unverified` (DNS resolves but 401/403/429/503/bot challenge) are kept; `invalid` (DNS failure, timeout/connection error, 404/5xx, non-HTML, near-empty/parked/default page) is removed from the deliverable.
+- If validity cannot run (offline/system DNS failure), the run is labelled **Validity not checked** and rows are not silently dropped by the checker.
+- Output XLSX: sheet `Data`, columns in Semrush order, Calibri header, widths A 11.67 / B 23.67, dates as `YYYY-MM-DD` text, no formulas.
+- A separate removed-log CSV is offered for download (domain, ascore, reason) and is not included in the client deliverable.
+
+## Final SEO/GEO Project Report stepper
+
+The Final SEO/GEO Project Report is a config-driven 5-step flow:
+1. **Compile deliverables** (ready) — existing report compile behavior.
+2. **Referring domains & backlink summary** (ready) — blocked until a completed Referring Domains run exists for the selected property. Appends a `[referring-domains]`-tagged section with total kept, ascore bands (6-9/10-29/30-49/50+), top 10 domains by ascore, invalid-removed count, and `Data not provided` when no run exists.
+3. **Wins and results summary** (coming soon).
+4. **Visual deck / PDF** (coming soon).
+5. **Client handoff** (coming soon).
+
+Coming-soon steps are visible, aria-disabled, and run nothing. Enabling a step is a one-line status change in `src/tasks/final-seo-geo-project-report/steps.ts`.

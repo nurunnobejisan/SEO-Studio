@@ -14,6 +14,7 @@ import { runKeywordRankingReportCompSetTask } from "@/tasks/keyword-ranking-repo
 import { runKeywordResearchTask } from "@/tasks/keyword-research";
 import { runSchemaMarkupTask } from "@/tasks/schema-markup";
 import { runSeoBaselineAiVisibility } from "@/tasks/seo-baseline-ai-visibility";
+import { runSemrushReferringDomainsTask } from "@/tasks/semrush-referring-domains/task";
 import { runSeoOnlyVisibilityReport } from "@/tasks/seo-only-visibility-report";
 import { runSiteCrawlTask } from "@/tasks/site-crawl";
 import { runSiteTechReAuditReportTask } from "@/tasks/site-tech-re-audit-report";
@@ -28,6 +29,7 @@ export type TaskRunner = (rawInput: unknown) => Promise<PipelineResult<unknown>>
 export const TASK_RUNNERS: Record<string, TaskRunner> = {
   // On Page
   "seo-baseline-ai-visibility": runSeoBaselineAiVisibility,
+  "semrush-referring-domains": runSemrushReferringDomainsTask,
   "keyword-research": runKeywordResearchTask,
   "compsets-keywords-analysis": runCompsetsKeywordsAnalysisTask,
   "keyword-ranking-report-comp-set": runKeywordRankingReportCompSetTask,
