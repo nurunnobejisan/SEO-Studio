@@ -211,6 +211,18 @@ export const TASKS_CONFIG: TaskConfig[] = [
 
   // ── Off Page ────────────────────────────────────────────────────────────────
   {
+    id: "semrush-referring-domains",
+    section: "Off Page",
+    name: "Referring Domains Converter",
+    templateId: "GOOGLE_TEMPLATE_REFERRING_DOMAINS_SHEET_ID",
+    outputType: "xlsx",
+    dataSources: ["semrush"],
+    dependsOn: [],
+    phase: 1,
+    status: "Done",
+    description: "Convert Semrush Referring Domains exports into a filtered, validated client XLSX deliverable.",
+  },
+  {
     id: "internal-kickoff-strategy-list",
     section: "Off Page",
     name: "Internal Kickoff & Strategy List Creation",

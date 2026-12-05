@@ -23,9 +23,10 @@ import {
   SheetTitle,
   toast,
 } from "@/components/ui/index";
-import { downloadBase64WithCountdown } from "@/lib/download-manager";
+import { downloadBase64WithCountdown, downloadTextWithCountdown } from "@/lib/download-manager";
 import { cn } from "@/lib/utils";
 import { TASK_SECTIONS, TASKS_CONFIG, type TaskConfig, type TaskSection, type TaskStatus } from "@/tasks/tasks.config";
+import { FinalReportStepperDialog } from "./FinalReportStepperDialog";
 
 const CRAWL_TASK_IDS = new Set([
   "title-meta",
@@ -78,6 +79,15 @@ export function TasksPageClient() {
   });
   const [runBusy, setRunBusy] = React.useState(false);
   const [runError, setRunError] = React.useState<string | null>(null);
+
+  const [refDomainsTask, setRefDomainsTask] = React.useState<TaskConfig | null>(null);
+  const [refDomainsFiles, setRefDomainsFiles] = React.useState<File[]>([]);
+  const [refDomainsAscore, setRefDomainsAscore] = React.useState("6");
+  const [refDomainsCheckValidity, setRefDomainsCheckValidity] = React.useState(true);
+  const [refDomainsBusy, setRefDomainsBusy] = React.useState(false);
+  const [refDomainsError, setRefDomainsError] = React.useState<string | null>(null);
+  const [refDomainsResult, setRefDomainsResult] = React.useState<Record<string, unknown> | null>(null);
+  const [finalReportOpen, setFinalReportOpen] = React.useState(false);
 
   const [historyTask, setHistoryTask] = React.useState<TaskConfig | null>(null);
   const [historyItems, setHistoryItems] = React.useState<TaskRunItem[]>([]);
@@ -153,6 +163,19 @@ export function TasksPageClient() {
       router.push("/content");
       return;
     }
+    if (task.id === "final-seo-geo-project-report") {
+      setFinalReportOpen(true);
+      return;
+    }
+    if (task.id === "semrush-referring-domains") {
+      setRefDomainsError(null);
+      setRefDomainsResult(null);
+      setRefDomainsFiles([]);
+      setRefDomainsAscore("6");
+      setRefDomainsCheckValidity(true);
+      setRefDomainsTask(task);
+      return;
+    }
     if (CRAWL_TASK_IDS.has(task.id)) {
       setRunError(null);
       setPropForm({
@@ -165,6 +188,41 @@ export function TasksPageClient() {
       return;
     }
     router.push("/keywords/matrix");
+  }
+
+  async function executeRefDomainsTask(e: React.FormEvent) {
+    e.preventDefault();
+    if (!refDomainsTask) return;
+    const propertyName = activeProperty.name.trim();
+    if (!propertyName) {
+      setRefDomainsError("Select a property before running the Referring Domains converter.");
+      return;
+    }
+    if (refDomainsFiles.length === 0) {
+      setRefDomainsError("Upload at least one Semrush Referring Domains CSV/XLSX file.");
+      return;
+    }
+    setRefDomainsBusy(true);
+    setRefDomainsError(null);
+    setRefDomainsResult(null);
+    try {
+      const form = new FormData();
+      form.set("propertyName", propertyName);
+      form.set("propertyId", "");
+      form.set("ascoreThreshold", refDomainsAscore || "6");
+      form.set("checkValidity", refDomainsCheckValidity ? "true" : "false");
+      for (const file of refDomainsFiles) form.append("files", file);
+      const res = await fetch("/api/tasks/semrush-referring-domains/run", { method: "POST", body: form });
+      const json = (await res.json().catch(() => ({}))) as { error?: unknown; data?: Record<string, unknown> };
+      if (!res.ok) throw new Error(apiErrorMessage(json) || "Referring Domains conversion failed.");
+      setRefDomainsResult((json.data as Record<string, unknown>) ?? null);
+      await refreshRuns();
+      toast.success("Referring Domains deliverable ready");
+    } catch (err) {
+      setRefDomainsError((err as Error).message);
+    } finally {
+      setRefDomainsBusy(false);
+    }
   }
 
   async function executeCrawlTask(e: React.FormEvent) {
@@ -464,6 +522,115 @@ export function TasksPageClient() {
         </DialogContent>
       </Dialog>
 
+      {/* Referring Domains Converter Dialog */}
+      <Dialog open={Boolean(refDomainsTask)} onOpenChange={(open) => !open && setRefDomainsTask(null)}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>{refDomainsTask?.name ?? "Referring Domains Converter"}</DialogTitle>
+            <DialogDescription>
+              Upload Semrush Referring Domains exports. The deliverable is named from the selected property.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={executeRefDomainsTask} className="space-y-4 px-5 py-4">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="sm:col-span-2">
+                <label className="mb-1 block text-caption font-medium text-text">Selected property</label>
+                <div className="rounded-sm border border-border bg-surface-2 px-3 py-2 text-body text-text">
+                  {activeProperty.name?.trim() || <span className="text-text-muted">No property selected</span>}
+                </div>
+                {!activeProperty.name?.trim() && (
+                  <p className="mt-1 text-caption text-warning-fg">Select a property before running this task.</p>
+                )}
+              </div>
+              <div className="sm:col-span-2">
+                <label className="mb-1 block text-caption font-medium text-text">Semrush Referring Domains files (CSV/XLSX)</label>
+                <input
+                  type="file"
+                  accept=".csv,.xlsx,.xls,.txt"
+                  multiple
+                  onChange={(e) => setRefDomainsFiles(Array.from(e.target.files ?? []))}
+                  className="block w-full rounded-sm border border-border bg-surface px-3 py-2 text-body text-text file:mr-3 file:rounded-sm file:border-0 file:bg-surface-2 file:px-3 file:py-1.5 file:text-caption"
+                />
+                <p className="mt-1 text-caption text-text-muted">
+                  {refDomainsFiles.length > 0 ? `${refDomainsFiles.length} file(s) selected` : "Upload one or more raw Semrush exports."}
+                </p>
+              </div>
+              <Input
+                label="Minimum Domain ascore"
+                type="number"
+                min={0}
+                max={100}
+                value={refDomainsAscore}
+                onChange={(e) => setRefDomainsAscore(e.target.value)}
+              />
+              <label className="flex items-center gap-2 self-end pb-2 text-body text-text">
+                <input
+                  type="checkbox"
+                  checked={refDomainsCheckValidity}
+                  onChange={(e) => setRefDomainsCheckValidity(e.target.checked)}
+                />
+                Check valid website (server-side)
+              </label>
+            </div>
+
+            {refDomainsError && <InlineAlert variant="error" title="Conversion failed" description={refDomainsError} />}
+
+            {refDomainsResult ? (() => {
+              const summary = (refDomainsResult.summary as Record<string, unknown>) || {};
+              const filename = String(refDomainsResult.filename || "Referring Domains.xlsx");
+              const xlsxBase64 = String(refDomainsResult.xlsxBase64 || "");
+              const removedCsv = String(refDomainsResult.removedCsv || "");
+              const validityChecked = Boolean(summary.validityChecked);
+              return (
+                <div className="space-y-3 rounded-sm border border-border bg-surface-2 p-3">
+                  <div className="grid gap-2 text-caption text-text sm:grid-cols-2 lg:grid-cols-3">
+                    <div><span className="text-text-muted">Input rows:</span> <span className="nums">{String(summary.inputRows ?? 0)}</span></div>
+                    <div><span className="text-text-muted">Merged (unique):</span> <span className="nums">{String(summary.mergedRows ?? 0)}</span></div>
+                    <div><span className="text-text-muted">Kept:</span> <span className="nums font-medium">{String(summary.keptRows ?? 0)}</span></div>
+                    <div><span className="text-text-muted">Removed by ascore:</span> <span className="nums">{String(summary.removedByAscore ?? 0)}</span></div>
+                    <div><span className="text-text-muted">Removed as invalid:</span> <span className="nums">{String(summary.removedInvalid ?? 0)}</span></div>
+                    <div><span className="text-text-muted">Unverified (kept):</span> <span className="nums">{String(summary.unverified ?? 0)}</span></div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge variant={validityChecked ? "success" : "warning"}>
+                      {validityChecked ? "Validity checked" : "Validity not checked"}
+                    </Badge>
+                    <span className="text-caption text-text-muted">Output: {filename}</span>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      type="button"
+                      variant="primary"
+                      size="sm"
+                      disabled={!xlsxBase64}
+                      onClick={() => downloadBase64WithCountdown(xlsxBase64, filename, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")}
+                    >
+                      Download XLSX
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      disabled={!removedCsv}
+                      onClick={() => downloadTextWithCountdown(filename.replace(/\.xlsx$/i, "") + " - removed.csv", removedCsv, "text/csv;charset=utf-8")}
+                    >
+                      Download removed log (CSV)
+                    </Button>
+                  </div>
+                </div>
+              );
+            })() : null}
+
+            <DialogFooter className="border-t-0 px-0 pb-0 pt-2">
+              <Button type="button" variant="secondary" onClick={() => setRefDomainsTask(null)}>Close</Button>
+              <Button type="submit" variant="primary" loading={refDomainsBusy} disabled={!activeProperty.name?.trim()}>
+                Run converter
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
       {/* Run History Sheet */}
       <Sheet open={Boolean(historyTask)} onOpenChange={(open) => !open && setHistoryTask(null)}>
         <SheetContent side="right">
@@ -478,7 +645,8 @@ export function TasksPageClient() {
               <p className="text-caption text-text-muted">No runs recorded for this task yet.</p>
             ) : (
               historyItems.map((run) => {
-                const output = run.output as { xlsxBase64?: string; filename?: string } | null | undefined;
+                const output = run.output as { xlsxBase64?: string; filename?: string; removedCsv?: string; summary?: Record<string, unknown> } | null | undefined;
+                const summary = output?.summary as Record<string, unknown> | undefined;
                 return (
                   <div key={run.id} className="surface-card space-y-2 p-3.5">
                     <div className="flex items-center justify-between gap-2">
@@ -489,6 +657,11 @@ export function TasksPageClient() {
                         {new Date(run.createdAt).toLocaleString()}
                       </span>
                     </div>
+                    {summary && (
+                      <p className="text-caption text-text-muted">
+                        In: <span className="nums">{String(summary.inputRows ?? 0)}</span> · Kept: <span className="nums">{String(summary.keptRows ?? 0)}</span> · Removed (ascore): <span className="nums">{String(summary.removedByAscore ?? 0)}</span> · Removed (invalid): <span className="nums">{String(summary.removedInvalid ?? 0)}</span> · Unverified: <span className="nums">{String(summary.unverified ?? 0)}</span> · {summary.validityChecked ? "Validity checked" : "Validity not checked"}
+                      </p>
+                    )}
                     {run.flags.length > 0 && (
                       <p className="text-caption text-warning-fg">
                         {run.flags.map((f) => f.message).join(" · ")}
@@ -518,6 +691,21 @@ export function TasksPageClient() {
                           }
                         >
                           Download XLSX
+                        </Button>
+                      )}
+                      {output?.removedCsv && (
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() =>
+                            downloadTextWithCountdown(
+                              (output.filename || `${run.taskId}.xlsx`).replace(/\.xlsx$/i, "") + " - removed.csv",
+                              output.removedCsv!,
+                              "text/csv;charset=utf-8"
+                            )
+                          }
+                        >
+                          Download removed log
                         </Button>
                       )}
                     </div>
@@ -559,6 +747,14 @@ export function TasksPageClient() {
           )}
         </SheetContent>
       </Sheet>
+
+      <FinalReportStepperDialog
+        open={finalReportOpen}
+        onOpenChange={setFinalReportOpen}
+        activeProperty={activeProperty}
+        latestRuns={latestRuns as unknown as Record<string, { taskId: string; status: string; output?: Record<string, unknown> | null; createdAt: string }>}
+        onRefreshRuns={refreshRuns}
+      />
     </div>
   );
 }
