@@ -26,9 +26,16 @@
 
 ---
 
+> **A free, open-source SEO and AI-search readiness audit for independent websites—with a focus on practical fixes, not mysterious scores.**
+
+<!--
+  Placeholder / embed slot: drop a short demo GIF at docs/assets/seo-studio-demo.gif and uncomment the line below.
+  ![SEO-Studio Demo](docs/assets/seo-studio-demo.gif)
+-->
+
 **Universal SEO auditing, Generative Engine Optimization readiness, and client-ready reporting — in one workspace, with six vertical packs (Hotel & Hospitality as Pack #1).**
 
-**Problem:** auditing a site for technical SEO, schema and AI-search readiness usually means several tools and guessed numbers. SEO Studio crawls the page, labels each finding as measured, estimated or unavailable, and exports a client-ready report.
+**Problem:** auditing a site for technical SEO, schema and AI-search readiness usually means several tools and guessed numbers. SEO Studio crawls the page, labels each finding as measured, estimated or unavailable, and exports a client-ready report. Every check is labelled either **rules-based** (deterministic HTML/HTTP/encoding verification) or **interpretive** (heuristic AI-search guidance) — no opaque scores, no guaranteed rankings.
 
 **Demo:** the studio workspace and template catalog are shown below; the live app is linked above.
 
@@ -37,6 +44,32 @@
 npm install
 npm run dev        # open http://localhost:3000
 ```
+
+### Sample Audit Report
+
+See [`samples/sample-audit-report.md`](samples/sample-audit-report.md) for a full report generated against a public test page. Every finding includes its `basis` (`rules-based` vs. `interpretive`), evidence, why it matters, and a copy-pasteable `how to fix`.
+
+### What SEO-Studio Checks (and What It Doesn't)
+
+| Area | What SEO-Studio Checks | What It Does NOT Check |
+| --- | --- | --- |
+| Technical & On-Page SEO | Title, meta description, canonical URL, robots meta, heading hierarchy (H1–H6), image alt coverage, Open Graph / JSON-LD presence | Live Google SERP rankings, backlink authority, domain rating, server-log crawl budget |
+| AI-Search / GEO Readiness | Clear lead summary structure, semantic landmarks (`<main>`, `<article>`), structured data (JSON-LD), entity clarity | Guaranteed citations in ChatGPT, Perplexity, or Google AI Overviews |
+| Bangla & Multilingual | `html[lang]`, `hreflang` + `x-default`, UTF-8 vs. legacy Bijoy/ANSI encoding, Unicode NFC normalization, Bangla grapheme-aware snippet width (`Intl.Segmenter`) | Literary translation quality or idiomatic tone |
+
+> **On scores:** SEO-Studio summarizes pass/fail counts to help you prioritize fixes. No tool can guarantee search rankings or AI citations, and findings are labelled `rules-based` vs. `interpretive`.
+
+### Privacy & Data Handling
+
+- **Local-first:** The studio runs offline with zero API keys; synthetic data is gated behind `ALLOW_SIMULATED_DATA` (off by default) and no fabricated rankings/citations are invented.
+- **No private data committed:** Sample reports and test fixtures use synthetic HTML or `example.com`. Never commit private client URLs, analytics, or secrets; secrets belong in environment variables or the platform vault.
+- **Optional durable storage:** Durable persistence is **optional** (`SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY`); without it nothing is persisted server-side. The bundled `src/core/auditRunner.ts` engine itself is stateless and stores nothing. See [`docs/SECURITY.md`](docs/SECURITY.md).
+
+### Troubleshooting
+
+- **403 Forbidden or 429 Too Many Requests (web app):** Some firewalls (e.g., Cloudflare) block automated server-side fetches. Audit the already-rendered page locally (the SEO-Studio Chrome Extension) instead of server-side fetching.
+- **Client-side rendered (SPA) page shows missing H1 / meta tags:** Audit after the page finishes rendering; server-side fetch only inspects initial HTML. The bundled `src/core/auditRunner.ts` accepts pre-extracted rendered `html` / `visibleText` (e.g. from a Chrome Extension DOM) so it need not re-fetch the target.
+- **Honest error states:** A failed fetch, blocked bot, timeout, or empty document returns an actionable error — never a misleading "passing" audit on incomplete data.
 
 ## Overview
 

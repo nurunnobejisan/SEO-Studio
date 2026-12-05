@@ -49,6 +49,25 @@ includes a link-health check so a stale link fails CI.
 - `npm run test:seo` / `npm run test:ts` – Runs the `node:test` integration suites.
 - `pytest tests/python -q` – Runs Python unit tests.
 
+## Guidelines for Adding or Improving Audit Checks
+
+1. **Be explicit about `basis`:**
+   - Use `"rules-based"` only when a check verifies an objective standard (HTML spec, HTTP status, UTF-8 / NFC encoding, valid JSON-LD syntax, `hreflang` format).
+   - Use `"interpretive"` when a check offers heuristic guidance (e.g., readability, summary clarity for AI extraction).
+2. **Provide an actionable `howToFix`:** Every failing or warning check must tell the user how to resolve it with a concrete code or HTML example.
+3. **Handle edge cases gracefully:** Never throw uncaught exceptions on malformed HTML, empty tags, or missing attributes.
+4. **Never commit private site data:** All test fixtures must use synthetic HTML or `example.com`.
+5. **Keep dependencies lean:** Prefer standard Web / Node APIs (`Intl.Segmenter`, `URL`, `fetch`, `String.prototype.normalize`) so the core engine runs identically in the Web App and the Chrome Extension.
+
+## Pull Request Checklist
+
+- [ ] Added or updated unit tests in `tests/`
+- [ ] `npm run typecheck` and `npm run lint` pass locally
+- [ ] `npm test` passes locally
+- [ ] Updated `README.md` if user-facing checks or CLI/UI steps changed
+- [ ] Updated `CHANGELOG.md` under `[Unreleased]`
+- [ ] No API keys, credentials, client URLs, or analytics data committed
+
 ## Code Style
 
 - Use **Tailwind** utility classes for styling.
