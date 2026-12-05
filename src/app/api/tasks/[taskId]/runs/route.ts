@@ -1,13 +1,14 @@
 import { NextResponse } from "next/server";
 import { listTaskRuns } from "@/core/runs";
-import { getTaskConfig } from "@/tasks/tasks.config";
+import { resolveTaskRunner } from "@/tasks/registry";
 
 export const runtime = "nodejs";
 
 export async function GET(req: Request, context: { params: { taskId: string } }) {
   const { taskId } = context.params;
-  const config = getTaskConfig(taskId);
-  if (!config) {
+  const { config, runner } = resolveTaskRunner(taskId);
+  // Helper runners (no TASKS_CONFIG row) can still list their recorded runs.
+  if (!config && !runner) {
     return NextResponse.json({ error: `Unknown taskId: ${taskId}` }, { status: 404 });
   }
 
@@ -16,7 +17,7 @@ export async function GET(req: Request, context: { params: { taskId: string } })
   const runs = await listTaskRuns(taskId, propertyId);
 
   return NextResponse.json({
-    taskId: config.id,
+    taskId: config?.id ?? taskId,
     runs,
   });
 }

@@ -40,8 +40,29 @@ Generate the complete final SEO/GEO engagement project report. Output JSON:
     "aiEngineMentionRatePercent": number (0-100)
   },
   "ongoingMaintenanceChecklist": string[],
-  "strategicRoadmapNext12Months": string[]
-}`;
+  "strategicRoadmapNext12Months": string[],
+  "wins": [
+    {
+      "metric": string,
+      "before": string,
+      "after": string,
+      "sourceTag": "[keyword-research]" | "[usp-headline-optimization]" | "[site-tech-re-audit-report]"
+    }
+  ],
+  "outstandingFlags": [
+    {
+      "flag": string,
+      "severity": string,
+      "source": "[keyword-research]" | "[usp-headline-optimization]" | "[site-tech-re-audit-report]",
+      "recommendedNextStep": string
+    }
+  ]
+}
+
+Report rules:
+- The final document has nine sections: cover, executive summary, deliverables completed, keyword research results, USP and headline optimization, technical re-audit, wins, outstanding flags, appendix.
+- Every claim sourced from a dependency deliverable must carry its source tag: [keyword-research], [usp-headline-optimization], or [site-tech-re-audit-report].
+- Never invent numbers or results. If a dependency output does not provide a value, omit it — the renderer prints "Data not provided" for missing data.`;
 
   return { system, prompt };
 }

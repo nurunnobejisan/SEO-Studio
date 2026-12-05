@@ -15,6 +15,7 @@ import { runKeywordResearchTask } from "@/tasks/keyword-research";
 import { runSchemaMarkupTask } from "@/tasks/schema-markup";
 import { runSeoBaselineAiVisibility } from "@/tasks/seo-baseline-ai-visibility";
 import { runSeoOnlyVisibilityReport } from "@/tasks/seo-only-visibility-report";
+import { runSemrushPositionsTask } from "@/tasks/semrush-positions/task";
 import { runSiteCrawlTask } from "@/tasks/site-crawl";
 import { runSiteTechReAuditReportTask } from "@/tasks/site-tech-re-audit-report";
 import { runSitemapNavigationOptimizationTask } from "@/tasks/sitemap-navigation-optimization";
@@ -57,6 +58,7 @@ export const TASK_RUNNERS: Record<string, TaskRunner> = {
   "seo-only-visibility-report": runSeoOnlyVisibilityReport,
   "ai-seo-visibility-report": runAiSeoVisibilityReportTask,
   "final-seo-geo-project-report": runFinalSeoGeoProjectReportTask,
+  "semrush-positions": runSemrushPositionsTask,
 };
 
 export function resolveTaskRunner(taskId: string): {

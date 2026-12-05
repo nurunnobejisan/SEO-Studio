@@ -10,11 +10,11 @@ export async function POST(req: Request, context: { params: { taskId: string } }
   const { taskId } = context.params;
   const { config, runner } = resolveTaskRunner(taskId);
 
-  if (!config) {
-    return NextResponse.json({ error: `Unknown taskId: ${taskId}` }, { status: 404 });
-  }
-
   if (!runner) {
+    // Unknown ids 404; registered configs without a runner report their phase.
+    if (!config) {
+      return NextResponse.json({ error: `Unknown taskId: ${taskId}` }, { status: 404 });
+    }
     return NextResponse.json(
       {
         error: `Task "${config.name}" (${config.id}) is scheduled for Phase ${config.phase} and is not yet implemented.`,

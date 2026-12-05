@@ -27,6 +27,8 @@ export interface TaskRunSummary {
   taskId: string;
   status: TaskStatus;
   outputUrl: string | null;
+  /** Saved outputs of the run (dependency payloads, base64 artifacts, …). */
+  outputs?: Record<string, unknown> | null;
   flags: Array<{ code: string; message: string; severity: string }>;
   createdAt: string;
 }

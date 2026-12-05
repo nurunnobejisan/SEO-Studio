@@ -27,6 +27,8 @@ import {
 import { downloadBase64WithCountdown } from "@/lib/download-manager";
 import { cn } from "@/lib/utils";
 import { TASK_SECTIONS, TASKS_CONFIG, type TaskConfig, type TaskSection, type TaskStatus } from "@/tasks/tasks.config";
+import { FinalReportStepper } from "@/components/pages/FinalReportStepper";
+import { SemrushPositionsPanel } from "@/components/pages/SemrushPositionsPanel";
 
 const CRAWL_TASK_IDS = new Set([
   "title-meta",
@@ -45,7 +47,6 @@ const CRAWL_TASK_IDS = new Set([
   "backlinking-strategy-execution",
   "google-map-citation",
   "ai-seo-visibility-report",
-  "final-seo-geo-project-report",
 ]);
 
 interface TaskRunItem {
@@ -53,9 +54,33 @@ interface TaskRunItem {
   taskId: string;
   status: TaskStatus;
   outputUrl: string | null;
-  output?: Record<string, unknown> | null;
+  outputs?: Record<string, unknown> | null;
   flags: Array<{ code: string; message: string; severity: string }>;
   createdAt: string;
+}
+
+const FINAL_PROJECT_REPORT_TASK_ID = "final-seo-geo-project-report";
+const SEMRUSH_POSITIONS_TASK_ID = "semrush-positions";
+
+function dependenciesSatisfied(task: TaskConfig, latestRuns: Record<string, TaskRunItem>): boolean {
+  if (task.dependsOn.length === 0) return true;
+  return task.dependsOn.every((depId) => latestRuns[depId]?.status === "Done");
+}
+
+/** Saved dependency outputs handed to the final report runner for source sections. */
+function buildDependencyOutputs(
+  task: TaskConfig,
+  latestRuns: Record<string, TaskRunItem>,
+): Record<string, unknown> {
+  const outputs: Record<string, unknown> = {};
+  for (const depId of task.dependsOn) {
+    const run = latestRuns[depId];
+    outputs[depId] = {
+      status: run?.status === "Done" ? "completed" : "missing",
+      output: run?.outputs ?? {},
+    };
+  }
+  return outputs;
 }
 
 export function TasksPageClient() {
@@ -93,6 +118,12 @@ export function TasksPageClient() {
     []
   );
 
+  // Dependency chips and gated Run buttons must reflect runs finished on other
+  // pages (keyword research, headline optimization) as soon as Tasks opens.
+  React.useEffect(() => {
+    void refreshRuns(true);
+  }, [refreshRuns]);
+
   const sectionTasks = React.useMemo(() => {
     const q = search.trim().toLowerCase();
     return TASKS_CONFIG.filter((t) => {
@@ -109,13 +140,22 @@ export function TasksPageClient() {
     setHistoryTask(task);
     setHistoryLoading(true);
     try {
-      const res = await fetch(`/api/tasks/${task.id}/runs`, { cache: "no-store" });
-      if (res.ok) {
-        const json = (await res.json()) as { runs?: TaskRunItem[] };
-        setHistoryItems(json.runs ?? []);
-      } else {
-        setHistoryItems([]);
+      // Semrush-driven rows also surface the Organic Positions conversion runs.
+      const endpoints = [`/api/tasks/${task.id}/runs`];
+      if (task.dataSources.includes("semrush")) {
+        endpoints.push(`/api/tasks/${SEMRUSH_POSITIONS_TASK_ID}/runs`);
       }
+      const pages = await Promise.all(
+        endpoints.map((endpoint) =>
+          fetch(endpoint, { cache: "no-store" })
+            .then((res) => (res.ok ? (res.json() as Promise<{ runs?: TaskRunItem[] }>) : Promise.resolve({ runs: [] })))
+            .catch(() => ({ runs: [] as TaskRunItem[] })),
+        ),
+      );
+      const merged = pages
+        .flatMap((page) => page.runs ?? [])
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+      setHistoryItems(merged);
     } finally {
       setHistoryLoading(false);
     }
@@ -155,6 +195,17 @@ export function TasksPageClient() {
       router.push("/content");
       return;
     }
+    if (task.id === "final-seo-geo-project-report") {
+      setRunError(null);
+      setPropForm({
+        name: activeProperty.name,
+        brand: activeProperty.brand,
+        city: activeProperty.city,
+        state: activeProperty.state,
+      });
+      setRunModalTask(task);
+      return;
+    }
     if (CRAWL_TASK_IDS.has(task.id)) {
       setRunError(null);
       setPropForm({
@@ -175,6 +226,20 @@ export function TasksPageClient() {
     setRunBusy(true);
     setRunError(null);
     setAuthRequired(false);
+    const isFinalReport = runModalTask.id === FINAL_PROJECT_REPORT_TASK_ID;
+    if (isFinalReport) {
+      // The final report schema needs a real website URL and a complete market.
+      if (!/^https?:\/\/[^\s]+\.[^\s]{2,}$/.test(activeProperty.url.trim())) {
+        setRunError("Set a valid website URL on the active property before compiling the final report.");
+        setRunBusy(false);
+        return;
+      }
+      if (!propForm.name.trim() || !propForm.city.trim() || propForm.state.trim().length !== 2) {
+        setRunError("Property name, city and a two-letter state are required.");
+        setRunBusy(false);
+        return;
+      }
+    }
     try {
       const res = await fetch(`/api/tasks/${runModalTask.id}/run`, {
         method: "POST",
@@ -189,6 +254,7 @@ export function TasksPageClient() {
             allowedLocations: [],
             excludedLocations: [],
           },
+          ...(isFinalReport ? { dependencyOutputs: buildDependencyOutputs(runModalTask, latestRuns) } : {}),
         }),
       });
       const json = (await res.json().catch(() => ({}))) as { error?: unknown; code?: string };
@@ -327,6 +393,20 @@ export function TasksPageClient() {
         </nav>
 
         <div className="min-w-0">
+          {activeSection === "Reporting" &&
+            TASKS_CONFIG.some((t) => t.section === activeSection && t.id === FINAL_PROJECT_REPORT_TASK_ID) && (
+              <div className="mb-4">
+                <FinalReportStepper activeStepId="compile-deliverables" />
+              </div>
+            )}
+          {TASKS_CONFIG.some((t) => t.section === activeSection && t.dataSources.includes("semrush")) && (
+            <div className="mb-4">
+              <SemrushPositionsPanel
+                propertyName={activeProperty.name}
+                onRunLogged={() => void refreshRuns()}
+              />
+            </div>
+          )}
           <DataTable
             data={sectionTasks}
             loading={!runsLoaded}
@@ -369,26 +449,46 @@ export function TasksPageClient() {
               {
                 accessorKey: "dependsOn",
                 header: "Dependencies",
-                cell: ({ row }) =>
-                  row.original.dependsOn.length > 0 ? (
+                cell: ({ row }) => {
+                  const task = row.original;
+                  if (task.dependsOn.length === 0) return <span className="text-text-subtle">—</span>;
+                  return (
                     <div className="flex flex-wrap gap-1">
-                      {row.original.dependsOn.map((dep) => (
-                        <Badge key={dep} variant="neutral">
-                          {dep}
-                        </Badge>
-                      ))}
+                      {task.dependsOn.map((dep) => {
+                        const run = latestRuns[dep];
+                        const isDone = run?.status === "Done";
+                        return (
+                          <Badge
+                            key={dep}
+                            variant={isDone ? "success" : "error"}
+                            dot
+                            title={isDone ? undefined : `Missing or flagged: ${dep}. Run the dependency task before this one.`}
+                          >
+                            {dep}
+                          </Badge>
+                        );
+                      })}
                     </div>
-                  ) : (
-                    <span className="text-text-subtle">—</span>
-                  ),
+                  );
+                },
               },
               {
                 id: "lastRun",
                 header: "Last run",
                 cell: ({ row }) => {
-                  const run = latestRuns[row.original.id];
+                  const ownRun = latestRuns[row.original.id];
+                  const positionsRun = latestRuns[SEMRUSH_POSITIONS_TASK_ID];
+                  // Semrush-driven rows also reflect the Organic Positions conversion run.
+                  const usesPositions =
+                    row.original.dataSources.includes("semrush") &&
+                    Boolean(positionsRun) &&
+                    (!ownRun || (positionsRun?.createdAt ?? "") > ownRun.createdAt);
+                  const run = usesPositions ? positionsRun : ownRun;
                   return run ? (
-                    <span className="nums text-caption text-text-muted">
+                    <span
+                      className="nums text-caption text-text-muted"
+                      title={usesPositions ? "Organic Positions conversion run" : undefined}
+                    >
                       {new Date(run.createdAt).toLocaleDateString()}
                     </span>
                   ) : (
@@ -401,6 +501,7 @@ export function TasksPageClient() {
                 header: "Actions",
                 cell: ({ row }) => {
                   const isImpl = row.original.phase === 1 || row.original.status === "Done";
+                  const runBlocked = !dependenciesSatisfied(row.original, latestRuns);
                   return (
                     <div className="flex items-center gap-1.5">
                       {isImpl && (
@@ -417,6 +518,7 @@ export function TasksPageClient() {
                         variant="secondary"
                         size="icon"
                         aria-label={isImpl ? `Run ${row.original.name}` : `Inspect ${row.original.name}`}
+                        disabled={isImpl && runBlocked}
                         onClick={() => handleRunAction(row.original)}
                       >
                         <Play className="h-3.5 w-3.5" />
@@ -435,7 +537,11 @@ export function TasksPageClient() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{runModalTask?.name}</DialogTitle>
-            <DialogDescription>Uses the latest Site Crawl run and active property profile.</DialogDescription>
+            <DialogDescription>
+              {runModalTask?.id === FINAL_PROJECT_REPORT_TASK_ID
+                ? "Compiles Step 1 of the Final SEO/GEO Project Report from the saved dependency deliverables."
+                : "Uses the latest Site Crawl run and active property profile."}
+            </DialogDescription>
           </DialogHeader>
           <form onSubmit={executeCrawlTask} className="space-y-3 px-5 py-4">
             <div className="grid gap-3 sm:grid-cols-2">
@@ -493,13 +599,21 @@ export function TasksPageClient() {
               <p className="text-caption text-text-muted">No runs recorded for this task yet.</p>
             ) : (
               historyItems.map((run) => {
-                const output = run.output as { xlsxBase64?: string; filename?: string } | null | undefined;
+                const output = (run.outputs ?? null) as {
+                  xlsxBase64?: string;
+                  docxBase64?: string;
+                  filename?: string;
+                } | null;
+                const isPositionsRun = run.taskId === SEMRUSH_POSITIONS_TASK_ID;
                 return (
                   <div key={run.id} className="surface-card space-y-2 p-3.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <Badge variant={run.status === "Done" ? "success" : run.status === "Flagged" ? "warning" : "neutral"}>
-                        {run.status}
-                      </Badge>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <Badge variant={run.status === "Done" ? "success" : run.status === "Flagged" ? "warning" : "neutral"}>
+                          {run.status}
+                        </Badge>
+                        {isPositionsRun && <Badge variant="outline">Organic Positions</Badge>}
+                      </div>
                       <span className="nums text-caption text-text-muted">
                         {new Date(run.createdAt).toLocaleString()}
                       </span>
@@ -533,6 +647,21 @@ export function TasksPageClient() {
                           }
                         >
                           Download XLSX
+                        </Button>
+                      )}
+                      {output?.docxBase64 && (
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() =>
+                            downloadBase64WithCountdown(
+                              output.docxBase64!,
+                              output.filename || `${run.taskId}.docx`,
+                              "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                            )
+                          }
+                        >
+                          Download DOCX
                         </Button>
                       )}
                     </div>
