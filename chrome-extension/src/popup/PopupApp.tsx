@@ -18,14 +18,18 @@ import {
 } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import {
-  EXT_REVEAL_EASE,
+  ComplexRingGauge,
   EXT_SPRING,
   ExtCountUp,
   ExtLottieScene,
   ExtMotionProvider,
   ExtReveal,
   ExtSpotlight,
-  LiveTelemetryOrb,
+  ExtStagger,
+  ExtStaggerItem,
+  FloatingParticleField,
+  QuantumConstellationBanner,
+  ScanBeamPass,
   TelemetryWave,
 } from "../components/MotionPrimitives";
 import { PageAuditData } from "../types/extension";
@@ -203,16 +207,13 @@ export function PopupApp() {
   const titlePercent = Math.min(100, Math.round((titlePx / TITLE_PIXEL_LIMIT) * 100));
   const metaDescPercent = Math.min(100, Math.round((metaDescPx / META_DESC_PIXEL_LIMIT) * 100));
 
-  // Radial SVG Parameters (Radius = 34, Circumference ~ 213.6)
-  const radius = 34;
-  const circumference = 2 * Math.PI * radius;
-  const strokeOffset = circumference - (scores.overall / 100) * circumference;
-
   const prefersReduced = useReducedMotion();
 
   return (
     <ExtMotionProvider>
-    <div className="ext-atmosphere dark w-[396px] max-h-[600px] overflow-y-auto p-4 text-slate-100 font-sans shadow-2xl selection:bg-emerald-500 selection:text-slate-950">
+    <div className="ext-atmosphere dark relative w-[396px] max-h-[600px] overflow-y-auto p-4 text-slate-100 font-sans shadow-2xl selection:bg-emerald-500 selection:text-slate-950">
+      <FloatingParticleField />
+      <div className="relative z-10">
       {/* Glass Brand Header */}
       <div className="flex items-center justify-between border-b border-white/10 pb-2.5">
         <div className="flex items-center gap-2">
@@ -297,8 +298,9 @@ export function PopupApp() {
         </div>
       )}
 
-      {/* Main Score Hero Card with Orbital Telemetry & Radial Gauge */}
-      <ExtReveal delay={0.05} className="ext-glass my-2.5 rounded-2xl">
+      {/* Main Score Hero Card with 4-Layer Concentric Gauge & Laser Scan Beam */}
+      <ExtReveal delay={0.05} className="ext-glass relative my-2.5 overflow-hidden rounded-2xl">
+        <ScanBeamPass active={loading && !isRestricted} />
         <ExtSpotlight className="rounded-2xl p-3.5">
           <div className="flex items-center justify-between gap-4">
             <div className="space-y-1 min-w-0">
@@ -348,41 +350,13 @@ export function PopupApp() {
               </p>
             </div>
 
-            {/* Orbital Telemetry + Animated Radial Gauge */}
-            <div className="relative flex h-24 w-24 shrink-0 items-center justify-center">
-              <LiveTelemetryOrb score={scores.overall} scanning={loading && !pageData} size={94} />
-              <svg className="absolute inset-2 h-20 w-20 -rotate-90 transform" viewBox="0 0 96 96">
-                <circle
-                  cx="48"
-                  cy="48"
-                  r={radius}
-                  stroke="rgba(255,255,255,0.09)"
-                  strokeWidth="6.5"
-                  fill="transparent"
-                />
-                <motion.circle
-                  cx="48"
-                  cy="48"
-                  r={radius}
-                  stroke={loading && !pageData ? "#06b6d4" : scores.gradeColor}
-                  strokeWidth="6.5"
-                  strokeDasharray={circumference}
-                  initial={prefersReduced ? false : { strokeDashoffset: circumference }}
-                  animate={{
-                    strokeDashoffset: loading && !pageData ? circumference * 0.25 : strokeOffset,
-                  }}
-                  transition={{ duration: 0.9, ease: EXT_REVEAL_EASE }}
-                  strokeLinecap="round"
-                  fill="transparent"
-                />
-              </svg>
-              <div className="absolute flex flex-col items-center justify-center text-center">
-                <span className="font-mono text-base font-black text-white nums">
-                  {loading && !pageData ? "--" : <ExtCountUp value={scores.overall} />}
-                </span>
-                <span className="text-[8px] font-bold text-slate-400 uppercase">SCORE</span>
-              </div>
-            </div>
+            {/* Concentric Orbital Dial + Sweeping Arc Gauge */}
+            <ComplexRingGauge
+              score={scores.overall}
+              scanning={loading && !pageData}
+              gradeColor={scores.gradeColor}
+              size={94}
+            />
           </div>
 
           {/* Tri-Pillar Score Cards */}
@@ -512,97 +486,139 @@ export function PopupApp() {
         </ExtReveal>
       )}
 
+      {/* Neural Signal Pipeline Telemetry */}
+      {!isRestricted && (
+        <div className="mb-2.5">
+          <QuantumConstellationBanner
+            titleLen={pageData?.title?.length ?? 0}
+            schemasCount={pageData?.schemas?.length ?? 0}
+            geoScore={scores.geoAiReadiness}
+            isScanning={loading}
+          />
+        </div>
+      )}
+
       {/* Mini KPI Matrix */}
-      <div className="grid grid-cols-4 gap-1.5 text-center">
-        <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-2">
-          <span className="block text-[8px] font-bold text-slate-400 uppercase">H1 TAGS</span>
-          <span
-            className={`block text-xs font-bold mt-0.5 font-mono ${
-              pageData?.h1Elements.length === 1 ? "text-emerald-400" : "text-amber-400"
-            }`}
+      <ExtStagger className="grid grid-cols-4 gap-1.5 text-center">
+        <ExtStaggerItem>
+          <motion.div
+            whileHover={prefersReduced ? undefined : { y: -2 }}
+            transition={EXT_SPRING}
+            className="ext-glass rounded-xl p-2"
           >
-            {loading && !pageData ? "..." : pageData ? pageData.h1Elements.length : 0}
-          </span>
-        </div>
-        <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-2">
-          <span className="block text-[8px] font-bold text-slate-400 uppercase">SCHEMAS</span>
-          <span className="block text-xs font-bold text-emerald-400 mt-0.5 font-mono">
-            {loading && !pageData ? "..." : pageData ? pageData.schemas.length : 0}
-          </span>
-        </div>
-        <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-2">
-          <span className="block text-[8px] font-bold text-slate-400 uppercase">WORDS</span>
-          <span
-            className={`block text-xs font-bold mt-0.5 font-mono ${
-              (pageData?.words || 0) >= 450 ? "text-emerald-400" : "text-white"
-            }`}
+            <span className="block text-[8px] font-bold text-slate-400 uppercase">H1 TAGS</span>
+            <span
+              className={`block text-xs font-bold mt-0.5 font-mono nums ${
+                pageData?.h1Elements.length === 1 ? "text-emerald-400" : "text-amber-400"
+              }`}
+            >
+              {loading && !pageData ? "..." : pageData ? <ExtCountUp value={pageData.h1Elements.length} /> : 0}
+            </span>
+          </motion.div>
+        </ExtStaggerItem>
+        <ExtStaggerItem>
+          <motion.div
+            whileHover={prefersReduced ? undefined : { y: -2 }}
+            transition={EXT_SPRING}
+            className="ext-glass rounded-xl p-2"
           >
-            {loading && !pageData ? "..." : pageData ? pageData.words : 0}
-          </span>
-        </div>
-        <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-2">
-          <span className="block text-[8px] font-bold text-slate-400 uppercase">MISSING ALT</span>
-          <span
-            className={`block text-xs font-bold mt-0.5 font-mono ${
-              (pageData?.imagesWithoutAlt || 0) === 0 ? "text-emerald-400" : "text-rose-400"
-            }`}
+            <span className="block text-[8px] font-bold text-slate-400 uppercase">SCHEMAS</span>
+            <span className="block text-xs font-bold text-emerald-400 mt-0.5 font-mono nums">
+              {loading && !pageData ? "..." : pageData ? <ExtCountUp value={pageData.schemas.length} /> : 0}
+            </span>
+          </motion.div>
+        </ExtStaggerItem>
+        <ExtStaggerItem>
+          <motion.div
+            whileHover={prefersReduced ? undefined : { y: -2 }}
+            transition={EXT_SPRING}
+            className="ext-glass rounded-xl p-2"
           >
-            {loading && !pageData ? "..." : pageData ? pageData.imagesWithoutAlt : 0}
-          </span>
-        </div>
-      </div>
+            <span className="block text-[8px] font-bold text-slate-400 uppercase">WORDS</span>
+            <span
+              className={`block text-xs font-bold mt-0.5 font-mono nums ${
+                (pageData?.words || 0) >= 450 ? "text-emerald-400" : "text-white"
+              }`}
+            >
+              {loading && !pageData ? "..." : pageData ? <ExtCountUp value={pageData.words} /> : 0}
+            </span>
+          </motion.div>
+        </ExtStaggerItem>
+        <ExtStaggerItem>
+          <motion.div
+            whileHover={prefersReduced ? undefined : { y: -2 }}
+            transition={EXT_SPRING}
+            className="ext-glass rounded-xl p-2"
+          >
+            <span className="block text-[8px] font-bold text-slate-400 uppercase">MISSING ALT</span>
+            <span
+              className={`block text-xs font-bold mt-0.5 font-mono nums ${
+                (pageData?.imagesWithoutAlt || 0) === 0 ? "text-emerald-400" : "text-rose-400"
+              }`}
+            >
+              {loading && !pageData ? "..." : pageData ? <ExtCountUp value={pageData.imagesWithoutAlt} /> : 0}
+            </span>
+          </motion.div>
+        </ExtStaggerItem>
+      </ExtStagger>
 
       {/* 1-Click Live Visual DOM Overlays */}
-      <div className="mt-2.5 rounded-xl border border-slate-800/80 bg-slate-900/40 p-2.5">
+      <ExtReveal delay={0.14} className="ext-glass mt-2.5 rounded-xl p-2.5">
         <div className="flex items-center justify-between text-[10px] text-slate-400 mb-2">
           <span className="flex items-center gap-1 font-semibold uppercase tracking-wider text-[9px]">
             <Eye className="h-3 w-3 text-emerald-400" />
             <span>Highlight Live on Page:</span>
           </span>
-          <span className="text-[9px] text-slate-500">Instant DOM Badges</span>
+          <span className="text-[9px] text-slate-400">Instant DOM Badges</span>
         </div>
 
         <div className="grid grid-cols-3 gap-1.5">
-          <button
+          <motion.button
             type="button"
+            whileTap={{ scale: 0.94 }}
+            transition={EXT_SPRING}
             onClick={() => toggleOverlay("headings")}
-            className={`flex items-center justify-center gap-1 rounded-lg py-1.5 px-2 text-[10px] font-bold transition border ${
+            className={`relative flex items-center justify-center gap-1 rounded-lg py-1.5 px-2 text-[10px] font-bold transition border ${
               activeOverlays.headings
-                ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/40"
-                : "bg-slate-900 text-slate-300 border-slate-800 hover:bg-slate-800"
+                ? "bg-emerald-500/20 text-emerald-300 border-emerald-400/50 shadow-[0_0_12px_rgba(16,185,129,0.28)]"
+                : "bg-black/35 text-slate-300 border-white/10 hover:bg-white/10"
             }`}
           >
             <Heading className="h-3 w-3" />
             <span>Headings</span>
-          </button>
+          </motion.button>
 
-          <button
+          <motion.button
             type="button"
+            whileTap={{ scale: 0.94 }}
+            transition={EXT_SPRING}
             onClick={() => toggleOverlay("missingAlts")}
-            className={`flex items-center justify-center gap-1 rounded-lg py-1.5 px-2 text-[10px] font-bold transition border ${
+            className={`relative flex items-center justify-center gap-1 rounded-lg py-1.5 px-2 text-[10px] font-bold transition border ${
               activeOverlays.missingAlts
-                ? "bg-rose-500/20 text-rose-300 border-rose-500/40"
-                : "bg-slate-900 text-slate-300 border-slate-800 hover:bg-slate-800"
+                ? "bg-rose-500/20 text-rose-300 border-rose-400/50 shadow-[0_0_12px_rgba(244,63,94,0.28)]"
+                : "bg-black/35 text-slate-300 border-white/10 hover:bg-white/10"
             }`}
           >
             <ImageIcon className="h-3 w-3" />
             <span>Images Alt</span>
-          </button>
+          </motion.button>
 
-          <button
+          <motion.button
             type="button"
+            whileTap={{ scale: 0.94 }}
+            transition={EXT_SPRING}
             onClick={() => toggleOverlay("schemas")}
-            className={`flex items-center justify-center gap-1 rounded-lg py-1.5 px-2 text-[10px] font-bold transition border ${
+            className={`relative flex items-center justify-center gap-1 rounded-lg py-1.5 px-2 text-[10px] font-bold transition border ${
               activeOverlays.schemas
-                ? "bg-blue-500/20 text-blue-300 border-blue-500/40"
-                : "bg-slate-900 text-slate-300 border-slate-800 hover:bg-slate-800"
+                ? "bg-cyan-500/20 text-cyan-300 border-cyan-400/50 shadow-[0_0_12px_rgba(34,211,238,0.28)]"
+                : "bg-black/35 text-slate-300 border-white/10 hover:bg-white/10"
             }`}
           >
             <Code className="h-3 w-3" />
             <span>Schemas</span>
-          </button>
+          </motion.button>
         </div>
-      </div>
+      </ExtReveal>
 
       {/* Primary Action Buttons */}
       <div className="mt-3 space-y-2">
@@ -627,6 +643,7 @@ export function PopupApp() {
           <span>Open SEO Studio Cloud Studio</span>
           <ExternalLink className="h-3 w-3 text-slate-400" />
         </a>
+      </div>
       </div>
     </div>
     </ExtMotionProvider>

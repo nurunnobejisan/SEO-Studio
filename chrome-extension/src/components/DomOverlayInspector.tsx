@@ -12,6 +12,8 @@ import {
   BookmarkCheck,
 } from "lucide-react";
 import { PageAuditData } from "../types/extension";
+import { motion } from "motion/react";
+import { EXT_SPRING, ExtReveal, TelemetryWave } from "./MotionPrimitives";
 import { BanglaOfflineDiagnosticsCard } from "./BanglaOfflineDiagnosticsCard";
 
 interface Props {
@@ -82,12 +84,15 @@ export function DomOverlayInspector({ data, activeTabId }: Props) {
   return (
     <div className="space-y-4">
       {/* Visual Toggles Grid */}
-      <div className="rounded-xl border border-[#27272A] bg-[#111113] p-4 text-[#FAFAFA]">
-        <div className="flex items-center justify-between border-b border-[#27272A] pb-2.5">
+      <ExtReveal className="ext-glass rounded-xl p-4 text-[#FAFAFA]">
+        <div className="flex items-center justify-between border-b border-white/10 pb-2.5">
           <div>
-            <span className="text-[10px] font-bold uppercase tracking-wider text-[#A1A1AA]">
-              LIVE ON-PAGE VISUAL OVERLAYS
-            </span>
+            <div className="flex items-center gap-2">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-[#A1A1AA]">
+                LIVE ON-PAGE VISUAL OVERLAYS
+              </span>
+              <TelemetryWave active={activeOverlayCount > 0} />
+            </div>
             <p className="mt-0.5 text-xs text-[#A1A1AA]">
               Injects non-destructive visual highlight badges and inspection outlines onto the active page.
             </p>
@@ -111,122 +116,142 @@ export function DomOverlayInspector({ data, activeTabId }: Props) {
 
         <div className="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
           {/* Toggle 1: H1–H3 Heading Hierarchy */}
-          <button
+          <motion.button
             type="button"
+            whileHover={{ y: -2 }}
+            whileTap={{ scale: 0.96 }}
+            transition={EXT_SPRING}
             onClick={() => toggleOverlay("headings", headingsActive, setHeadingsActive)}
             className={`flex flex-col justify-between rounded-xl border p-3 text-left transition ${
               headingsActive
-                ? "border-emerald-500/40 bg-emerald-500/10 text-[#FAFAFA]"
-                : "border-[#27272A] bg-[#18181B] hover:border-[#3F3F46] text-[#A1A1AA]"
+                ? "border-emerald-400/60 bg-emerald-500/15 text-[#FAFAFA] shadow-[0_0_18px_rgba(16,185,129,0.22)]"
+                : "border-white/10 bg-black/35 hover:border-white/25 text-[#A1A1AA]"
             }`}
           >
             <div className="flex items-center justify-between w-full">
               <Eye className={`h-4 w-4 ${headingsActive ? "text-emerald-400" : "text-[#71717A]"}`} />
-              <span className={`text-[10px] font-semibold tracking-wide ${headingsActive ? "text-emerald-400" : "text-[#71717A]"}`}>
+              <span className={`inline-flex items-center gap-1 text-[10px] font-semibold tracking-wide ${headingsActive ? "text-emerald-300" : "text-[#71717A]"}`}>
+                {headingsActive && <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-ping" />}
                 {headingsActive ? "ON" : "OFF"}
               </span>
             </div>
             <div className="mt-2">
               <div className="text-xs font-semibold text-[#FAFAFA]">Heading Hierarchy</div>
-              <div className="text-[10px] text-[#A1A1AA] tabular-nums">
+              <div className="text-[10px] text-[#A1A1AA] nums">
                 H1–H3 Badges ({data.h1Elements.length} H1, {data.h2Elements.length} H2)
               </div>
             </div>
-          </button>
+          </motion.button>
 
           {/* Toggle 2: Images Missing Alt Text */}
-          <button
+          <motion.button
             type="button"
+            whileHover={{ y: -2 }}
+            whileTap={{ scale: 0.96 }}
+            transition={EXT_SPRING}
             onClick={() => toggleOverlay("missingAlts", missingAltsActive, setMissingAltsActive)}
-            className={`flex flex-col justify-between rounded-xl border p-3 text-left transition shadow-xs ${
+            className={`flex flex-col justify-between rounded-xl border p-3 text-left transition ${
               missingAltsActive
-                ? "border-rose-500 bg-rose-50/80 dark:border-rose-700 dark:bg-rose-950/40"
-                : "border-slate-200 bg-slate-50/80 hover:border-slate-300 dark:border-slate-800 dark:bg-slate-800/50"
+                ? "border-rose-400/60 bg-rose-500/15 text-[#FAFAFA] shadow-[0_0_18px_rgba(244,63,94,0.22)]"
+                : "border-white/10 bg-black/35 hover:border-white/25 text-[#A1A1AA]"
             }`}
           >
             <div className="flex items-center justify-between w-full">
-              <ImageIcon className={`h-4 w-4 ${missingAltsActive ? "text-rose-600 dark:text-rose-400" : "text-slate-400"}`} />
-              <span className={`text-[10px] font-bold ${missingAltsActive ? "text-rose-700 dark:text-rose-300" : "text-slate-400"}`}>
+              <ImageIcon className={`h-4 w-4 ${missingAltsActive ? "text-rose-400" : "text-[#71717A]"}`} />
+              <span className={`inline-flex items-center gap-1 text-[10px] font-bold ${missingAltsActive ? "text-rose-300" : "text-[#71717A]"}`}>
+                {missingAltsActive && <span className="h-1.5 w-1.5 rounded-full bg-rose-400 animate-ping" />}
                 {missingAltsActive ? "ON" : "OFF"}
               </span>
             </div>
             <div className="mt-2">
-              <div className="text-xs font-bold text-slate-900 dark:text-white">Missing Alt Text</div>
-              <div className="text-[10px] text-slate-500 dark:text-slate-400">{data.imagesWithoutAlt} images detected</div>
+              <div className="text-xs font-bold text-[#FAFAFA]">Missing Alt Text</div>
+              <div className="text-[10px] text-[#A1A1AA] nums">{data.imagesWithoutAlt} images detected</div>
             </div>
-          </button>
+          </motion.button>
 
           {/* Toggle 3: Validated JSON-LD Entities */}
-          <button
+          <motion.button
             type="button"
+            whileHover={{ y: -2 }}
+            whileTap={{ scale: 0.96 }}
+            transition={EXT_SPRING}
             onClick={() => toggleOverlay("schemas", schemasActive, setSchemasActive)}
-            className={`flex flex-col justify-between rounded-xl border p-3 text-left transition shadow-xs ${
+            className={`flex flex-col justify-between rounded-xl border p-3 text-left transition ${
               schemasActive
-                ? "border-emerald-500 bg-emerald-50/80 dark:border-emerald-700 dark:bg-emerald-950/40"
-                : "border-slate-200 bg-slate-50/80 hover:border-slate-300 dark:border-slate-800 dark:bg-slate-800/50"
+                ? "border-emerald-400/60 bg-emerald-500/15 text-[#FAFAFA] shadow-[0_0_18px_rgba(16,185,129,0.22)]"
+                : "border-white/10 bg-black/35 hover:border-white/25 text-[#A1A1AA]"
             }`}
           >
             <div className="flex items-center justify-between w-full">
-              <Code2 className={`h-4 w-4 ${schemasActive ? "text-emerald-600 dark:text-emerald-400" : "text-slate-400"}`} />
-              <span className={`text-[10px] font-bold ${schemasActive ? "text-emerald-700 dark:text-emerald-300" : "text-slate-400"}`}>
+              <Code2 className={`h-4 w-4 ${schemasActive ? "text-emerald-400" : "text-[#71717A]"}`} />
+              <span className={`inline-flex items-center gap-1 text-[10px] font-bold ${schemasActive ? "text-emerald-300" : "text-[#71717A]"}`}>
+                {schemasActive && <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-ping" />}
                 {schemasActive ? "ON" : "OFF"}
               </span>
             </div>
             <div className="mt-2">
-              <div className="text-xs font-bold text-slate-900 dark:text-white">Validated JSON-LD</div>
-              <div className="text-[10px] text-slate-500 dark:text-slate-400">
+              <div className="text-xs font-bold text-[#FAFAFA]">Validated JSON-LD</div>
+              <div className="text-[10px] text-[#A1A1AA] nums">
                 {data.schemas.length} schema entities pinned
               </div>
             </div>
-          </button>
+          </motion.button>
 
           {/* Toggle 4: Internal Direct-Booking Links */}
-          <button
+          <motion.button
             type="button"
+            whileHover={{ y: -2 }}
+            whileTap={{ scale: 0.96 }}
+            transition={EXT_SPRING}
             onClick={() => toggleOverlay("bookingLinks", bookingLinksActive, setBookingLinksActive)}
-            className={`flex flex-col justify-between rounded-xl border p-3 text-left transition shadow-xs ${
+            className={`flex flex-col justify-between rounded-xl border p-3 text-left transition ${
               bookingLinksActive
-                ? "border-sky-500 bg-sky-50/80 dark:border-sky-700 dark:bg-sky-950/40"
-                : "border-slate-200 bg-slate-50/80 hover:border-slate-300 dark:border-slate-800 dark:bg-slate-800/50"
+                ? "border-sky-400/60 bg-sky-500/15 text-[#FAFAFA] shadow-[0_0_18px_rgba(56,189,248,0.22)]"
+                : "border-white/10 bg-black/35 hover:border-white/25 text-[#A1A1AA]"
             }`}
           >
             <div className="flex items-center justify-between w-full">
-              <LinkIcon className={`h-4 w-4 ${bookingLinksActive ? "text-sky-600 dark:text-sky-400" : "text-slate-400"}`} />
-              <span className={`text-[10px] font-bold ${bookingLinksActive ? "text-sky-700 dark:text-sky-300" : "text-slate-400"}`}>
+              <LinkIcon className={`h-4 w-4 ${bookingLinksActive ? "text-sky-400" : "text-[#71717A]"}`} />
+              <span className={`inline-flex items-center gap-1 text-[10px] font-bold ${bookingLinksActive ? "text-sky-300" : "text-[#71717A]"}`}>
+                {bookingLinksActive && <span className="h-1.5 w-1.5 rounded-full bg-sky-400 animate-ping" />}
                 {bookingLinksActive ? "ON" : "OFF"}
               </span>
             </div>
             <div className="mt-2">
-              <div className="text-xs font-bold text-slate-900 dark:text-white">Direct-Booking CTAs</div>
-              <div className="text-[10px] text-slate-500 dark:text-slate-400">
+              <div className="text-xs font-bold text-[#FAFAFA]">Direct-Booking CTAs</div>
+              <div className="text-[10px] text-[#A1A1AA] nums">
                 {(data.internalUrls?.length || 0)} internal navigation links
               </div>
             </div>
-          </button>
+          </motion.button>
 
           {/* Toggle 5: GEO AI Answer Blocks */}
-          <button
+          <motion.button
             type="button"
+            whileHover={{ y: -2 }}
+            whileTap={{ scale: 0.96 }}
+            transition={EXT_SPRING}
             onClick={() => toggleOverlay("geoBlocks", geoBlocksActive, setGeoBlocksActive)}
-            className={`flex flex-col justify-between rounded-xl border p-3 text-left transition shadow-xs sm:col-span-2 lg:col-span-1 ${
+            className={`flex flex-col justify-between rounded-xl border p-3 text-left transition sm:col-span-2 lg:col-span-1 ${
               geoBlocksActive
-                ? "border-purple-500 bg-purple-50/80 dark:border-purple-700 dark:bg-purple-950/40"
-                : "border-slate-200 bg-slate-50/80 hover:border-slate-300 dark:border-slate-800 dark:bg-slate-800/50"
+                ? "border-purple-400/60 bg-purple-500/15 text-[#FAFAFA] shadow-[0_0_18px_rgba(168,85,247,0.22)]"
+                : "border-white/10 bg-black/35 hover:border-white/25 text-[#A1A1AA]"
             }`}
           >
             <div className="flex items-center justify-between w-full">
-              <Sparkles className={`h-4 w-4 ${geoBlocksActive ? "text-purple-600 dark:text-purple-400" : "text-slate-400"}`} />
-              <span className={`text-[10px] font-bold ${geoBlocksActive ? "text-purple-700 dark:text-purple-300" : "text-slate-400"}`}>
+              <Sparkles className={`h-4 w-4 ${geoBlocksActive ? "text-purple-400" : "text-[#71717A]"}`} />
+              <span className={`inline-flex items-center gap-1 text-[10px] font-bold ${geoBlocksActive ? "text-purple-300" : "text-[#71717A]"}`}>
+                {geoBlocksActive && <span className="h-1.5 w-1.5 rounded-full bg-purple-400 animate-ping" />}
                 {geoBlocksActive ? "ON" : "OFF"}
               </span>
             </div>
             <div className="mt-2">
-              <div className="text-xs font-bold text-slate-900 dark:text-white">GEO AI Answer Blocks</div>
-              <div className="text-[10px] text-slate-500 dark:text-slate-400">FAQ &amp; spatial targets</div>
+              <div className="text-xs font-bold text-[#FAFAFA]">GEO AI Answer Blocks</div>
+              <div className="text-[10px] text-[#A1A1AA]">FAQ &amp; spatial targets</div>
             </div>
-          </button>
+          </motion.button>
         </div>
-      </div>
+      </ExtReveal>
 
       {/* Heading Structure Visual Tree */}
       <div className="rounded-2xl border border-slate-200/90 bg-white/70 p-4 shadow-xs backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/70">

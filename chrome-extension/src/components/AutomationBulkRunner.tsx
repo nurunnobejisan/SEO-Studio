@@ -15,6 +15,8 @@ import {
   Filter,
 } from "lucide-react";
 import { PageAuditData, ClientProfile } from "../types/extension";
+import { motion } from "motion/react";
+import { EXT_SPRING, ExtLottieScene, TelemetryWave } from "./MotionPrimitives";
 import { buildUnifiedPacket, collectPacketSources } from "../engine/unified-packet";
 import {
   BATCH_AUDIT_CONCURRENCY,
@@ -509,11 +511,21 @@ export function AutomationBulkRunner({ pageData, activeProfile }: Props) {
 
         {/* Progress Bar */}
         {isBatchRunning && (
-          <div className="mt-2">
-            <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-              <div
-                className="h-full bg-emerald-500 transition-all duration-300"
-                style={{ width: `${progress}%` }}
+          <div className="mt-3 space-y-1.5 rounded-xl border border-emerald-500/25 bg-emerald-500/5 p-3">
+            <div className="flex items-center justify-between text-[11px] font-semibold text-emerald-300">
+              <div className="flex items-center gap-2">
+                <ExtLottieScene variant="radar-scan" size={22} />
+                <span>Auditing URLs in parallel...</span>
+                <TelemetryWave active />
+              </div>
+              <span className="nums">{progress}%</span>
+            </div>
+            <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+              <motion.div
+                className="ext-gradient-bar ext-shimmer-line h-full origin-left rounded-full"
+                initial={{ scaleX: 0 }}
+                animate={{ scaleX: Math.max(0.03, progress / 100) }}
+                transition={EXT_SPRING}
               />
             </div>
           </div>

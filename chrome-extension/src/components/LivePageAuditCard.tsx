@@ -21,6 +21,16 @@ import {
 import { PageAuditData } from "../types/extension";
 import { OtaConfigPayload } from "../types/updater.types";
 import { calculatePixelWidth, TITLE_PIXEL_LIMIT, META_DESC_PIXEL_LIMIT } from "../utils/pixelCalculator";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import {
+  EXT_REVEAL_EASE,
+  EXT_SPRING,
+  ExtCountUp,
+  ExtReveal,
+  ExtSpotlight,
+  ScanBeamPass,
+  TelemetryWave,
+} from "./MotionPrimitives";
 import { UniversalHeadingAuditCard } from "./UniversalHeadingAuditCard";
 
 interface Props {
@@ -31,6 +41,7 @@ interface Props {
 }
 
 export function LivePageAuditCard({ pageData, activeTabId, onRefresh, isLoading = false }: Props) {
+  const prefersReduced = useReducedMotion();
   const [deviceMode, setDeviceMode] = useState<"desktop" | "mobile">("desktop");
   const [otaConfig, setOtaConfig] = useState<OtaConfigPayload | null>(null);
 
@@ -83,14 +94,17 @@ export function LivePageAuditCard({ pageData, activeTabId, onRefresh, isLoading 
   return (
     <div className="space-y-4">
       {/* 1. Live Page Header Card */}
-      <div className="bg-slate-900/90 border border-slate-800 rounded-xl p-4 shadow-xl backdrop-blur-md">
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2 mb-1.5 flex-wrap">
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                <Globe className="w-3 h-3" />
-                LIVE TAB AUDIT
-              </span>
+      <ExtReveal className="ext-glass relative overflow-hidden rounded-xl shadow-xl">
+        <ScanBeamPass active={isLoading} />
+        <ExtSpotlight className="rounded-xl p-4">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-2 mb-1.5 flex-wrap">
+                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                  <Globe className="w-3 h-3" />
+                  LIVE TAB AUDIT
+                  <TelemetryWave active />
+                </span>
               {pageData.detectedCmsLabel && (
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-sky-500/10 text-sky-400 border border-sky-500/20">
                   {pageData.detectedCmsLabel}
@@ -129,66 +143,86 @@ export function LivePageAuditCard({ pageData, activeTabId, onRefresh, isLoading 
               {pageData.h1Elements?.length || 0} H1 / {pageData.h2Elements?.length || 0} H2
             </div>
           </div>
-          <div className="bg-slate-950/50 p-2 rounded-lg border border-slate-800/60">
+          <div className="bg-black/35 p-2 rounded-lg border border-white/10">
             <span className="text-[10px] text-slate-400 uppercase font-medium">Title Budget</span>
-            <div className={`text-sm font-bold mt-0.5 ${isTitleOverBudget ? "text-amber-400" : "text-emerald-400"}`}>
-              {titlePx}px
+            <div className={`text-sm font-bold mt-0.5 nums ${isTitleOverBudget ? "text-amber-400" : "text-emerald-400"}`}>
+              <ExtCountUp value={titlePx} />px
             </div>
           </div>
-          <div className="bg-slate-950/50 p-2 rounded-lg border border-slate-800/60">
+          <div className="bg-black/35 p-2 rounded-lg border border-white/10">
             <span className="text-[10px] text-slate-400 uppercase font-medium">Schemas</span>
-            <div className={`text-sm font-bold mt-0.5 ${detectedSchemas.length > 0 ? "text-emerald-400" : "text-rose-400"}`}>
-              {detectedSchemas.length} Types
+            <div className={`text-sm font-bold mt-0.5 nums ${detectedSchemas.length > 0 ? "text-emerald-400" : "text-rose-400"}`}>
+              <ExtCountUp value={detectedSchemas.length} /> Types
             </div>
           </div>
-          <div className="bg-slate-950/50 p-2 rounded-lg border border-slate-800/60">
+          <div className="bg-black/35 p-2 rounded-lg border border-white/10">
             <span className="text-[10px] text-slate-400 uppercase font-medium">Images Alt</span>
-            <div className={`text-sm font-bold mt-0.5 ${pageData.imagesWithoutAlt === 0 ? "text-emerald-400" : "text-amber-400"}`}>
+            <div className={`text-sm font-bold mt-0.5 nums ${pageData.imagesWithoutAlt === 0 ? "text-emerald-400" : "text-amber-400"}`}>
               {pageData.totalImages - pageData.imagesWithoutAlt}/{pageData.totalImages}
             </div>
           </div>
         </div>
-      </div>
+        </ExtSpotlight>
+      </ExtReveal>
 
       {/* 2. Real-Time SERP Truncation Preview */}
-      <div className="bg-slate-900/90 border border-slate-800 rounded-xl p-4 shadow-xl">
+      <ExtReveal delay={0.05} className="ext-glass rounded-xl shadow-xl">
+        <ExtSpotlight className="rounded-xl p-4">
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
-            <Eye className="w-4 h-4 text-indigo-400" />
+            <Eye className="w-4 h-4 text-cyan-400" />
             <span className="text-xs font-bold text-slate-200 uppercase tracking-wide">
               Real-Time SERP Truncation Preview
             </span>
           </div>
 
-          {/* Device Toggle */}
-          <div className="flex items-center bg-slate-950 rounded-lg p-0.5 border border-slate-800">
+          {/* Device Toggle with Gliding Pill */}
+          <div className="flex items-center bg-black/40 rounded-lg p-0.5 border border-white/10">
             <button
+              type="button"
               onClick={() => setDeviceMode("desktop")}
-              className={`flex items-center gap-1 px-2 py-1 rounded text-[11px] font-medium transition-all ${
-                deviceMode === "desktop"
-                  ? "bg-indigo-600 text-white shadow-sm"
-                  : "text-slate-400 hover:text-slate-200"
+              className={`relative flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors ${
+                deviceMode === "desktop" ? "text-white" : "text-slate-400 hover:text-slate-200"
               }`}
             >
-              <Monitor className="w-3 h-3" />
-              Desktop
+              {deviceMode === "desktop" && (
+                <motion.span
+                  layoutId="live-audit-device-pill"
+                  transition={EXT_SPRING}
+                  className="absolute inset-0 rounded-md bg-emerald-500/25 border border-emerald-400/40"
+                />
+              )}
+              <Monitor className="relative z-10 w-3 h-3" />
+              <span className="relative z-10">Desktop</span>
             </button>
             <button
+              type="button"
               onClick={() => setDeviceMode("mobile")}
-              className={`flex items-center gap-1 px-2 py-1 rounded text-[11px] font-medium transition-all ${
-                deviceMode === "mobile"
-                  ? "bg-indigo-600 text-white shadow-sm"
-                  : "text-slate-400 hover:text-slate-200"
+              className={`relative flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors ${
+                deviceMode === "mobile" ? "text-white" : "text-slate-400 hover:text-slate-200"
               }`}
             >
-              <Smartphone className="w-3 h-3" />
-              Mobile
+              {deviceMode === "mobile" && (
+                <motion.span
+                  layoutId="live-audit-device-pill"
+                  transition={EXT_SPRING}
+                  className="absolute inset-0 rounded-md bg-emerald-500/25 border border-emerald-400/40"
+                />
+              )}
+              <Smartphone className="relative z-10 w-3 h-3" />
+              <span className="relative z-10">Mobile</span>
             </button>
           </div>
         </div>
 
-        {/* Google SERP Snippet Box */}
-        <div className="bg-white rounded-lg p-3 text-slate-900 font-sans shadow-inner border border-slate-200">
+        {/* Google SERP Snippet Box (morphs width between Desktop and Mobile) */}
+        <motion.div
+          layout
+          transition={EXT_SPRING}
+          className={`mx-auto bg-white rounded-lg p-3 text-slate-900 font-sans shadow-inner border border-slate-200 ${
+            deviceMode === "mobile" ? "max-w-[360px]" : "w-full"
+          }`}
+        >
           <div className="text-[12px] text-slate-600 truncate flex items-center gap-1 mb-0.5">
             <span className="text-slate-500 font-normal">{pageData.origin || "https://example.com"}</span>
             <span>›</span>
@@ -202,41 +236,46 @@ export function LivePageAuditCard({ pageData, activeTabId, onRefresh, isLoading 
           <div className="text-[13px] text-[#4d5156] mt-1 leading-normal line-clamp-2">
             {pageData.metaDesc || "No meta description found. Search engines will generate an automatic snippet from page copy."}
           </div>
-        </div>
+        </motion.div>
 
         {/* Pixel & Character Budgets */}
         <div className="mt-3 space-y-2 text-xs">
           <div>
             <div className="flex justify-between text-slate-400 mb-1 font-medium">
-              <span>Title Pixel Width: <strong className="text-white">{titlePx}px</strong> / {titleMaxPx}px ({pageData.title?.length || 0} chars)</span>
+              <span>Title Pixel Width: <strong className="text-white nums">{titlePx}px</strong> / {titleMaxPx}px ({pageData.title?.length || 0} chars)</span>
               <span className={isTitleOverBudget ? "text-amber-400 font-semibold" : "text-emerald-400 font-semibold"}>
                 {isTitleOverBudget ? "Over Budget (Truncation Risk)" : "Optimal Fit"}
               </span>
             </div>
-            <div className="w-full bg-slate-950 rounded-full h-1.5 overflow-hidden">
-              <div
-                className={`h-full transition-all ${isTitleOverBudget ? "bg-amber-500" : "bg-emerald-500"}`}
-                style={{ width: `${Math.min(100, (titlePx / titleMaxPx) * 100)}%` }}
+            <div className="w-full bg-white/10 rounded-full h-1.5 overflow-hidden">
+              <motion.div
+                className={`h-full origin-left ${isTitleOverBudget ? "bg-amber-500" : "ext-gradient-bar"}`}
+                initial={prefersReduced ? false : { scaleX: 0 }}
+                animate={{ scaleX: Math.min(1, titlePx / titleMaxPx) }}
+                transition={EXT_SPRING}
               />
             </div>
           </div>
 
           <div>
             <div className="flex justify-between text-slate-400 mb-1 font-medium">
-              <span>Meta Description: <strong className="text-white">{metaDescPx}px</strong> ({pageData.metaDesc?.length || 0} chars / 155 max)</span>
+              <span>Meta Description: <strong className="text-white nums">{metaDescPx}px</strong> ({pageData.metaDesc?.length || 0} chars / 155 max)</span>
               <span className={isMetaOverBudget ? "text-amber-400 font-semibold" : "text-emerald-400 font-semibold"}>
                 {isMetaOverBudget ? "Truncation Warning" : "Optimal Length"}
               </span>
             </div>
-            <div className="w-full bg-slate-950 rounded-full h-1.5 overflow-hidden">
-              <div
-                className={`h-full transition-all ${isMetaOverBudget ? "bg-amber-500" : "bg-emerald-500"}`}
-                style={{ width: `${Math.min(100, ((pageData.metaDesc?.length || 0) / 155) * 100)}%` }}
+            <div className="w-full bg-white/10 rounded-full h-1.5 overflow-hidden">
+              <motion.div
+                className={`h-full origin-left ${isMetaOverBudget ? "bg-amber-500" : "ext-gradient-bar"}`}
+                initial={prefersReduced ? false : { scaleX: 0 }}
+                animate={{ scaleX: Math.min(1, (pageData.metaDesc?.length || 0) / 155) }}
+                transition={EXT_SPRING}
               />
             </div>
           </div>
         </div>
-      </div>
+        </ExtSpotlight>
+      </ExtReveal>
 
       {/* 3. Heading Structure Hierarchy */}
       <UniversalHeadingAuditCard
@@ -248,7 +287,8 @@ export function LivePageAuditCard({ pageData, activeTabId, onRefresh, isLoading 
       />
 
       {/* 4. JSON-LD Schema & Error Validator */}
-      <div className="bg-slate-900/90 border border-slate-800 rounded-xl p-4 shadow-xl">
+      <ExtReveal delay={0.1} className="ext-glass rounded-xl shadow-xl">
+        <ExtSpotlight className="rounded-xl p-4">
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
             <FileCode className="w-4 h-4 text-emerald-400" />
@@ -350,19 +390,30 @@ export function LivePageAuditCard({ pageData, activeTabId, onRefresh, isLoading 
                     </div>
                   </div>
 
-                  {isExpanded && (
-                    <div className="p-3 bg-slate-950/80 border-t border-slate-800 text-[11px] font-mono text-slate-300 max-h-56 overflow-y-auto">
-                      <pre className="whitespace-pre-wrap break-all">
-                        {JSON.stringify(schema, null, 2)}
-                      </pre>
-                    </div>
-                  )}
+                  <AnimatePresence initial={false}>
+                    {isExpanded && (
+                      <motion.div
+                        initial={prefersReduced ? { opacity: 0 } : { opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: "auto" }}
+                        exit={prefersReduced ? { opacity: 0 } : { opacity: 0, height: 0 }}
+                        transition={{ duration: 0.25, ease: EXT_REVEAL_EASE }}
+                        className="overflow-hidden bg-slate-950/80 border-t border-slate-800"
+                      >
+                        <div className="p-3 text-[11px] font-mono text-slate-300 max-h-56 overflow-y-auto">
+                          <pre className="whitespace-pre-wrap break-all">
+                            {JSON.stringify(schema, null, 2)}
+                          </pre>
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
                 </div>
               );
             })
           )}
         </div>
-      </div>
+        </ExtSpotlight>
+      </ExtReveal>
     </div>
   );
 }

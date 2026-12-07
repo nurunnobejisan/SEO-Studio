@@ -635,3 +635,321 @@ export function ExtStaggerItem({
     </motion.div>
   );
 }
+
+const PARTICLE_SEEDS = [
+  { left: "12%", top: "18%", size: 3, dur: 6.2, dx: 12, dy: -16 },
+  { left: "28%", top: "68%", size: 2.5, dur: 7.4, dx: -14, dy: -20 },
+  { left: "46%", top: "24%", size: 3.5, dur: 5.8, dx: 16, dy: 14 },
+  { left: "64%", top: "74%", size: 2.5, dur: 6.9, dx: -10, dy: -18 },
+  { left: "82%", top: "22%", size: 3, dur: 8.1, dx: -16, dy: 12 },
+  { left: "90%", top: "58%", size: 2.5, dur: 6.5, dx: 10, dy: -14 },
+  { left: "19%", top: "44%", size: 2, dur: 7.8, dx: 14, dy: 10 },
+  { left: "73%", top: "41%", size: 2.5, dur: 5.5, dx: -12, dy: -12 },
+] as const;
+
+/**
+ * Ambient low-contrast drifting luminescent particle layer inside .ext-atmosphere.
+ */
+export function FloatingParticleField() {
+  const prefersReduced = useReducedMotion();
+  if (prefersReduced) return null;
+
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
+    >
+      {PARTICLE_SEEDS.map((p, idx) => (
+        <motion.span
+          key={idx}
+          className="absolute rounded-full bg-gradient-to-br from-emerald-400/50 to-cyan-400/50 blur-[0.5px]"
+          style={{
+            left: p.left,
+            top: p.top,
+            width: p.size,
+            height: p.size,
+          }}
+          animate={{
+            x: [0, p.dx, 0],
+            y: [0, p.dy, 0],
+            opacity: [0.18, 0.72, 0.18],
+            scale: [0.9, 1.35, 0.9],
+          }}
+          transition={{
+            duration: p.dur,
+            repeat: Infinity,
+            ease: "easeInOut",
+            delay: idx * 0.45,
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
+/**
+ * Diagonal glowing laser sweep overlay shown during live DOM extraction or audit runs.
+ */
+export function ScanBeamPass({ active }: { active: boolean }) {
+  const prefersReduced = useReducedMotion();
+  if (!active || prefersReduced) return null;
+
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 z-30 overflow-hidden rounded-inherit"
+    >
+      <div className="ext-laser-beam h-full w-24 bg-gradient-to-r from-transparent via-emerald-400/20 to-transparent blur-sm" />
+    </div>
+  );
+}
+
+/**
+ * 4-layer concentric animated orbital dial + sweeping SVG arc gauge.
+ */
+export function ComplexRingGauge({
+  score,
+  size = 94,
+  scanning = false,
+  gradeColor,
+}: {
+  score: number;
+  size?: number;
+  scanning?: boolean;
+  gradeColor?: string;
+}) {
+  const prefersReduced = useReducedMotion();
+  const safeScore = Math.min(100, Math.max(0, Math.round(score)));
+  const toneColor =
+    gradeColor ||
+    (safeScore >= 90 ? "#10b981" : safeScore >= 70 ? "#f59e0b" : "#f43f5e");
+  const radius = 34;
+  const circumference = 2 * Math.PI * radius;
+  const strokeOffset = circumference - (safeScore / 100) * circumference;
+
+  return (
+    <div
+      className="relative flex shrink-0 items-center justify-center"
+      style={{ width: size, height: size }}
+    >
+      {/* Layer 1: Breathing outer aura */}
+      <motion.div
+        aria-hidden="true"
+        className="absolute inset-1 rounded-full blur-md"
+        style={{ backgroundColor: toneColor }}
+        animate={
+          prefersReduced
+            ? { opacity: 0.16 }
+            : { opacity: [0.14, 0.36, 0.14], scale: [0.92, 1.07, 0.92] }
+        }
+        transition={{ duration: 2.5, repeat: Infinity, ease: "easeInOut" }}
+      />
+
+      {/* Layer 2: Counter-rotating outer dial with calibrated tick marks */}
+      <svg
+        viewBox="0 0 100 100"
+        className="absolute inset-0 h-full w-full ext-radar-counter"
+        aria-hidden="true"
+      >
+        <circle
+          cx="50"
+          cy="50"
+          r="46"
+          fill="none"
+          stroke={toneColor}
+          strokeOpacity="0.28"
+          strokeWidth="1.5"
+          strokeDasharray="2 5.2"
+        />
+        <circle cx="50" cy="4" r="2.6" fill="#22d3ee" />
+        <circle cx="50" cy="96" r="2" fill={toneColor} />
+      </svg>
+
+      {/* Layer 3: Fast rotating sweep arc */}
+      <svg
+        viewBox="0 0 100 100"
+        className="absolute inset-0 h-full w-full ext-radar-spin"
+        style={{ animationDuration: scanning ? "1.35s" : "5s" }}
+        aria-hidden="true"
+      >
+        <circle
+          cx="50"
+          cy="50"
+          r="41"
+          fill="none"
+          stroke="#22d3ee"
+          strokeOpacity="0.48"
+          strokeWidth="1.6"
+          strokeDasharray="42 216"
+          strokeLinecap="round"
+        />
+      </svg>
+
+      {/* Layer 4: Inner sweeping value progress arc */}
+      <svg className="relative z-10 h-[82%] w-[82%] -rotate-90" viewBox="0 0 96 96">
+        <circle
+          cx="48"
+          cy="48"
+          r={radius}
+          stroke="rgba(255,255,255,0.09)"
+          strokeWidth="6.5"
+          fill="transparent"
+        />
+        <motion.circle
+          cx="48"
+          cy="48"
+          r={radius}
+          stroke={scanning ? "#22d3ee" : toneColor}
+          strokeWidth="6.5"
+          strokeDasharray={circumference}
+          initial={prefersReduced ? false : { strokeDashoffset: circumference }}
+          animate={{
+            strokeDashoffset: scanning ? circumference * 0.3 : strokeOffset,
+          }}
+          transition={{ duration: 0.95, ease: EXT_REVEAL_EASE }}
+          strokeLinecap="round"
+          fill="transparent"
+        />
+      </svg>
+
+      {/* Center Readout */}
+      <div className="pointer-events-none absolute z-20 flex flex-col items-center justify-center text-center">
+        <span className="font-mono text-base font-black text-white nums">
+          {scanning ? "--" : <ExtCountUp value={safeScore} />}
+        </span>
+        <span className="text-[8px] font-bold tracking-wider text-slate-400 uppercase">
+          SCORE
+        </span>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Multi-node animated neural signal pipeline visualizing DOM -> Pixel -> Schema -> GEO flow.
+ */
+export function QuantumConstellationBanner({
+  titleLen,
+  schemasCount,
+  geoScore,
+  isScanning = false,
+}: {
+  titleLen: number;
+  schemasCount: number;
+  geoScore: number;
+  isScanning?: boolean;
+}) {
+  const prefersReduced = useReducedMotion();
+  const nodes = [
+    { id: "dom", label: "DOM", metric: `${titleLen}c`, color: "#38bdf8", x: 36 },
+    { id: "px", label: "SERP px", metric: "580", color: "#10b981", x: 112 },
+    { id: "sch", label: "JSON-LD", metric: `${schemasCount}`, color: "#a855f7", x: 188 },
+    { id: "geo", label: "GEO AI", metric: `${geoScore}%`, color: "#22d3ee", x: 264 },
+  ];
+
+  return (
+    <ExtSpotlight className="ext-glass rounded-xl p-3 text-[#FAFAFA]">
+      <div className="mb-1.5 flex items-center justify-between text-[10px]">
+        <div className="flex items-center gap-1.5 font-bold uppercase tracking-wider text-slate-300">
+          <ExtLottieScene variant="neural-pulse" size={20} />
+          <span>Live Neural Pipeline Telemetry</span>
+        </div>
+        <div className="flex items-center gap-1.5 text-[9px] font-semibold text-emerald-300">
+          <TelemetryWave active />
+          <span>{isScanning ? "STREAMING" : "LOCKED"}</span>
+        </div>
+      </div>
+
+      <svg viewBox="0 0 300 62" className="h-14 w-full overflow-visible" aria-hidden="true">
+        {/* Connecting spline conduits */}
+        <path
+          d="M 36 30 C 66 12, 82 48, 112 30 C 142 12, 158 48, 188 30 C 218 12, 234 48, 264 30"
+          fill="none"
+          stroke="rgba(255,255,255,0.12)"
+          strokeWidth="1.5"
+        />
+        <path
+          d="M 36 30 C 66 12, 82 48, 112 30 C 142 12, 158 48, 188 30 C 218 12, 234 48, 264 30"
+          fill="none"
+          stroke="url(#extWireGrad)"
+          strokeWidth="2"
+          strokeDasharray="10 26"
+          className="ext-wire-flow"
+        />
+
+        <defs>
+          <linearGradient id="extWireGrad" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stopColor="#38bdf8" />
+            <stop offset="50%" stopColor="#10b981" />
+            <stop offset="100%" stopColor="#22d3ee" />
+          </linearGradient>
+        </defs>
+
+        {/* Animated traveling signal packet */}
+        {!prefersReduced && (
+          <motion.circle
+            r="3.2"
+            fill="#22d3ee"
+            animate={{
+              cx: [36, 74, 112, 150, 188, 226, 264],
+              cy: [30, 21, 30, 39, 30, 21, 30],
+              opacity: [0.3, 1, 1, 1, 1, 1, 0.3],
+            }}
+            transition={{
+              duration: 2.4,
+              repeat: Infinity,
+              ease: "linear",
+            }}
+          />
+        )}
+
+        {nodes.map((node, idx) => (
+          <g key={node.id} transform={`translate(${node.x}, 30)`}>
+            {!prefersReduced && (
+              <motion.circle
+                r="14"
+                fill="none"
+                stroke={node.color}
+                strokeOpacity="0.35"
+                strokeWidth="1"
+                animate={{ scale: [0.85, 1.18, 0.85], opacity: [0.2, 0.65, 0.2] }}
+                transition={{
+                  duration: 2.2,
+                  delay: idx * 0.35,
+                  repeat: Infinity,
+                  ease: "easeInOut",
+                }}
+              />
+            )}
+            <circle
+              r="9.5"
+              fill="#09090d"
+              stroke={node.color}
+              strokeWidth="1.6"
+            />
+            <text
+              y="2.5"
+              textAnchor="middle"
+              fill="#f8fafc"
+              fontSize="7"
+              fontWeight="700"
+              className="font-mono"
+            >
+              {node.metric}
+            </text>
+            <text
+              y="22"
+              textAnchor="middle"
+              fill="#94a3b8"
+              fontSize="7.5"
+              fontWeight="600"
+            >
+              {node.label}
+            </text>
+          </g>
+        ))}
+      </svg>
+    </ExtSpotlight>
+  );
+}
+

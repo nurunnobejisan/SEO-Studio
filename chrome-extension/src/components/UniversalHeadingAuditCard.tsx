@@ -8,7 +8,9 @@ import {
   Sparkles,
   ListTree,
 } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { HeadingHierarchyItem } from "../types/extension";
+import { EXT_REVEAL_EASE, ExtCountUp, ExtSpotlight, ExtStagger, ExtStaggerItem } from "./MotionPrimitives";
 
 interface Props {
   hierarchy?: HeadingHierarchyItem[];
@@ -25,6 +27,7 @@ export function UniversalHeadingAuditCard({
   h2Count,
   h3Count,
 }: Props) {
+  const prefersReduced = useReducedMotion();
   const [isExpanded, setIsExpanded] = useState(false);
 
   const getTagBadgeColor = (tag: string) => {
@@ -43,7 +46,7 @@ export function UniversalHeadingAuditCard({
   };
 
   return (
-    <div className="rounded-xl border border-[#27272A] bg-[#111113] p-4 text-[#FAFAFA] shadow-xs">
+    <ExtSpotlight color="56, 189, 248" className="ext-glass rounded-xl p-4 text-[#FAFAFA]">
       {/* Header */}
       <div className="flex items-center justify-between border-b border-[#27272A] pb-2.5">
         <div className="flex items-center gap-2">
@@ -83,30 +86,36 @@ export function UniversalHeadingAuditCard({
 
       {/* Mini Distribution Grid */}
       <div className="mt-3 grid grid-cols-4 gap-1.5 text-center text-xs">
-        <div className="rounded-lg border border-[#27272A] bg-[#18181B] p-2">
+        <div className="rounded-lg border border-white/10 bg-black/35 p-2">
           <span className="block text-[9px] font-medium text-[#71717A] uppercase">H1 PRIMARY</span>
           <span
-            className={`block text-sm font-bold mt-0.5 ${
+            className={`block text-sm font-bold mt-0.5 nums ${
               h1Count === 1 ? "text-emerald-400" : h1Count === 0 ? "text-rose-400" : "text-amber-400"
             }`}
           >
-            {h1Count}
+            <ExtCountUp value={h1Count} />
           </span>
         </div>
 
-        <div className="rounded-lg border border-[#27272A] bg-[#18181B] p-2">
+        <div className="rounded-lg border border-white/10 bg-black/35 p-2">
           <span className="block text-[9px] font-medium text-[#71717A] uppercase">H2 SECTIONS</span>
-          <span className="block text-sm font-bold text-sky-400 mt-0.5">{h2Count}</span>
+          <span className="block text-sm font-bold text-sky-400 mt-0.5 nums">
+            <ExtCountUp value={h2Count} />
+          </span>
         </div>
 
-        <div className="rounded-lg border border-[#27272A] bg-[#18181B] p-2">
+        <div className="rounded-lg border border-white/10 bg-black/35 p-2">
           <span className="block text-[9px] font-medium text-[#71717A] uppercase">H3 SUBHEADS</span>
-          <span className="block text-sm font-bold text-purple-400 mt-0.5">{h3Count}</span>
+          <span className="block text-sm font-bold text-purple-400 mt-0.5 nums">
+            <ExtCountUp value={h3Count} />
+          </span>
         </div>
 
-        <div className="rounded-lg border border-[#27272A] bg-[#18181B] p-2">
+        <div className="rounded-lg border border-white/10 bg-black/35 p-2">
           <span className="block text-[9px] font-medium text-[#71717A] uppercase">TOTAL DOM</span>
-          <span className="block text-sm font-bold text-slate-300 mt-0.5">{hierarchy.length}</span>
+          <span className="block text-sm font-bold text-slate-300 mt-0.5 nums">
+            <ExtCountUp value={hierarchy.length} />
+          </span>
         </div>
       </div>
 
@@ -126,67 +135,78 @@ export function UniversalHeadingAuditCard({
       )}
 
       {/* Expanded Document Order Tree */}
-      {isExpanded && (
-        <div className="mt-3 space-y-2 max-h-[360px] overflow-y-auto pr-1">
-          {hierarchy.map((h, idx) => (
-            <div
-              key={idx}
-              className={`rounded-lg border p-2.5 text-xs transition space-y-1 ${
-                h.isMultipleH1 || h.isSkippedLevel
-                  ? "border-amber-800/40 bg-amber-950/10"
-                  : h.isEmpty
-                  ? "border-rose-800/40 bg-rose-950/10"
-                  : "border-[#27272A] bg-[#18181B]"
-              }`}
-              style={{ marginLeft: `${Math.min(h.level - 1, 3) * 12}px` }}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5">
-                  <span
-                    className={`rounded border px-1.5 py-0.2 font-mono text-[9px] font-bold ${getTagBadgeColor(
-                      h.tag
-                    )}`}
+      <AnimatePresence initial={false}>
+        {isExpanded && (
+          <motion.div
+            initial={prefersReduced ? { opacity: 0 } : { opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={prefersReduced ? { opacity: 0 } : { opacity: 0, height: 0 }}
+            transition={{ duration: 0.28, ease: EXT_REVEAL_EASE }}
+            className="overflow-hidden"
+          >
+            <ExtStagger className="mt-3 space-y-2 max-h-[360px] overflow-y-auto pr-1">
+              {hierarchy.map((h, idx) => (
+                <ExtStaggerItem key={idx}>
+                  <div
+                    className={`rounded-lg border p-2.5 text-xs transition space-y-1 ${
+                      h.isMultipleH1 || h.isSkippedLevel
+                        ? "border-amber-800/40 bg-amber-950/20"
+                        : h.isEmpty
+                        ? "border-rose-800/40 bg-rose-950/20"
+                        : "border-white/10 bg-black/35"
+                    }`}
+                    style={{ marginLeft: `${Math.min(h.level - 1, 3) * 12}px` }}
                   >
-                    {h.tag}
-                  </span>
-                  <span className="text-[10px] text-[#71717A] tabular-nums">
-                    Level {h.level} • {h.text.length} chars
-                  </span>
-                </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5">
+                        <span
+                          className={`rounded border px-1.5 py-0.2 font-mono text-[9px] font-bold ${getTagBadgeColor(
+                            h.tag
+                          )}`}
+                        >
+                          {h.tag}
+                        </span>
+                        <span className="text-[10px] text-[#71717A] nums">
+                          Level {h.level} • {h.text.length} chars
+                        </span>
+                      </div>
 
-                {h.isSkippedLevel && (
-                  <span className="rounded bg-amber-900/40 border border-amber-700/40 px-1 text-[8px] font-bold text-amber-300">
-                    SKIPPED LEVEL
-                  </span>
-                )}
-                {h.isMultipleH1 && (
-                  <span className="rounded bg-rose-900/40 border border-rose-700/40 px-1 text-[8px] font-bold text-rose-300">
-                    DUPLICATE H1
-                  </span>
-                )}
-              </div>
+                      {h.isSkippedLevel && (
+                        <span className="rounded bg-amber-900/40 border border-amber-700/40 px-1 text-[8px] font-bold text-amber-300">
+                          SKIPPED LEVEL
+                        </span>
+                      )}
+                      {h.isMultipleH1 && (
+                        <span className="rounded bg-rose-900/40 border border-rose-700/40 px-1 text-[8px] font-bold text-rose-300">
+                          DUPLICATE H1
+                        </span>
+                      )}
+                    </div>
 
-              <div className="text-[11px] font-medium text-[#FAFAFA] break-words">
-                {h.isEmpty ? (
-                  <span className="italic text-rose-400 font-semibold">[EMPTY HEADING ELEMENT]</span>
-                ) : (
-                  `"${h.text}"`
-                )}
-              </div>
+                    <div className="text-[11px] font-medium text-[#FAFAFA] break-words">
+                      {h.isEmpty ? (
+                        <span className="italic text-rose-400 font-semibold">[EMPTY HEADING ELEMENT]</span>
+                      ) : (
+                        `"${h.text}"`
+                      )}
+                    </div>
 
-              {h.suggestedTitleCase && h.suggestedTitleCase !== h.text && (
-                <div className="flex items-start gap-1 border-t border-[#27272A] pt-1 text-[10px] text-emerald-400">
-                  <Sparkles className="h-3 w-3 shrink-0 mt-0.5" />
-                  <span>
-                    Suggested Title Case:{" "}
-                    <span className="font-semibold text-emerald-300">{h.suggestedTitleCase}</span>
-                  </span>
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
+                    {h.suggestedTitleCase && h.suggestedTitleCase !== h.text && (
+                      <div className="flex items-start gap-1 border-t border-white/10 pt-1 text-[10px] text-emerald-400">
+                        <Sparkles className="h-3 w-3 shrink-0 mt-0.5" />
+                        <span>
+                          Suggested Title Case:{" "}
+                          <span className="font-semibold text-emerald-300">{h.suggestedTitleCase}</span>
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                </ExtStaggerItem>
+              ))}
+            </ExtStagger>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </ExtSpotlight>
   );
 }

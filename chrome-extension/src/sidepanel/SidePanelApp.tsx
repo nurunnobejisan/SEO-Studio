@@ -24,6 +24,9 @@ import {
   ExtMotionProvider,
   ExtReveal,
   ExtSpotlight,
+  FloatingParticleField,
+  QuantumConstellationBanner,
+  ScanBeamPass,
   TelemetryWave,
 } from "../components/MotionPrimitives";
 import { PageAuditData, ClientProfile, QuickWinItem } from "../types/extension";
@@ -605,10 +608,12 @@ export function SidePanelApp() {
 
   return (
     <ExtMotionProvider>
-    <div className={`ext-atmosphere min-h-screen font-sans selection:bg-emerald-500/30 ${isDarkMode ? "dark text-[#FAFAFA]" : "text-slate-900"}`}>
-      <div className="flex flex-col min-h-screen">
+    <div className={`ext-atmosphere relative min-h-screen font-sans selection:bg-emerald-500/30 ${isDarkMode ? "dark text-[#FAFAFA]" : "text-slate-900"}`}>
+      <FloatingParticleField />
+      <div className="relative z-10 flex flex-col min-h-screen">
         {/* Top Glass Header */}
-        <header className="sticky top-0 z-50 border-b border-white/10 bg-[#09090B]/80 p-3 backdrop-blur-xl">
+        <header className="sticky top-0 z-50 overflow-hidden border-b border-white/10 bg-[#09090B]/80 p-3 backdrop-blur-xl">
+          <ScanBeamPass active={loading} />
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <ExtLottieScene variant="radar-scan" size={24} />
@@ -871,12 +876,22 @@ export function SidePanelApp() {
           <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={activeTab}
-            initial={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -6 }}
-            transition={{ duration: 0.22, ease: EXT_REVEAL_EASE }}
+            initial={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.99 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -8, scale: 0.99 }}
+            transition={{ duration: 0.24, ease: EXT_REVEAL_EASE }}
             className="space-y-4"
           >
+          {/* Live Neural Constellation Pipeline on Overview */}
+          {activeTab === "dashboard" && (
+            <QuantumConstellationBanner
+              titleLen={pageData.title.length}
+              schemasCount={pageData.schemas.length}
+              geoScore={scores.geoAiReadiness}
+              isScanning={loading}
+            />
+          )}
+
           {/* GEO / AI visibility, measured with provenance labels */}
           {activeTab === "dashboard" && <GeoVisibilityCard url={pageData.url} />}
 
@@ -914,9 +929,9 @@ export function SidePanelApp() {
 
           {/* TAB 1: Audit & Radial Gauges */}
           {activeTab === "dashboard" && (
-            <div className="space-y-4">
+            <ExtReveal className="space-y-4">
               {/* 4 Precision Micro-Gauges Card */}
-              <div className="rounded-xl border border-[#27272A] bg-[#111113] p-4 text-[#FAFAFA]">
+              <div className="ext-glass rounded-xl p-4 text-[#FAFAFA]">
                 <div className="flex items-center justify-between border-b border-[#27272A] pb-2.5">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-[#A1A1AA]">
                     KPI Metrics &amp; Micro-Gauges
@@ -1050,7 +1065,7 @@ export function SidePanelApp() {
                 onFixWithTemplate={handleFixWithTemplate}
                 onFixIssue={handleFixIssue}
               />
-            </div>
+            </ExtReveal>
           )}
 
           {/* TAB: Live Page Audit */}

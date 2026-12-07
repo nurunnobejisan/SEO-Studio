@@ -203,6 +203,51 @@ export function ExtensionShowcaseClient() {
                           <LottieScene variant="empty-passed" size={58} />
                         </div>
 
+                        {/* Interactive Neural Packet Flow SVG */}
+                        <div className="rounded-md border border-border bg-surface/85 px-3 py-2">
+                          <div className="mb-1 flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-text-muted">
+                            <span>Live Neural Telemetry Flow</span>
+                            <span className="text-success-fg">60 FPS Vector</span>
+                          </div>
+                          <svg viewBox="0 0 280 42" className="h-10 w-full overflow-visible" aria-hidden="true">
+                            <path
+                              d="M 24 21 C 62 6, 86 36, 124 21 C 162 6, 200 36, 256 21"
+                              fill="none"
+                              stroke="rgb(var(--border))"
+                              strokeWidth="1.5"
+                            />
+                            <path
+                              d="M 24 21 C 62 6, 86 36, 124 21 C 162 6, 200 36, 256 21"
+                              fill="none"
+                              stroke="rgb(var(--brand))"
+                              strokeWidth="2"
+                              strokeDasharray="8 16"
+                            >
+                              {!prefersReduced && (
+                                <animate
+                                  attributeName="stroke-dashoffset"
+                                  from="24"
+                                  to="0"
+                                  dur="1.4s"
+                                  repeatCount="indefinite"
+                                />
+                              )}
+                            </path>
+                            {[
+                              { x: 24, label: "DOM" },
+                              { x: 124, label: "SERP px" },
+                              { x: 256, label: "GEO AI" },
+                            ].map((n) => (
+                              <g key={n.label} transform={`translate(${n.x}, 21)`}>
+                                <circle r="6" fill="rgb(var(--surface))" stroke="rgb(var(--brand))" strokeWidth="1.8" />
+                                <text y="15" textAnchor="middle" fill="rgb(var(--text-muted))" fontSize="8">
+                                  {n.label}
+                                </text>
+                              </g>
+                            ))}
+                          </svg>
+                        </div>
+
                         <div className="space-y-2 rounded-md border border-border bg-surface/85 p-3 text-caption">
                           <div className="flex items-center justify-between">
                             <span className="text-text-muted">Title SERP Width</span>
