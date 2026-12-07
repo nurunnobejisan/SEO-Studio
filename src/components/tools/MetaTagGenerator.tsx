@@ -2,7 +2,9 @@
 
 import * as React from "react";
 import { Plus, RotateCcw, Sparkles, Trash2 } from "lucide-react";
+import { motion, useReducedMotion } from "motion/react";
 import { InlineAlert, PageHeader, PanelCard, StatusIcon } from "@/components/data/index";
+import { RollingNumber, Spotlight } from "@/components/motion";
 import { useWorkspace } from "@/components/shell/WorkspaceContext";
 import {
   Badge,
@@ -23,6 +25,7 @@ import {
 } from "@/core/tools/meta-tags";
 import { META_DESC_PIXEL_LIMIT, TITLE_PIXEL_LIMIT } from "@/engine/pixelCalculator";
 import { apiFetch } from "@/lib/api";
+import { MOTION_SPRINGS } from "@/lib/motion/config";
 import { cn } from "@/lib/utils";
 import { ToolOutputActions } from "./ToolActions";
 
@@ -46,6 +49,7 @@ function PixelBudgetBar({
   charCount: number;
   status: "Optimal" | "Warning" | "Over Budget";
 }) {
+  const prefersReduced = useReducedMotion();
   const pct = Math.min(100, Math.round((pixelWidth / limitPx) * 100));
   const barTone =
     status === "Over Budget"
@@ -57,20 +61,29 @@ function PixelBudgetBar({
     status === "Over Budget" ? "error" : status === "Warning" ? "warning" : "success";
 
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2 text-caption">
         <span className="font-medium text-text">{label}</span>
         <div className="flex items-center gap-2">
           <span className="nums text-text-muted">
-            {charCount} chars · {pixelWidth} / {limitPx} px
+            {charCount} chars ·{" "}
+            <RollingNumber value={pixelWidth} className="font-semibold text-text" /> / {limitPx} px
           </span>
-          <Badge variant={badgeVariant}>{status}</Badge>
+          <Badge variant={badgeVariant} dot>
+            {status}
+          </Badge>
         </div>
       </div>
-      <div className="h-2 w-full overflow-hidden rounded-full bg-surface-2">
-        <div
-          className={cn("h-full transition-all duration-fast ease-telemetry", barTone)}
-          style={{ width: `${pct}%` }}
+      <div className="relative h-2.5 w-full overflow-hidden rounded-full bg-surface-2">
+        <span
+          aria-hidden="true"
+          className="absolute inset-y-0 left-[90%] z-10 w-px bg-border"
+        />
+        <motion.div
+          className={cn("h-full origin-left rounded-full transition-colors duration-component", barTone)}
+          initial={false}
+          animate={{ scaleX: pct / 100 }}
+          transition={prefersReduced ? { duration: 0.05 } : MOTION_SPRINGS.interactive}
         />
       </div>
     </div>
@@ -583,20 +596,51 @@ export function MetaTagGenerator() {
             title="Desktop Google SERP Preview"
             subtitle="Truncates automatically at 580px (title) and 920px (description) with …"
           >
-            <div className="rounded border border-border bg-surface p-4">
+            <Spotlight className="rounded-md border border-border bg-surface p-4">
               <div className="flex items-center gap-2 text-caption text-text-muted">
                 <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-surface-2 text-overline text-text">
                   G
                 </span>
                 <span className="truncate">{analysis.serpPreview.displayUrl}</span>
+                {analysis.serpPreview.title.truncated || analysis.serpPreview.description.truncated ? (
+                  <Badge variant="warning" className="ml-auto">
+                    Truncated
+                  </Badge>
+                ) : (
+                  <Badge variant="success" className="ml-auto">
+                    Fits budget
+                  </Badge>
+                )}
               </div>
-              <p className="mt-1.5 text-heading font-medium leading-snug text-link">
-                {analysis.serpPreview.title.text}
-              </p>
-              <p className="mt-1 text-body leading-relaxed text-text-muted">
-                {analysis.serpPreview.description.text}
-              </p>
-            </div>
+              <motion.p
+                layout="position"
+                transition={MOTION_SPRINGS.interactive}
+                className="mt-2 text-heading font-medium leading-snug text-link"
+              >
+                {analysis.serpPreview.title.text.endsWith("…") ? (
+                  <>
+                    <span>{analysis.serpPreview.title.text.slice(0, -1)}</span>
+                    <span className="ml-0.5 rounded-sm bg-error-soft px-1 text-error-fg">…</span>
+                  </>
+                ) : (
+                  analysis.serpPreview.title.text
+                )}
+              </motion.p>
+              <motion.p
+                layout="position"
+                transition={MOTION_SPRINGS.interactive}
+                className="mt-1.5 text-body leading-relaxed text-text-muted"
+              >
+                {analysis.serpPreview.description.text.endsWith("…") ? (
+                  <>
+                    <span>{analysis.serpPreview.description.text.slice(0, -1)}</span>
+                    <span className="ml-0.5 rounded-sm bg-warning-soft px-1 text-warning-fg">…</span>
+                  </>
+                ) : (
+                  analysis.serpPreview.description.text
+                )}
+              </motion.p>
+            </Spotlight>
           </PanelCard>
 
           <PanelCard title="Deterministic SEO Checks">

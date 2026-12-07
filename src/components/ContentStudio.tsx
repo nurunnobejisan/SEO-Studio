@@ -42,20 +42,20 @@ interface Props {
 
 function DiffPreview({ text }: { text: string }) {
   const segments = parseDiffSegments(text);
-  if (!text.trim()) return <span className="italic text-slate-400">No proposed copy yet.</span>;
+  if (!text.trim()) return <span className="italic text-text-muted">No proposed copy yet.</span>;
   return (
-    <div className="whitespace-pre-wrap text-body leading-relaxed text-slate-800">
+    <div className="whitespace-pre-wrap text-body leading-relaxed text-text">
       {segments.map((seg, i) => {
         if (seg.kind === "added") {
           return (
-            <strong key={i} className="rounded bg-emerald-100 px-0.5 font-semibold text-emerald-900">
+            <strong key={i} className="rounded-sm bg-success-soft px-1 font-semibold text-success-fg">
               {seg.text}
             </strong>
           );
         }
         if (seg.kind === "removed") {
           return (
-            <del key={i} className="rounded bg-red-100 px-0.5 text-red-700 line-through">
+            <del key={i} className="guardrail-underline-pulse rounded-sm bg-error-soft px-1 text-error-fg line-through">
               {seg.text}
             </del>
           );
@@ -435,7 +435,7 @@ export function ContentStudio({ property, onPropertyChange, matrix, runId }: Pro
                 ) : (
                   <div
                     id={`proposed-copy-${sectionId}`}
-                    className="min-h-[110px] rounded-md border border-slate-200 bg-slate-50 p-3"
+                    className="min-h-[110px] rounded-md border border-border bg-surface-2 p-3"
                     aria-describedby={`${sectionId}-char-count`}
                     role="status"
                     aria-live="polite"
@@ -445,9 +445,9 @@ export function ContentStudio({ property, onPropertyChange, matrix, runId }: Pro
                 )}
 
                 {proposed && !check.valid && (
-                  <ul className="mt-2 space-y-0.5 text-caption text-red-600">
+                  <ul className="mt-2 space-y-1 rounded-sm border border-error/30 bg-error-soft/50 p-2.5 text-caption text-error-fg">
                     {check.violations.map((v, i) => (
-                      <li key={i}>• {v}</li>
+                      <li key={i} className="guardrail-underline-pulse inline-block mr-3">• {v}</li>
                     ))}
                   </ul>
                 )}

@@ -2,11 +2,17 @@
 
 import * as React from "react";
 import { apiErrorMessage } from "@/lib/api";
-import { Plus, RotateCcw } from "lucide-react";
+import { AlertTriangle, Plus, RotateCcw, ShieldCheck } from "lucide-react";
 import { DataTable, KpiTile, PageHeader } from "@/components/data/index";
+import { Reveal, Spotlight, Stagger, StaggerItem } from "@/components/motion";
 import {
   Badge,
   Button,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
   Input,
   SelectField,
   SelectItem,
@@ -16,6 +22,7 @@ import {
   SheetFooter,
   SheetHeader,
   SheetTitle,
+  Switch,
   Textarea,
   toast,
 } from "@/components/ui/index";
@@ -44,6 +51,33 @@ export function AiTrainingClient() {
   const [taskId, setTaskId] = React.useState("all");
   const [feedbackText, setFeedbackText] = React.useState("");
   const [saving, setSaving] = React.useState(false);
+  const [sampleDraft, setSampleDraft] = React.useState(
+    "Experience best price guaranteed accommodations with unlimited luxury suites near downtown attractions."
+  );
+
+  function toggleRuleActive(ruleId: string, nextActive: boolean) {
+    setRules((prev) =>
+      prev.map((r) => (r.id === ruleId ? { ...r, active: nextActive } : r))
+    );
+    toast.info(nextActive ? "Guardrail enabled for session" : "Guardrail paused for session");
+  }
+
+  const activeRules = React.useMemo(
+    () => rules.filter((r) => r.active),
+    [rules]
+  );
+
+  const flaggedTerms = React.useMemo(() => {
+    const basePatterns = ["best price guaranteed", "cheapest", "unlimited", "world-class", "#1"];
+    const dynamicWords = activeRules
+      .flatMap((r) => {
+        const quoted = r.ruleText.match(/"([^"]+)"/g) ?? [];
+        return quoted.map((q) => q.replace(/"/g, "").toLowerCase());
+      })
+      .filter((w) => w.length >= 3);
+    const terms = Array.from(new Set([...basePatterns, ...dynamicWords]));
+    return terms.filter((term) => sampleDraft.toLowerCase().includes(term));
+  }, [activeRules, sampleDraft]);
 
   async function loadAll() {
     setLoading(true);
@@ -127,7 +161,6 @@ export function AiTrainingClient() {
     }
   }
 
-  const activeRules = rules.filter((r) => r.active);
   const filteredRules = React.useMemo(() => {
     const q = search.trim().toLowerCase();
     if (!q) return rules;
@@ -156,6 +189,106 @@ export function AiTrainingClient() {
         <KpiTile label="Active rules" value={activeRules.length} />
         <KpiTile label="Change log entries" value={history.length} />
       </div>
+
+      {/* Animated Brand Guardrail Cards & Violations Preview */}
+      {!loading && rules.length > 0 && (
+        <Reveal className="grid gap-4 lg:grid-cols-12">
+          <div className="space-y-3 lg:col-span-7">
+            <div className="flex items-center justify-between">
+              <h2 className="text-heading text-text">Brand Guardrail Rules</h2>
+              <span className="text-caption text-text-muted">Toggle switches to test rule enforcement</span>
+            </div>
+            <Stagger className="grid gap-3 sm:grid-cols-2">
+              {filteredRules.slice(0, 6).map((rule, idx) => (
+                <StaggerItem key={rule.id} index={idx}>
+                  <Card className="h-full overflow-hidden">
+                    <Spotlight className="flex h-full flex-col justify-between gap-3 p-4">
+                      <div className="flex items-start justify-between gap-3">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedRule(rule)}
+                          className="text-left"
+                        >
+                          <p className="text-body font-semibold text-text hover:text-link">
+                            {rule.title}
+                          </p>
+                          <Badge variant="outline" className="mt-1">
+                            {rule.taskId || "Global"}
+                          </Badge>
+                        </button>
+                        <Switch
+                          checked={rule.active}
+                          onCheckedChange={(checked) => toggleRuleActive(rule.id, checked)}
+                          aria-label={`Toggle ${rule.title}`}
+                        />
+                      </div>
+                      <p className="line-clamp-2 text-caption text-text-muted">
+                        {rule.ruleText}
+                      </p>
+                    </Spotlight>
+                  </Card>
+                </StaggerItem>
+              ))}
+            </Stagger>
+          </div>
+
+          <Card className="glass-surface h-fit lg:col-span-5">
+            <CardHeader>
+              <div className="flex items-center gap-2">
+                {flaggedTerms.length > 0 ? (
+                  <AlertTriangle className="h-4 w-4 text-warning-fg" aria-hidden="true" />
+                ) : (
+                  <ShieldCheck className="h-4 w-4 text-success-fg" aria-hidden="true" />
+                )}
+                <div>
+                  <CardTitle>Guardrail Violations Inspector</CardTitle>
+                  <CardDescription>
+                    Highlights superlative or restricted copy inline against active rules
+                  </CardDescription>
+                </div>
+              </div>
+              <Badge variant={flaggedTerms.length > 0 ? "warning" : "success"} dot>
+                {flaggedTerms.length > 0 ? `${flaggedTerms.length} flagged` : "Compliant"}
+              </Badge>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <Textarea
+                label="Test draft copy"
+                rows={3}
+                value={sampleDraft}
+                onChange={(e) => setSampleDraft(e.target.value)}
+              />
+              <div
+                className="rounded-md border border-border bg-surface-2/60 p-3 text-body leading-relaxed text-text"
+                role="status"
+                aria-live="polite"
+              >
+                {flaggedTerms.length === 0 ? (
+                  <span>{sampleDraft}</span>
+                ) : (
+                  sampleDraft
+                    .split(new RegExp(`(${flaggedTerms.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`, "gi"))
+                    .map((part, idx) => {
+                      const isMatch = flaggedTerms.some(
+                        (t) => t.toLowerCase() === part.toLowerCase()
+                      );
+                      return isMatch ? (
+                        <mark
+                          key={idx}
+                          className="guardrail-underline-pulse rounded-sm bg-error-soft px-1 font-medium text-error-fg"
+                        >
+                          {part}
+                        </mark>
+                      ) : (
+                        <span key={idx}>{part}</span>
+                      );
+                    })
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        </Reveal>
+      )}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-heading text-text">Active &amp; Archived Rules</h2>

@@ -4,6 +4,8 @@ import * as React from "react";
 import Link from "next/link";
 import { AlertTriangle, FileBarChart2, FileDown, FileText, Mail, Presentation } from "lucide-react";
 import { DataTable, EmptyState, InlineAlert, PageHeader } from "@/components/data/index";
+import { Spotlight, Stagger, StaggerItem } from "@/components/motion";
+import { ClientReportBuilder } from "@/components/reports/ClientReportBuilder";
 import { useWorkspace } from "@/components/shell/WorkspaceContext";
 import {
   Badge,
@@ -61,7 +63,7 @@ const DELIVERABLE_TYPES = [
 ];
 
 export function ReportsGalleryClient() {
-  const { latestRuns, runsLoaded, auditReport, auditLoading, auditError, runFullWebsiteAudit } = useWorkspace();
+  const { activeProperty, latestRuns, runsLoaded, auditReport, auditLoading, auditError, runFullWebsiteAudit } = useWorkspace();
 
   const historyRows = React.useMemo(() => {
     return Object.values(latestRuns)
@@ -113,46 +115,57 @@ export function ReportsGalleryClient() {
         />
       )}
 
-      <section className="grid gap-4 md:grid-cols-2 lg:grid-cols-3" aria-live="polite">
-        {DELIVERABLE_TYPES.map((item) => {
+      <Stagger className="grid gap-4 md:grid-cols-2 lg:grid-cols-3" >
+        {DELIVERABLE_TYPES.map((item, idx) => {
           const Icon = item.icon;
           return (
-            <Card key={item.type} className="flex flex-col justify-between">
-              <CardHeader className="border-b-0 pb-0">
-                <div className="flex items-center gap-2.5">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-sm border border-border bg-surface-2 text-text-muted">
-                    <Icon className="h-4 w-4" aria-hidden="true" />
-                  </div>
-                  <CardTitle>{item.title}</CardTitle>
-                </div>
-              </CardHeader>
-              <CardContent className="flex flex-1 flex-col justify-between gap-4 pt-2">
-                <CardDescription className="max-w-[72ch]">{item.description}</CardDescription>
-                <div>
-                  {hasAudit ? (
-                    <Button variant="secondary" size="sm" asChild>
-                      <Link href={`/reports/${item.type}`}>Generate</Link>
-                    </Button>
-                  ) : (
-                    <TooltipProvider>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <span className="inline-flex">
-                            <Button variant="secondary" size="sm" disabled aria-disabled="true">
-                              Generate
-                            </Button>
-                          </span>
-                        </TooltipTrigger>
-                        <TooltipContent>{generateDisabledReason}</TooltipContent>
-                      </Tooltip>
-                    </TooltipProvider>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
+            <StaggerItem key={item.type} index={idx}>
+              <Card className="flex h-full flex-col justify-between overflow-hidden">
+                <Spotlight className="flex h-full flex-col justify-between">
+                  <CardHeader className="border-b-0 pb-0">
+                    <div className="flex items-center gap-2.5">
+                      <div className="flex h-8 w-8 items-center justify-center rounded-sm border border-border bg-surface-2 text-text-muted">
+                        <Icon className="h-4 w-4" aria-hidden="true" />
+                      </div>
+                      <CardTitle>{item.title}</CardTitle>
+                    </div>
+                  </CardHeader>
+                  <CardContent className="flex flex-1 flex-col justify-between gap-4 pt-2">
+                    <CardDescription className="max-w-[72ch]">{item.description}</CardDescription>
+                    <div>
+                      {hasAudit ? (
+                        <Button variant="secondary" size="sm" asChild>
+                          <Link href={`/reports/${item.type}`}>Generate</Link>
+                        </Button>
+                      ) : (
+                        <TooltipProvider>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <span className="inline-flex">
+                                <Button variant="secondary" size="sm" disabled aria-disabled="true">
+                                  Generate
+                                </Button>
+                              </span>
+                            </TooltipTrigger>
+                            <TooltipContent>{generateDisabledReason}</TooltipContent>
+                          </Tooltip>
+                        </TooltipProvider>
+                      )}
+                    </div>
+                  </CardContent>
+                </Spotlight>
+              </Card>
+            </StaggerItem>
           );
         })}
-      </section>
+      </Stagger>
+
+      <ClientReportBuilder
+        propertyName={activeProperty.name}
+        propertyDomain={activeProperty.url.replace(/^https?:\/\//, "").replace(/\/$/, "")}
+        auditReport={auditReport}
+        hasAudit={hasAudit}
+      />
 
       <section className="space-y-3">
         <div className="flex items-center justify-between">

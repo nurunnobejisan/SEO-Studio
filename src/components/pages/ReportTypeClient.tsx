@@ -1,11 +1,12 @@
 "use client";
 
+import * as React from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { Download, FileText, Play } from "lucide-react";
+import { CheckCircle2, Download, FileText, Play } from "lucide-react";
 import { EmptyState, InlineAlert, PageHeader } from "@/components/data/index";
 import { useWorkspace } from "@/components/shell/WorkspaceContext";
-import { Button, Skeleton } from "@/components/ui/index";
+import { Badge, Button, Skeleton } from "@/components/ui/index";
 import { downloadBlobWithCountdown } from "@/lib/download-manager";
 
 const ExecutivePitchDeckModal = dynamic(
@@ -72,21 +73,29 @@ export function ReportTypeClient({ reportType }: { reportType: string }) {
     description: "Generate a client-ready deliverable from measured audit data.",
   };
   const hasAudit = Boolean(auditReport);
+  const [exportState, setExportState] = React.useState<"idle" | "exporting" | "done">("idle");
 
   async function downloadAuditPptx() {
     if (!auditReport) return;
-    const res = await fetch("/api/audit-report", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ format: "pptx", report: auditReport }),
-    });
-    if (!res.ok) {
-      const body = await res.json().catch(() => null);
-      throw new Error(body?.error || "PPTX export failed. Run an audit and try again.");
+    setExportState("exporting");
+    try {
+      const res = await fetch("/api/audit-report", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ format: "pptx", report: auditReport }),
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => null);
+        throw new Error(body?.error || "PPTX export failed. Run an audit and try again.");
+      }
+      const blob = await res.blob();
+      const name = `seo-audit-${auditReport.domain || "report"}.pptx`;
+      downloadBlobWithCountdown(blob, name, 3);
+      setExportState("done");
+    } catch (err) {
+      setExportState("idle");
+      throw err;
     }
-    const blob = await res.blob();
-    const name = `seo-audit-${auditReport.domain || "report"}.pptx`;
-    downloadBlobWithCountdown(blob, name, 3);
   }
 
   return (
@@ -137,17 +146,31 @@ export function ReportTypeClient({ reportType }: { reportType: string }) {
         />
       ) : reportType === "report-export" ? (
         <EmptyState
-          icon={<Download className="h-5 w-5" aria-hidden="true" />}
-          title="Export measured audit report"
+          icon={
+            exportState === "done" ? (
+              <CheckCircle2 className="h-5 w-5 text-success-fg" aria-hidden="true" />
+            ) : (
+              <Download className="h-5 w-5" aria-hidden="true" />
+            )
+          }
+          title={exportState === "done" ? "PPTX export complete" : "Export measured audit report"}
           description="Download a local PPTX generated from the latest audit in this workspace."
           action={
-            <Button
-              variant="primary"
-              onClick={() => void downloadAuditPptx().catch(() => undefined)}
-              icon={<Download className="h-4 w-4" aria-hidden="true" />}
-            >
-              Download PPTX
-            </Button>
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              <Button
+                variant="primary"
+                loading={exportState === "exporting"}
+                onClick={() => void downloadAuditPptx().catch(() => undefined)}
+                icon={<Download className="h-4 w-4" aria-hidden="true" />}
+              >
+                {exportState === "done" ? "Download PPTX again" : "Download PPTX"}
+              </Button>
+              {exportState === "done" && (
+                <Badge variant="success" dot>
+                  Download triggered
+                </Badge>
+              )}
+            </div>
           }
         />
       ) : reportType === "preview" ? (

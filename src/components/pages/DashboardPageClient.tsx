@@ -2,8 +2,11 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Building2, ExternalLink, Globe, Play, Search } from "lucide-react";
+import { ExternalLink, GripVertical, Play } from "lucide-react";
+import { Reorder } from "motion/react";
+import { LandingHeroShowcase } from "@/components/dashboard/LandingHeroShowcase";
 import {
+  CategoryDonutChart,
   DataTable,
   DistributionChart,
   InlineAlert,
@@ -14,14 +17,15 @@ import {
   VitalsBar,
 } from "@/components/data/index";
 import { CrawlPulseScene } from "@/components/motion/TelemetryScenes";
-import { TelemetryGrid } from "@/components/motion";
+import { Reveal, SignalPulse, Spotlight } from "@/components/motion";
 import { useWorkspace } from "@/components/shell/WorkspaceContext";
-import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Input, Skeleton } from "@/components/ui/index";
+import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Skeleton } from "@/components/ui/index";
 import {
   buildCoreWebVitals,
   buildDistributionSeries,
   summarizeSeverityCounts,
 } from "@/lib/audit-view-model";
+import { MOTION_SPRINGS } from "@/lib/motion/config";
 import { TASKS_CONFIG } from "@/tasks/tasks.config";
 
 interface RecentRunRow {
@@ -51,6 +55,12 @@ export function DashboardPageClient() {
   const [urlInput, setUrlInput] = React.useState("");
   const [adding, setAdding] = React.useState(false);
   const [addError, setAddError] = React.useState<string | null>(null);
+  const [kpiOrder, setKpiOrder] = React.useState<Array<"errors" | "warnings" | "notices" | "sitemaps">>([
+    "errors",
+    "warnings",
+    "notices",
+    "sitemaps",
+  ]);
 
   const hasProperty = Boolean(activeProperty.name.trim() || activeProperty.url.trim());
 
@@ -108,61 +118,14 @@ export function DashboardPageClient() {
 
   if (!hasProperty) {
     return (
-      <div className="space-y-6">
-        <PageHeader
-          title="Dashboard"
-          description="Select an existing client property or add a website URL to start auditing."
-        />
-
-        <TelemetryGrid className="mx-auto max-w-2xl p-6 md:p-8">
-          <div className="space-y-5">
-            <div className="flex items-start gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded border border-border bg-surface-2 text-brand">
-                <Building2 className="h-5 w-5" aria-hidden="true" />
-              </div>
-              <div className="space-y-1">
-                <h2 className="text-heading text-text">Choose a property</h2>
-                <p className="max-w-[72ch] text-body text-text-muted">
-                  Search trained hospitality and multi-vertical properties from the switcher or detect metadata from any URL.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                variant="primary"
-                icon={<Search className="h-4 w-4" aria-hidden="true" />}
-                onClick={() => setCommandPaletteOpen(true)}
-              >
-                Choose a property
-              </Button>
-            </div>
-
-            <form onSubmit={handleAddByUrl} className="space-y-3 border-t border-border pt-5">
-              <p className="text-caption font-medium text-text-muted">Or add by URL</p>
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
-                <Input
-                  type="url"
-                  placeholder="https://www.example.com"
-                  value={urlInput}
-                  onChange={(e) => setUrlInput(e.target.value)}
-                  error={addError ?? undefined}
-                  aria-label="Property URL"
-                />
-                <Button
-                  type="submit"
-                  variant="secondary"
-                  loading={adding}
-                  icon={<Globe className="h-4 w-4" aria-hidden="true" />}
-                  className="shrink-0"
-                >
-                  Add property
-                </Button>
-              </div>
-            </form>
-          </div>
-        </TelemetryGrid>
-      </div>
+      <LandingHeroShowcase
+        onOpenPalette={() => setCommandPaletteOpen(true)}
+        urlInput={urlInput}
+        onUrlChange={setUrlInput}
+        onAddByUrl={handleAddByUrl}
+        addError={addError}
+        adding={adding}
+      />
     );
   }
 
@@ -244,59 +207,114 @@ export function DashboardPageClient() {
         />
       )}
 
-      {/* Row 1: ScoreRing + 4 measured KPI tiles (1-up on phones, 2-up on tablets) */}
-      <section aria-label="Audit health at a glance" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
-        <Card className="flex min-w-0 flex-col items-start gap-3 p-4 md:p-5 sm:col-span-2 sm:flex-row sm:items-center xl:flex-row xl:items-center">
-          {auditLoading ? (
-            <Skeleton className="h-24 w-full" />
-          ) : (
-            <ScoreRing score={auditReport?.overallScore ?? null} />
-          )}
+      {/* Row 1: ScoreRing + Drag-to-reorder measured KPI tiles */}
+      <Reveal className="grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
+        <Card className="overflow-hidden sm:col-span-2 lg:col-span-2">
+          <Spotlight className="flex h-full min-w-0 flex-col items-start gap-3 p-4 md:p-5 sm:flex-row sm:items-center">
+            {auditLoading ? (
+              <Skeleton className="h-24 w-full" />
+            ) : (
+              <ScoreRing score={auditReport?.overallScore ?? null} />
+            )}
+          </Spotlight>
         </Card>
-        <KpiTile
-          label="Errors"
-          value={currentCounts.errors}
-          delta={errorDelta}
-          goodWhen="down"
-          caption={auditReport ? "P0 & P1 critical items" : "Not measured"}
-        />
-        <KpiTile
-          label="Warnings"
-          value={currentCounts.warnings}
-          delta={warningDelta}
-          goodWhen="down"
-          caption={auditReport ? "P2 optimization items" : "Not measured"}
-        />
-        <KpiTile
-          label="Notices"
-          value={currentCounts.notices}
-          delta={noticeDelta}
-          goodWhen="down"
-          caption={auditReport ? "P3 informational checks" : "Not measured"}
-        />
-        <KpiTile
-          label="Sitemaps found"
-          value={auditReport ? auditReport.crawlability.discoveredSitemaps.length : null}
-          caption={auditReport ? "Discovered from robots.txt" : "Not measured"}
-        />
-      </section>
 
-      {/* Row 2: Distribution Chart (2fr) + Vitals Bar (1fr) */}
-      <section className="grid gap-4 lg:grid-cols-3">
+        <Reorder.Group
+          as="div"
+          axis="x"
+          values={kpiOrder}
+          onReorder={setKpiOrder}
+          className="grid gap-4 sm:grid-cols-2 lg:col-span-4 lg:grid-cols-4"
+        >
+          {kpiOrder.map((kpiId) => {
+            const tileMap = {
+              errors: {
+                label: "Errors",
+                value: currentCounts.errors,
+                delta: errorDelta,
+                goodWhen: "down" as const,
+                caption: auditReport ? "P0 & P1 critical items" : "Not measured",
+              },
+              warnings: {
+                label: "Warnings",
+                value: currentCounts.warnings,
+                delta: warningDelta,
+                goodWhen: "down" as const,
+                caption: auditReport ? "P2 optimization items" : "Not measured",
+              },
+              notices: {
+                label: "Notices",
+                value: currentCounts.notices,
+                delta: noticeDelta,
+                goodWhen: "down" as const,
+                caption: auditReport ? "P3 informational checks" : "Not measured",
+              },
+              sitemaps: {
+                label: "Sitemaps found",
+                value: auditReport ? auditReport.crawlability.discoveredSitemaps.length : null,
+                delta: undefined,
+                goodWhen: undefined,
+                caption: auditReport ? "Discovered from robots.txt" : "Not measured",
+              },
+            };
+            const cfg = tileMap[kpiId];
+            return (
+              <Reorder.Item
+                as="div"
+                key={kpiId}
+                value={kpiId}
+                transition={MOTION_SPRINGS.reorder}
+                whileDrag={{ scale: 1.03, zIndex: 20 }}
+                className="group relative cursor-grab active:cursor-grabbing"
+              >
+                <span
+                  className="pointer-events-none absolute right-2.5 top-2.5 z-20 text-text-subtle opacity-0 transition-opacity duration-micro group-hover:opacity-100"
+                  title="Drag to reorder KPI widget"
+                  aria-hidden="true"
+                >
+                  <GripVertical className="h-3.5 w-3.5" />
+                </span>
+                <KpiTile
+                  label={cfg.label}
+                  value={cfg.value}
+                  delta={cfg.delta}
+                  goodWhen={cfg.goodWhen}
+                  caption={cfg.caption}
+                />
+              </Reorder.Item>
+            );
+          })}
+        </Reorder.Group>
+      </Reveal>
+
+      {/* Row 2: Distribution Chart + Severity Donut + Vitals Bar */}
+      <Reveal delay={0.08} className="grid gap-4 lg:grid-cols-3">
         <DistributionChart
-          className="lg:col-span-2"
+          className="lg:col-span-1"
           data={buildDistributionSeries(auditReport)}
         />
+        <CategoryDonutChart
+          centerValue={auditReport?.overallScore ?? "—"}
+          centerLabel="Health"
+          data={[
+            { name: "Errors", value: currentCounts.errors ?? 0, tone: "error" },
+            { name: "Warnings", value: currentCounts.warnings ?? 0, tone: "warning" },
+            { name: "Notices", value: currentCounts.notices ?? 0, tone: "notice" },
+          ]}
+        />
         <VitalsBar coreWebVitals={buildCoreWebVitals(auditReport)} />
-      </section>
+      </Reveal>
 
       {/* Row 3: Domain Metrics + Task Progress */}
-      <section className="grid gap-4 lg:grid-cols-2">
-        <Card>
+      <Reveal delay={0.14} className="grid gap-4 lg:grid-cols-2">
+        <Card className="overflow-hidden">
           <CardHeader>
-            <div>
-              <CardTitle>Domain Metrics</CardTitle>
-              <CardDescription>Crawlability, response latency, and indexation signals</CardDescription>
+            <div className="flex items-center gap-2">
+              <SignalPulse tone={auditReport?.crawlability.isIndexable ? "success" : "brand"} active={Boolean(auditReport)} />
+              <div>
+                <CardTitle>Domain Metrics</CardTitle>
+                <CardDescription>Crawlability, response latency, and indexation signals</CardDescription>
+              </div>
             </div>
             <Link href="/audit/pages" className="text-caption font-medium text-link hover:underline">
               Inspect pages &rarr;
@@ -326,7 +344,7 @@ export function DashboardPageClient() {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="overflow-hidden">
           <CardHeader>
             <div>
               <CardTitle>Task Progress</CardTitle>
@@ -346,7 +364,7 @@ export function DashboardPageClient() {
               aria-valuemin={0}
               aria-valuemax={100}
             >
-              <div className="h-full rounded-full bg-brand transition-all duration-panel" style={{ width: `${progressPct}%` }} />
+              <div className="accent-gradient-bg h-full rounded-full transition-all duration-panel" style={{ width: `${progressPct}%` }} />
             </div>
 
             <ul className="divide-y divide-border">
@@ -367,7 +385,7 @@ export function DashboardPageClient() {
             </ul>
           </CardContent>
         </Card>
-      </section>
+      </Reveal>
 
       {/* Row 4: Recent Runs DataTable */}
       <section className="space-y-3">
