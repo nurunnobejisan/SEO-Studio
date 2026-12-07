@@ -1,0 +1,9 @@
+User-agent: *
+Disallow: /private
+Crawl-delay: 9
+
+User-agent: SeoStudioCrawler
+Disallow: /
+Allow: /rooms
+Crawl-delay: 0.25
+Sitemap: https://example.com/sitemap-index.xml
