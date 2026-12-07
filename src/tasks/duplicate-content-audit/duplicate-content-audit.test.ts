@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
-import { createCrawlRun, upsertCrawlPages, type CrawlPageRecord } from "@/core/crawler";
+import { describe, expect, it, vi } from "vitest";
+import { createCrawlRun, upsertCrawlPages, type CrawlPageRecord, type FetchPageResult } from "@/core/crawler";
 import { runDuplicateContentAuditTask } from "./index";
 import { detectDeterministicDuplicateClusters } from "./prompt";
 import { validateDuplicateContentRows } from "./validator";
@@ -122,5 +122,75 @@ describe("tasks/duplicate-content-audit", () => {
     expect(result.output.rows).toHaveLength(2);
     expect(result.output.summary.exactDuplicateClusters).toBe(1);
     expect(result.output.summary.thinPageCount).toBe(1);
+  });
+
+  it("auto-crawls and detects duplicate content from just a bare domain/URL input", async () => {
+    const repeatedBody = Array.from({ length: 65 }, () => "boutique oceanfront rooms and dining").join(" ");
+    const pagesByUrl: Record<string, FetchPageResult> = {
+      "https://autodup.example.com/": {
+        url: "https://autodup.example.com/",
+        finalUrl: "https://autodup.example.com/",
+        statusCode: 200,
+        redirectChain: [],
+        html: `<html><head><title>Shared Site Title</title><meta name="description" content="Shared site description across pages" /></head><body><h1>Home</h1><p>${repeatedBody}</p><a href="/suites">Suites</a><a href="/thin">Thin</a></body></html>`,
+        responseTimeMs: 20,
+      },
+      "https://autodup.example.com/suites": {
+        url: "https://autodup.example.com/suites",
+        finalUrl: "https://autodup.example.com/suites",
+        statusCode: 200,
+        redirectChain: [],
+        html: `<html><head><title>Shared Site Title</title><meta name="description" content="Shared site description across pages" /></head><body><h1>Suites</h1><p>${repeatedBody}</p></body></html>`,
+        responseTimeMs: 22,
+      },
+      "https://autodup.example.com/thin": {
+        url: "https://autodup.example.com/thin",
+        finalUrl: "https://autodup.example.com/thin",
+        statusCode: 200,
+        redirectChain: [],
+        html: `<html><head><title>Short Utility Page</title><meta name="description" content="Unique thin meta summary." /></head><body><h1>Info</h1><p>Brief notice only.</p></body></html>`,
+        responseTimeMs: 18,
+      },
+    };
+
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = vi.fn(async (input: RequestInfo | URL) => {
+      const u = input.toString();
+      if (u.endsWith("/robots.txt")) {
+        return new Response("User-agent: *\nAllow: /", { status: 200 });
+      }
+      if (u.endsWith("/sitemap.xml")) {
+        return new Response("", { status: 404 });
+      }
+      return new Response("", { status: 404 });
+    }) as typeof fetch;
+
+    try {
+      const result = await runDuplicateContentAuditTask(
+        { url: "autodup.example.com", forceRecrawl: true },
+        {
+          fetchPage: async (u) =>
+            pagesByUrl[u] ?? {
+              url: u,
+              finalUrl: u,
+              statusCode: 404,
+              redirectChain: [],
+              html: "",
+              responseTimeMs: 10,
+            },
+        },
+      );
+
+      expect(["Done", "Flagged"]).toContain(result.status);
+      expect(result.output.crawledUrl).toBe("https://autodup.example.com/");
+      expect(result.output.summary.totalPages).toBe(3);
+      expect(result.output.summary.duplicateTitleGroups).toBe(1);
+      expect(result.output.summary.duplicateMetaGroups).toBe(1);
+      expect(result.output.summary.thinPageCount).toBe(1);
+      expect(result.output.rows.length).toBeGreaterThanOrEqual(2);
+      expect(result.output.xlsxBase64.length).toBeGreaterThan(100);
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
   });
 });

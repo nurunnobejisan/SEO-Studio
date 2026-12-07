@@ -6,6 +6,45 @@ import { TaskExecutionError } from "@/tasks/keyword-research";
 
 export type PropertySummary = Pick<Property, "name" | "brand" | "city" | "state" | "url" | "notes">;
 
+/** Normalizes a bare domain or URL string into an explicit http(s) URL. */
+export function normalizeUrlInput(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    throw new TaskExecutionError("Website URL is required.", 400);
+  }
+  const withProtocol = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+  try {
+    const parsed = new URL(withProtocol);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+      throw new Error("Unsupported protocol");
+    }
+    return parsed.toString();
+  } catch {
+    throw new TaskExecutionError("Please enter a valid http:// or https:// website URL.", 400);
+  }
+}
+
+/** Builds a clean default PropertySummary derived strictly from a normalized URL. */
+export function inferPropertyFromUrl(url: string): PropertySummary {
+  const parsed = new URL(normalizeUrlInput(url));
+  const cleanHost = parsed.hostname.replace(/^www\./i, "");
+  const rootLabel = cleanHost.split(".")[0] || cleanHost;
+  const formattedName =
+    rootLabel
+      .split(/[-_]+/)
+      .filter(Boolean)
+      .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+      .join(" ") || cleanHost;
+
+  return {
+    name: formattedName,
+    brand: "Independent",
+    city: "Global",
+    state: "US",
+    url: parsed.toString(),
+  };
+}
+
 export async function resolvePropertyAndCrawl(opts: {
   propertyId?: string;
   property?: PropertySummary;

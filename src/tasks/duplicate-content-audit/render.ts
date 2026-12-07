@@ -1,13 +1,17 @@
 import { renderTabularSheetOutput } from "@/core/sheet-export";
 import type { Property } from "@/lib/types";
-import type { DuplicateContentRowDraft, DuplicateContentSummary } from "./schema";
+import type { DuplicateCluster, DuplicateContentRowDraft, DuplicateContentSummary } from "./schema";
 
 export interface DuplicateContentOutput {
   spreadsheetId: string | null;
   spreadsheetUrl: string | null;
   usedTemplateCopy: boolean;
   xlsxBase64: string;
+  crawlRunId?: string;
+  crawledUrl?: string;
+  pagesAnalyzed?: number;
   summary: DuplicateContentSummary;
+  clusters: DuplicateCluster[];
   rows: DuplicateContentRowDraft[];
 }
 
@@ -22,7 +26,11 @@ const HEADERS = [
 
 export async function renderDuplicateContentOutput(opts: {
   property: Pick<Property, "name" | "brand" | "city" | "state" | "url">;
+  crawlRunId?: string;
+  crawledUrl?: string;
+  pagesAnalyzed?: number;
   summary: DuplicateContentSummary;
+  clusters?: DuplicateCluster[];
   rows: DuplicateContentRowDraft[];
 }): Promise<DuplicateContentOutput> {
   const sheet = await renderTabularSheetOutput({
@@ -42,7 +50,11 @@ export async function renderDuplicateContentOutput(opts: {
 
   return {
     ...sheet,
+    ...(opts.crawlRunId ? { crawlRunId: opts.crawlRunId } : {}),
+    ...(opts.crawledUrl ? { crawledUrl: opts.crawledUrl } : {}),
+    ...(typeof opts.pagesAnalyzed === "number" ? { pagesAnalyzed: opts.pagesAnalyzed } : {}),
     summary: opts.summary,
+    clusters: opts.clusters ?? [],
     rows: opts.rows,
   };
 }

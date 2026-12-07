@@ -2,6 +2,7 @@ import { z } from "zod";
 
 export const duplicateContentAuditInputSchema = z
   .object({
+    url: z.string().trim().min(1).optional(),
     propertyId: z.string().uuid().optional(),
     property: z
       .object({
@@ -14,9 +15,11 @@ export const duplicateContentAuditInputSchema = z
       })
       .optional(),
     crawlRunId: z.string().uuid().optional(),
+    maxPages: z.number().int().min(1).max(100).optional(),
+    forceRecrawl: z.boolean().optional(),
   })
-  .refine((d) => Boolean(d.propertyId || d.property), {
-    message: "Provide either propertyId or property details.",
+  .refine((d) => Boolean(d.url || d.propertyId || d.property), {
+    message: "Provide a website URL, propertyId, or property details.",
   });
 
 export type DuplicateContentAuditInput = z.infer<typeof duplicateContentAuditInputSchema>;

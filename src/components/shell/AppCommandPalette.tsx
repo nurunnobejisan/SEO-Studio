@@ -23,6 +23,7 @@ const ROUTE_SHORTCUTS: Array<{ label: string; subtitle: string; href: string }> 
   { label: "Crawled Pages", subtitle: "Status codes, titles, H1, and word counts", href: "/audit/pages" },
   { label: "Headings Audit", subtitle: "H1–H6 outline hierarchy diagnostics", href: "/audit/headings" },
   { label: "Images Audit", subtitle: "Alt text, dimensions, and oversized files", href: "/audit/images" },
+  { label: "Duplicate Content Audit", subtitle: "Auto-crawl any URL for duplicate titles, meta, and thin pages", href: "/audit/duplicate-content" },
   { label: "XML Sitemap Audit", subtitle: "URL discovery and indexability coverage", href: "/audit/sitemap" },
   { label: "Search Console", subtitle: "GSC performance and cannibalization", href: "/search-console" },
   { label: "Keyword Research", subtitle: "Demand grounding and page assignments", href: "/keywords" },

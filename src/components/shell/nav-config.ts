@@ -83,6 +83,7 @@ export const NAV_SECTIONS: NavSection[] = [
         items: [
           { label: "Headings (H1–H6)", href: "/audit/headings" },
           { label: "Images & Alt Text", href: "/audit/images" },
+          { label: "Duplicate Content", href: "/audit/duplicate-content" },
           { label: "XML Sitemap", href: "/audit/sitemap" },
           { label: "Search Console", href: "/search-console" },
         ],
@@ -204,6 +205,7 @@ const ROUTE_BREADCRUMBS: Record<string, BreadcrumbTrailItem[]> = {
   "/audit/pages": [{ label: "Website Audit", href: "/audit" }, { label: "Crawled Pages" }],
   "/audit/headings": [{ label: "Website Audit", href: "/audit" }, { label: "Headings" }],
   "/audit/images": [{ label: "Website Audit", href: "/audit" }, { label: "Images" }],
+  "/audit/duplicate-content": [{ label: "Website Audit", href: "/audit" }, { label: "Duplicate Content" }],
   "/audit/sitemap": [{ label: "Website Audit", href: "/audit" }, { label: "XML Sitemap" }],
   "/search-console": [{ label: "Website Audit", href: "/audit" }, { label: "Search Console" }],
   "/keywords": [{ label: "Keywords", href: "/keywords" }, { label: "Keyword Research" }],

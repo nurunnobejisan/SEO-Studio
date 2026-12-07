@@ -71,6 +71,7 @@ export function TasksPageClient() {
 
   const [runModalTask, setRunModalTask] = React.useState<TaskConfig | null>(null);
   const [propForm, setPropForm] = React.useState({
+    url: activeProperty.url,
     name: activeProperty.name,
     brand: activeProperty.brand,
     city: activeProperty.city,
@@ -154,8 +155,13 @@ export function TasksPageClient() {
       return;
     }
     if (CRAWL_TASK_IDS.has(task.id)) {
+      if (task.id === "duplicate-content-audit") {
+        router.push("/audit/duplicate-content");
+        return;
+      }
       setRunError(null);
       setPropForm({
+        url: activeProperty.url,
         name: activeProperty.name,
         brand: activeProperty.brand,
         city: activeProperty.city,
@@ -173,19 +179,25 @@ export function TasksPageClient() {
     setRunBusy(true);
     setRunError(null);
     try {
+      const effectiveUrl = propForm.url.trim() || activeProperty.url.trim();
       const res = await fetch(`/api/tasks/${runModalTask.id}/run`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          property: {
-            name: propForm.name.trim(),
-            brand: propForm.brand.trim() || "Independent",
-            city: propForm.city.trim() || "Global",
-            state: (propForm.state.trim() || "US").slice(0, 2).toUpperCase(),
-            ...(activeProperty.url.trim() ? { url: activeProperty.url.trim() } : {}),
-            allowedLocations: [],
-            excludedLocations: [],
-          },
+          ...(effectiveUrl ? { url: effectiveUrl } : {}),
+          ...(propForm.name.trim()
+            ? {
+                property: {
+                  name: propForm.name.trim(),
+                  brand: propForm.brand.trim() || "Independent",
+                  city: propForm.city.trim() || "Global",
+                  state: (propForm.state.trim() || "US").slice(0, 2).toUpperCase(),
+                  ...(effectiveUrl ? { url: effectiveUrl } : {}),
+                  allowedLocations: [],
+                  excludedLocations: [],
+                },
+              }
+            : {}),
         }),
       });
       const json = (await res.json().catch(() => ({}))) as { error?: unknown; code?: string };
@@ -426,6 +438,12 @@ export function TasksPageClient() {
             <DialogDescription>Uses the latest Site Crawl run and active property profile.</DialogDescription>
           </DialogHeader>
           <form onSubmit={executeCrawlTask} className="space-y-3 px-5 py-4">
+            <Input
+              label="Website URL"
+              placeholder="https://www.example.com"
+              value={propForm.url}
+              onChange={(e) => setPropForm((p) => ({ ...p, url: e.target.value }))}
+            />
             <div className="grid gap-3 sm:grid-cols-2">
               <Input
                 label="Property Name"
