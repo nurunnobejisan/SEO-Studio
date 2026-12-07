@@ -9,6 +9,102 @@
 import { z } from "zod";
 import type { AuditReport } from "./types.ts";
 
+const NullableText = z.string().nullable();
+
+export const PageSnapshotSchema = z
+  .object({
+    url: z.string().url(),
+    hostname: z.string().min(1),
+    title: z.string(),
+    metaDescription: z.string(),
+    canonical: NullableText,
+    metaRobots: NullableText,
+    language: NullableText,
+    hreflangAlternates: z
+      .array(
+        z
+          .object({
+            lang: z.string().min(1),
+            href: z.string().url(),
+          })
+          .strict(),
+      )
+      .optional(),
+    contentLanguage: NullableText.optional(),
+    headings: z.array(
+      z
+        .object({
+          level: z.union([
+            z.literal(1),
+            z.literal(2),
+            z.literal(3),
+            z.literal(4),
+            z.literal(5),
+            z.literal(6),
+          ]),
+          text: z.string(),
+        })
+        .strict(),
+    ),
+    images: z.array(
+      z
+        .object({
+          src: z.string().min(1),
+          alt: NullableText,
+          width: z.number().nullable(),
+          height: z.number().nullable(),
+          renderedWidth: z.number().nullable().optional(),
+          renderedHeight: z.number().nullable().optional(),
+          format: NullableText.optional(),
+          loading: NullableText.optional(),
+        })
+        .strict(),
+    ),
+    links: z.array(
+      z
+        .object({
+          href: z.string().min(1),
+          text: z.string().optional(),
+          external: z.boolean(),
+          rel: NullableText.optional(),
+          statusCode: z.number().int().nullable().optional(),
+          redirectChain: z.array(z.string()).optional(),
+        })
+        .strict(),
+    ),
+    wordCount: z.number().int().nonnegative(),
+    textContent: z.string(),
+    jsonLd: z.array(
+      z
+        .object({
+          "@type": z.union([z.string(), z.array(z.string())]).optional(),
+        })
+        .passthrough(),
+    ),
+    scriptSrcs: z.array(z.string()),
+    openGraph: z
+      .object({
+        title: NullableText.optional(),
+        description: NullableText.optional(),
+        image: NullableText.optional(),
+        url: NullableText.optional(),
+        type: NullableText.optional(),
+      })
+      .strict(),
+    twitter: z
+      .object({
+        card: NullableText.optional(),
+        title: NullableText.optional(),
+        description: NullableText.optional(),
+        image: NullableText.optional(),
+      })
+      .strict(),
+    hasViewport: z.boolean(),
+    reservationWidgets: z.boolean(),
+    fetchStatus: z.number().int().min(100).max(599).nullable().optional(),
+  })
+  .strict();
+
 export const ISSUE_CATEGORIES = [
   "metadata",
   "content",

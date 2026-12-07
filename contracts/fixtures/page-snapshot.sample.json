@@ -1,0 +1,66 @@
+{
+  "url": "https://example.com/en/",
+  "hostname": "example.com",
+  "title": "Example Hotel | Official Website",
+  "metaDescription": "Book a comfortable stay in the heart of the city.",
+  "canonical": "https://example.com/en/",
+  "metaRobots": "index,follow",
+  "language": "en",
+  "hreflangAlternates": [
+    { "lang": "en", "href": "https://example.com/en/" },
+    { "lang": "bn", "href": "https://example.com/bn/" }
+  ],
+  "contentLanguage": "en",
+  "headings": [
+    { "level": 1, "text": "Welcome to Example Hotel" },
+    { "level": 2, "text": "Rooms and suites" }
+  ],
+  "images": [
+    {
+      "src": "https://example.com/images/lobby.webp",
+      "alt": "Hotel lobby",
+      "width": 1200,
+      "height": 800,
+      "renderedWidth": 600,
+      "renderedHeight": 400,
+      "format": "webp",
+      "loading": "lazy"
+    }
+  ],
+  "links": [
+    {
+      "href": "https://example.com/rooms/",
+      "text": "Explore rooms",
+      "external": false,
+      "rel": null,
+      "statusCode": 200,
+      "redirectChain": []
+    }
+  ],
+  "wordCount": 248,
+  "textContent": "Welcome to Example Hotel. Discover comfortable rooms and local dining.",
+  "jsonLd": [
+    {
+      "@type": ["Hotel", "LodgingBusiness"],
+      "name": "Example Hotel",
+      "url": "https://example.com/"
+    }
+  ],
+  "scriptSrcs": ["/_next/static/runtime.js"],
+  "openGraph": {
+    "title": "Example Hotel | Official Website",
+    "description": "Book a comfortable stay in the heart of the city.",
+    "image": "https://example.com/images/social.png",
+    "url": "https://example.com/en/",
+    "type": "website"
+  },
+  "twitter": {
+    "card": "summary_large_image",
+    "title": "Example Hotel",
+    "description": "Book a comfortable stay.",
+    "image": "https://example.com/images/social.png"
+  },
+  "hasViewport": true,
+  "reservationWidgets": false,
+  "fetchStatus": 200
+}
