@@ -73,41 +73,76 @@ export async function POST(req: Request) {
     }
 
     const html = await readTextCapped(res);
-    const parsed = parseHtmlPage(requestedUrl, html);
+    const finalUrl = res.url || requestedUrl;
+    const parsed = parseHtmlPage(html, finalUrl);
 
     let name = "";
     let city = "";
     let state = "";
     let brand = "";
 
+    const jsonLdNodes: Record<string, unknown>[] = [];
     for (const block of parsed.jsonLd) {
       try {
-        const obj = JSON.parse(block) as Record<string, unknown>;
-        if (typeof obj.name === "string" && !name) {
-          name = obj.name.trim();
-        }
-        const addr = obj.address as Record<string, unknown> | undefined;
-        if (addr && typeof addr === "object") {
-          if (typeof addr.addressLocality === "string" && !city) city = addr.addressLocality.trim();
-          if (typeof addr.addressRegion === "string" && !state) {
-            state = addr.addressRegion.trim().slice(0, 2).toUpperCase();
+        const raw = JSON.parse(block) as unknown;
+        const list = Array.isArray(raw) ? raw : [raw];
+        for (const item of list) {
+          if (!item || typeof item !== "object") continue;
+          const obj = item as Record<string, unknown>;
+          if (Array.isArray(obj["@graph"])) {
+            for (const g of obj["@graph"]) {
+              if (g && typeof g === "object") jsonLdNodes.push(g as Record<string, unknown>);
+            }
+          } else {
+            jsonLdNodes.push(obj);
           }
-        }
-        const b = obj.brand as Record<string, unknown> | string | undefined;
-        if (typeof b === "string" && !brand) brand = b.trim();
-        else if (b && typeof b === "object" && typeof b.name === "string" && !brand) {
-          brand = b.name.trim();
         }
       } catch {
         // ignore invalid JSON-LD block
       }
     }
 
+    for (const obj of jsonLdNodes) {
+      const types = Array.isArray(obj["@type"])
+        ? obj["@type"].map(String)
+        : typeof obj["@type"] === "string"
+          ? [obj["@type"]]
+          : [];
+      const isEntity = types.some((t) =>
+        /^(?:Organization|Corporation|WebSite|Hotel|LodgingBusiness|LocalBusiness|Restaurant|Store)$/i.test(
+          t,
+        ),
+      );
+      if (typeof obj.name === "string" && obj.name.trim() && (!name || isEntity)) {
+        name = obj.name.trim();
+      }
+      const addr = obj.address as Record<string, unknown> | undefined;
+      if (addr && typeof addr === "object") {
+        if (typeof addr.addressLocality === "string" && !city) city = addr.addressLocality.trim();
+        if (typeof addr.addressRegion === "string" && !state) {
+          state = addr.addressRegion.trim().slice(0, 2).toUpperCase();
+        }
+      }
+      const b = obj.brand as Record<string, unknown> | string | undefined;
+      if (typeof b === "string" && !brand) brand = b.trim();
+      else if (b && typeof b === "object" && typeof b.name === "string" && !brand) {
+        brand = b.name.trim();
+      }
+    }
+
     const titleText = parsed.title ?? parsed.openGraph["og:title"] ?? "";
+    const siteName = parsed.openGraph["og:site_name"]?.trim() ?? "";
     const h1Text = parsed.h1H6.find((h) => h.level === 1)?.text ?? "";
 
     if (!name) {
-      name = (titleText.split("|")[0] || titleText.split("–")[0] || h1Text || new URL(requestedUrl).hostname).trim();
+      name = (
+        siteName ||
+        titleText.split("|")[0] ||
+        titleText.split("–")[0] ||
+        titleText.split("—")[0] ||
+        h1Text ||
+        new URL(finalUrl).hostname.replace(/^www\./, "")
+      ).trim();
     }
 
     if (!city || !state) {
@@ -117,7 +152,15 @@ export async function POST(req: Request) {
     }
 
     if (!brand) {
-      brand = inferBrand(`${name} ${titleText} ${requestedUrl}`);
+      const known = inferBrand(`${name} ${titleText} ${finalUrl}`);
+      if (known !== "Independent") {
+        brand = known;
+      } else if (siteName) {
+        brand = siteName;
+      } else {
+        const titleTail = titleText.split(/[|–—]/).slice(1).join(" ").trim();
+        brand = (titleTail && titleTail.length <= 40 ? titleTail : name) || "Independent";
+      }
     }
 
     return NextResponse.json({
@@ -126,7 +169,7 @@ export async function POST(req: Request) {
         brand,
         city,
         state,
-        url: requestedUrl,
+        url: finalUrl,
       },
     });
   } catch (err) {

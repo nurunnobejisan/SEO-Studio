@@ -26,11 +26,13 @@ export const AI_STATUS_FETCH_TIMEOUT_MS = 8_000;
 export function resolveAiStatusFromPayload(payload: unknown): AiEngineStatus {
   const body = payload as Record<string, unknown> | null;
   const provider =
-    typeof body?.label === "string"
-      ? body.label
-      : typeof body?.provider === "string"
-        ? body.provider
-        : "";
+    typeof body?.statusLabel === "string"
+      ? body.statusLabel
+      : typeof body?.label === "string"
+        ? body.label
+        : typeof body?.provider === "string"
+          ? body.provider
+          : "";
   const providerIsFreeOnline = body?.providerIsFreeOnline === true;
   const activeRules =
     typeof body?.activeRulesCount === "number" && Number.isFinite(body.activeRulesCount)
@@ -38,8 +40,15 @@ export function resolveAiStatusFromPayload(payload: unknown): AiEngineStatus {
       : 0;
 
   const mode = typeof body?.mode === "string" ? body.mode : "";
-  const online = body?.online === true;
-  const configured = mode === "self" ? online : mode === "deterministic" ? true : provider !== "Not Configured" && provider !== "Signed out";
+  const healthObj =
+    body?.health && typeof body.health === "object" ? (body.health as Record<string, unknown>) : null;
+  const online = body?.online === true || healthObj?.green === true;
+  const configured =
+    mode === "deterministic"
+      ? true
+      : mode === "self"
+        ? online || body?.sourceBadge === "Deterministic"
+        : provider !== "Not Configured" && provider !== "Signed out";
   const isError = body?.state === "error";
 
   return {

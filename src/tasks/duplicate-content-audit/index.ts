@@ -1,10 +1,12 @@
-import { generateClaudeText, isClaudeConfigured } from "@/core/claude";
+import { generateClaudeTextWithSource, isClaudeConfigured } from "@/core/claude";
 import { getCrawlPages } from "@/core/crawler";
 import { runTaskPipeline, type PipelineResult } from "@/core/pipeline";
 import type { TaskRunFlag } from "@/core/runs";
 import { resolvePropertyAndCrawl, type PropertySummary } from "@/tasks/_shared/crawl-context";
+import { detectWebsiteVertical, type WebsiteVertical } from "@/tasks/_shared/website-vertical";
 import { TaskExecutionError } from "@/tasks/keyword-research";
 import {
+  buildDeterministicDuplicateContentRows,
   buildDuplicateContentPrompt,
   detectDeterministicDuplicateClusters,
   parseDuplicateContentDraft,
@@ -21,6 +23,7 @@ import { validateDuplicateContentRows } from "./validator";
 
 interface DuplicateContentDataBundle {
   property: PropertySummary;
+  vertical: WebsiteVertical;
   clusters: DuplicateCluster[];
   summary: DuplicateContentSummary;
   allowedUrls: Set<string>;
@@ -51,7 +54,7 @@ export async function runDuplicateContentAuditTask(
     crawlRunId: input.crawlRunId,
   });
 
-  const callClaude = deps.callClaude ?? generateClaudeText;
+  const callClaude = deps.callClaude;
 
   return runTaskPipeline<
     DuplicateContentAuditInput,
@@ -70,6 +73,7 @@ export async function runDuplicateContentAuditTask(
         throw new TaskExecutionError("Site Crawl contains 0 pages.", 400);
       }
 
+      const vertical = detectWebsiteVertical(rawPages, property);
       const { clusters, summary } = detectDeterministicDuplicateClusters(rawPages);
       const allowedUrls = new Set(rawPages.map((p) => p.url));
       const initialFlags: TaskRunFlag[] = [];
@@ -82,7 +86,7 @@ export async function runDuplicateContentAuditTask(
         });
       }
 
-      return { property, clusters, summary, allowedUrls, initialFlags };
+      return { property, vertical, clusters, summary, allowedUrls, initialFlags };
     },
     draftWithClaude: async ({ data, feedback }) => {
       if (data.clusters.length === 0) {
@@ -92,10 +96,29 @@ export async function runDuplicateContentAuditTask(
         property: data.property,
         clusters: data.clusters,
         summary: data.summary,
+        vertical: data.vertical,
         feedback,
       });
-      const text = await callClaude({ system, prompt, maxTokens: 4096, taskId: "duplicate-content-audit" });
-      return parseDuplicateContentDraft(text);
+      if (callClaude) {
+        const text = await callClaude({ system, prompt, maxTokens: 4096, taskId: "duplicate-content-audit" });
+        return parseDuplicateContentDraft(text);
+      }
+      const generated = await generateClaudeTextWithSource({
+        system,
+        prompt,
+        maxTokens: 4096,
+        taskId: "duplicate-content-audit",
+        ...(propertyId ? { propertyId } : {}),
+        ...(data.property.brand ? { brand: data.property.brand } : {}),
+      });
+      if (generated.source === "deterministic") {
+        return buildDeterministicDuplicateContentRows(data.clusters);
+      }
+      try {
+        return parseDuplicateContentDraft(generated.text);
+      } catch {
+        return buildDeterministicDuplicateContentRows(data.clusters);
+      }
     },
     validate: ({ data, draft }) => {
       const outcome = validateDuplicateContentRows({

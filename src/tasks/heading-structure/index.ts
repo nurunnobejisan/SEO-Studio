@@ -1,4 +1,4 @@
-import { generateClaudeText, isClaudeConfigured } from "@/core/claude";
+import { generateClaudeTextWithSource, isClaudeConfigured } from "@/core/claude";
 import type { TaskKind } from "../../../ai/types";
 import { getCrawlPages, getCrawlRun, getLatestCrawlRunForProperty, listCrawlRuns } from "@/core/crawler";
 import { runTaskPipeline, type PipelineResult } from "@/core/pipeline";
@@ -6,8 +6,10 @@ import { getPropertyProfile, upsertPropertyProfile } from "@/core/property";
 import type { TaskRunFlag } from "@/core/runs";
 import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
 import type { Property } from "@/lib/types";
+import { detectWebsiteVertical, type WebsiteVertical } from "@/tasks/_shared/website-vertical";
 import { TaskExecutionError } from "@/tasks/keyword-research";
 import {
+  buildDeterministicHeadingStructureRows,
   buildHeadingStructurePrompt,
   detectDeterministicHeadingIssues,
   parseHeadingStructureDraft,
@@ -23,6 +25,7 @@ import { validateHeadingStructureRows } from "./validator";
 
 interface HeadingStructureDataBundle {
   property: Pick<Property, "name" | "brand" | "city" | "state" | "url" | "notes">;
+  vertical: WebsiteVertical;
   pages: HeadingStructurePageInput[];
   initialFlags: TaskRunFlag[];
 }
@@ -117,7 +120,7 @@ export async function runHeadingStructureTask(
     );
   }
 
-  const callClaude = deps.callClaude ?? generateClaudeText;
+  const callClaude = deps.callClaude;
 
   return runTaskPipeline<
     HeadingStructureInput,
@@ -147,6 +150,7 @@ export async function runHeadingStructureTask(
         );
       }
 
+      const vertical = detectWebsiteVertical(filtered, property!);
       const kwMap = await loadLatestKeywordMap(propertyId, input.keywordRunId);
       if (input.keywordMap) {
         for (const [k, v] of Object.entries(input.keywordMap)) {
@@ -185,15 +189,27 @@ export async function runHeadingStructureTask(
         };
       });
 
-      return { property: property!, pages, initialFlags };
+      return { property: property!, vertical, pages, initialFlags };
     },
     draftWithClaude: async ({ data, feedback }) => {
       const { system, prompt } = buildHeadingStructurePrompt({
         property: data.property,
         pages: data.pages,
+        vertical: data.vertical,
         feedback,
       });
-      const raw = await callClaude({
+      if (callClaude) {
+        const raw = await callClaude({
+          system,
+          prompt,
+          maxTokens: 3000,
+          task: "metadata_generation",
+          ...(propertyId ? { propertyId } : {}),
+          ...(data.property.brand ? { brand: data.property.brand } : {}),
+        });
+        return parseHeadingStructureDraft(raw, data.pages);
+      }
+      const generated = await generateClaudeTextWithSource({
         system,
         prompt,
         maxTokens: 3000,
@@ -201,7 +217,14 @@ export async function runHeadingStructureTask(
         ...(propertyId ? { propertyId } : {}),
         ...(data.property.brand ? { brand: data.property.brand } : {}),
       });
-      return parseHeadingStructureDraft(raw, data.pages);
+      if (generated.source === "deterministic") {
+        return buildDeterministicHeadingStructureRows(data.pages, data.property, data.vertical);
+      }
+      try {
+        return parseHeadingStructureDraft(generated.text, data.pages);
+      } catch {
+        return buildDeterministicHeadingStructureRows(data.pages, data.property, data.vertical);
+      }
     },
     validate: async ({ data, draft }) =>
       validateHeadingStructureRows({

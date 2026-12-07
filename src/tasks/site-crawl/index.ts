@@ -216,11 +216,12 @@ export async function startSiteCrawl(
     frontier.push({ url: u, depth });
   };
 
-  // Discover pages from sitemap.xml first, then seed startUrl for internal link discovery
+  // Seed the target startUrl at depth 0 first so it is always crawled even when
+  // sitemap.xml lists more URLs than maxPages, then queue sitemap URLs.
+  seed(startNorm, 0);
   for (const smUrl of sitemapUrls) {
     seed(smUrl, 1);
   }
-  seed(startNorm, 0);
 
   const taskRun = await createTaskRun({
     propertyId,

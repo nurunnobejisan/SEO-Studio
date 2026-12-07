@@ -179,9 +179,9 @@ export function TasksPageClient() {
         body: JSON.stringify({
           property: {
             name: propForm.name.trim(),
-            brand: propForm.brand.trim(),
-            city: propForm.city.trim(),
-            state: propForm.state.trim().toUpperCase(),
+            brand: propForm.brand.trim() || "Independent",
+            city: propForm.city.trim() || "Global",
+            state: (propForm.state.trim() || "US").slice(0, 2).toUpperCase(),
             ...(activeProperty.url.trim() ? { url: activeProperty.url.trim() } : {}),
             allowedLocations: [],
             excludedLocations: [],

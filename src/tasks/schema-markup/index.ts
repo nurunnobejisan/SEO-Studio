@@ -1,11 +1,17 @@
-import { generateClaudeText, isClaudeConfigured } from "@/core/claude";
+import { generateClaudeTextWithSource, isClaudeConfigured } from "@/core/claude";
 import type { TaskKind } from "../../../ai/types";
 import { getCrawlPages } from "@/core/crawler";
 import { runTaskPipeline, type PipelineResult } from "@/core/pipeline";
 import type { TaskRunFlag } from "@/core/runs";
 import { resolvePropertyAndCrawl, type PropertySummary } from "@/tasks/_shared/crawl-context";
+import { detectWebsiteVertical, type WebsiteVertical } from "@/tasks/_shared/website-vertical";
 import { TaskExecutionError } from "@/tasks/keyword-research";
-import { buildSchemaMarkupPrompt, extractSchemaCandidates, parseSchemaMarkupDraft } from "./prompt";
+import {
+  buildDeterministicSchemaMarkupItems,
+  buildSchemaMarkupPrompt,
+  extractSchemaCandidates,
+  parseSchemaMarkupDraft,
+} from "./prompt";
 import { renderSchemaMarkupOutput, type SchemaMarkupOutput } from "./render";
 import {
   schemaMarkupInputSchema,
@@ -17,6 +23,7 @@ import { validateSchemaMarkupItems } from "./validator";
 
 interface SchemaMarkupDataBundle {
   property: PropertySummary;
+  vertical: WebsiteVertical;
   candidates: SchemaPageCandidate[];
   initialFlags: TaskRunFlag[];
 }
@@ -53,7 +60,7 @@ export async function runSchemaMarkupTask(
     crawlRunId: input.crawlRunId,
   });
 
-  const callClaude = deps.callClaude ?? generateClaudeText;
+  const callClaude = deps.callClaude;
 
   return runTaskPipeline<
     SchemaMarkupInput,
@@ -80,6 +87,7 @@ export async function runSchemaMarkupTask(
         throw new TaskExecutionError("Site Crawl has no indexable 200 pages matching the selection.", 400);
       }
 
+      const vertical = detectWebsiteVertical(filtered, property);
       const candidates = extractSchemaCandidates(filtered);
       const missingCount = candidates.filter((c) => c.existingTypes.length === 0).length;
       const initialFlags: TaskRunFlag[] = [];
@@ -91,15 +99,28 @@ export async function runSchemaMarkupTask(
         });
       }
 
-      return { property, candidates, initialFlags };
+      return { property, vertical, candidates, initialFlags };
     },
     draftWithClaude: async ({ data, feedback }) => {
       const { system, prompt } = buildSchemaMarkupPrompt({
         property: data.property,
         candidates: data.candidates,
+        vertical: data.vertical,
         feedback,
       });
-      const text = await callClaude({
+      if (callClaude) {
+        const text = await callClaude({
+          system,
+          prompt,
+          maxTokens: 4096,
+          taskId: "schema-markup",
+          task: "schema_generation",
+          ...(propertyId ? { propertyId } : {}),
+          ...(data.property.brand ? { brand: data.property.brand } : {}),
+        });
+        return parseSchemaMarkupDraft(text);
+      }
+      const generated = await generateClaudeTextWithSource({
         system,
         prompt,
         maxTokens: 4096,
@@ -108,7 +129,14 @@ export async function runSchemaMarkupTask(
         ...(propertyId ? { propertyId } : {}),
         ...(data.property.brand ? { brand: data.property.brand } : {}),
       });
-      return parseSchemaMarkupDraft(text);
+      if (generated.source === "deterministic") {
+        return buildDeterministicSchemaMarkupItems(data.candidates, data.property, data.vertical);
+      }
+      try {
+        return parseSchemaMarkupDraft(generated.text);
+      } catch {
+        return buildDeterministicSchemaMarkupItems(data.candidates, data.property, data.vertical);
+      }
     },
     validate: ({ data, draft }) => {
       const outcome = validateSchemaMarkupItems({

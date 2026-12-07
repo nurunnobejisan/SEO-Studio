@@ -1,10 +1,12 @@
-import { generateClaudeText, isClaudeConfigured } from "@/core/claude";
+import { generateClaudeTextWithSource, isClaudeConfigured } from "@/core/claude";
 import { getCrawlPages } from "@/core/crawler";
 import { runTaskPipeline, type PipelineResult } from "@/core/pipeline";
 import type { TaskRunFlag } from "@/core/runs";
 import { resolvePropertyAndCrawl, type PropertySummary } from "@/tasks/_shared/crawl-context";
+import { detectWebsiteVertical, type WebsiteVertical } from "@/tasks/_shared/website-vertical";
 import { TaskExecutionError } from "@/tasks/keyword-research";
 import {
+  buildDeterministicTechnicalAuditRows,
   buildTechnicalAuditPrompt,
   detectDeterministicTechnicalFindings,
   parseTechnicalAuditDraft,
@@ -21,6 +23,7 @@ import { validateTechnicalAuditRows } from "./validator";
 
 interface TechnicalAuditDataBundle {
   property: PropertySummary;
+  vertical: WebsiteVertical;
   findings: TechnicalFinding[];
   summary: TechnicalAuditSummary;
   allowedUrls: Set<string>;
@@ -51,7 +54,7 @@ export async function runTechnicalAuditTask(
     crawlRunId: input.crawlRunId,
   });
 
-  const callClaude = deps.callClaude ?? generateClaudeText;
+  const callClaude = deps.callClaude;
 
   return runTaskPipeline<
     TechnicalAuditInput,
@@ -75,6 +78,7 @@ export async function runTechnicalAuditTask(
         throw new TaskExecutionError("Site Crawl has no pages matching the selection.", 400);
       }
 
+      const vertical = detectWebsiteVertical(filtered, property);
       const { findings, summary } = detectDeterministicTechnicalFindings(crawlRun, filtered);
       const allowedUrls = new Set(filtered.map((p) => p.url));
       const initialFlags: TaskRunFlag[] = [];
@@ -87,7 +91,7 @@ export async function runTechnicalAuditTask(
         });
       }
 
-      return { property, findings, summary, allowedUrls, initialFlags };
+      return { property, vertical, findings, summary, allowedUrls, initialFlags };
     },
     draftWithClaude: async ({ data, feedback }) => {
       if (data.findings.length === 0) {
@@ -97,10 +101,29 @@ export async function runTechnicalAuditTask(
         property: data.property,
         findings: data.findings,
         summary: data.summary,
+        vertical: data.vertical,
         feedback,
       });
-      const text = await callClaude({ system, prompt, maxTokens: 4096, taskId: "technical-audit" });
-      return parseTechnicalAuditDraft(text);
+      if (callClaude) {
+        const text = await callClaude({ system, prompt, maxTokens: 4096, taskId: "technical-audit" });
+        return parseTechnicalAuditDraft(text);
+      }
+      const generated = await generateClaudeTextWithSource({
+        system,
+        prompt,
+        maxTokens: 4096,
+        taskId: "technical-audit",
+        ...(propertyId ? { propertyId } : {}),
+        ...(data.property.brand ? { brand: data.property.brand } : {}),
+      });
+      if (generated.source === "deterministic") {
+        return buildDeterministicTechnicalAuditRows(data.findings, data.vertical);
+      }
+      try {
+        return parseTechnicalAuditDraft(generated.text);
+      } catch {
+        return buildDeterministicTechnicalAuditRows(data.findings, data.vertical);
+      }
     },
     validate: ({ data, draft }) => {
       const outcome = validateTechnicalAuditRows({

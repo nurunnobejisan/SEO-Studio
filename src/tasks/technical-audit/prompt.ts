@@ -1,5 +1,10 @@
 import type { CrawlPageRecord, CrawlRunRecord } from "@/core/crawler";
 import type { Property } from "@/lib/types";
+import {
+  extractJsonArray,
+  formatVerticalLabel,
+  type WebsiteVertical,
+} from "@/tasks/_shared/website-vertical";
 import { normalizeCanonicalUrl } from "../../../validators/canonicalNormalizer";
 import {
   technicalAuditRowSchema,
@@ -213,9 +218,11 @@ export function buildTechnicalAuditPrompt(opts: {
   property: Pick<Property, "name" | "brand" | "city" | "state" | "url" | "notes">;
   findings: TechnicalFinding[];
   summary: TechnicalAuditSummary;
+  vertical?: WebsiteVertical;
   feedback?: string[];
 }): { system: string; prompt: string } {
-  const system = `You are a Principal Hospitality Technical SEO Engineer.
+  const verticalLabel = formatVerticalLabel(opts.vertical ?? "general");
+  const system = `You are a Principal Technical SEO Engineer specializing in ${verticalLabel} websites.
 Convert deterministic crawl findings into an actionable, prioritized Technical SEO Remediation Plan.
 
 STRICT GROUNDING RULES:
@@ -229,8 +236,9 @@ STRICT GROUNDING RULES:
       ? `\n\nPREVIOUS VALIDATION FEEDBACK (FIX ALL):\n${opts.feedback.map((f) => `- ${f}`).join("\n")}`
       : "";
 
-  const prompt = `PROPERTY:
+  const prompt = `WEBSITE / PROPERTY:
 - Name: ${opts.property.name} (${opts.property.brand})
+- Industry Vertical: ${verticalLabel}
 - Location: ${opts.property.city}, ${opts.property.state}
 - URL: ${opts.property.url ?? "N/A"}
 
@@ -248,25 +256,122 @@ Return ONLY a JSON array of objects with keys:
 - "issue": string (concise factual description of the detected problem)
 - "recommendation": string (concrete engineering/SEO fix)
 - "owner": "Dev" | "SEO" | "Content"
-- "impact": string (expected SEO / crawlability / direct-booking impact)`;
+- "impact": string (expected SEO, crawlability, and organic conversion impact)`;
 
   return { system, prompt };
 }
 
-export function parseTechnicalAuditDraft(rawText: string): TechnicalAuditRowDraft[] {
-  const cleaned = rawText
-    .replace(/^```json\s*/i, "")
-    .replace(/^```\s*/i, "")
-    .replace(/```\s*$/i, "")
-    .trim();
+const SEVERITY_RANK: Record<TechnicalFinding["severity"], number> = {
+  critical: 0,
+  high: 1,
+  medium: 2,
+  low: 3,
+};
 
-  const start = cleaned.indexOf("[");
-  const end = cleaned.lastIndexOf("]");
-  if (start === -1 || end === -1 || end < start) {
+function remediationForFinding(
+  finding: TechnicalFinding,
+  vertical: WebsiteVertical,
+): Pick<TechnicalAuditRowDraft, "recommendation" | "owner" | "impact"> {
+  const conversionGoal =
+    vertical === "hotel"
+      ? "direct bookings"
+      : vertical === "ecommerce"
+        ? "product discovery and checkout conversions"
+        : vertical === "saas"
+          ? "organic signups and trial conversions"
+          : "organic visibility and user engagement";
+
+  switch (finding.category) {
+    case "broken-link":
+      return {
+        recommendation:
+          "Restore the target page (200 OK) or add a permanent 301 redirect to the closest relevant live URL and update all internal links pointing here.",
+        owner: "Dev",
+        impact: `Eliminates crawl budget waste, prevents dead-end user journeys, and preserves link equity for ${conversionGoal}.`,
+      };
+    case "redirect-chain":
+      return {
+        recommendation:
+          "Update internal links, canonicals, and sitemap entries to point directly to the final destination URL, collapsing multi-hop redirects into a single 301 hop.",
+        owner: "Dev",
+        impact: "Reduces latency, prevents crawl budget dilution, and passes full PageRank to the canonical URL.",
+      };
+    case "orphan-page":
+      return {
+        recommendation:
+          "Add contextual internal links from high-authority navigation, hub, or category pages—or remove/noindex the URL if it should not be indexed.",
+        owner: "Content",
+        impact: "Improves internal link discovery, crawl frequency, and topical authority distribution.",
+      };
+    case "js-rendering":
+      return {
+        recommendation:
+          "Implement Server-Side Rendering (SSR) or Static Site Generation (SSG) so primary HTML, headings, links, and metadata are present in the initial response.",
+        owner: "Dev",
+        impact: "Ensures search bots and AI crawlers can immediately index primary page content without delayed JS execution.",
+      };
+    case "canonical":
+      return {
+        recommendation:
+          "Emit a self-referencing <link rel=\"canonical\" href=\"...\"> matching the normalized 200 final URL (or consolidate intentional duplicates cleanly).",
+        owner: "SEO",
+        impact: "Prevents duplicate URL indexing and consolidates ranking signals onto one authoritative URL.",
+      };
+    case "indexability":
+      return {
+        recommendation:
+          finding.url === "site-wide"
+            ? "Publish a valid /robots.txt file at the root domain declaring crawl rules and referencing your XML sitemap URL."
+            : "Verify whether the noindex directive is intentional; remove noindex from revenue or core landing pages and align sitemap inclusion.",
+        owner: "SEO",
+        impact: "Protects critical pages from accidental de-indexing and clarifies crawl directives for search and AI bots.",
+      };
+    case "sitemap":
+      return {
+        recommendation:
+          "Include this indexable HTTP 200 URL in the primary XML sitemap and ensure the sitemap only lists canonical 200 pages.",
+        owner: "SEO",
+        impact: "Accelerates search engine discovery and re-crawling of important site URLs.",
+      };
+    case "performance":
+    default:
+      return {
+        recommendation:
+          "Enable edge/page caching, optimize server TTFB, compress responses (Brotli/gzip), and defer non-critical render-blocking scripts.",
+        owner: "Dev",
+        impact: `Improves Core Web Vitals, crawl efficiency, and ${conversionGoal}.`,
+      };
+  }
+}
+
+export function buildDeterministicTechnicalAuditRows(
+  findings: TechnicalFinding[],
+  vertical: WebsiteVertical = "general",
+): TechnicalAuditRowDraft[] {
+  const ordered = [...findings].sort(
+    (a, b) => (SEVERITY_RANK[a.severity] ?? 9) - (SEVERITY_RANK[b.severity] ?? 9),
+  );
+
+  return ordered.slice(0, 80).map((f) => {
+    const { recommendation, owner, impact } = remediationForFinding(f, vertical);
+    return technicalAuditRowSchema.parse({
+      url: f.url,
+      category: f.category,
+      severity: f.severity,
+      issue: f.detail,
+      recommendation,
+      owner,
+      impact,
+    });
+  });
+}
+
+export function parseTechnicalAuditDraft(rawText: string): TechnicalAuditRowDraft[] {
+  const parsed = extractJsonArray(rawText);
+  if (!parsed) {
     throw new Error("Claude response did not contain a JSON array.");
   }
 
-  const parsed = JSON.parse(cleaned.slice(start, end + 1)) as unknown[];
   return parsed.map((row) => technicalAuditRowSchema.parse(row));
 }
 

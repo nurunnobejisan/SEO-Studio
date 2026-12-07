@@ -1,9 +1,9 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { apiErrorMessage, apiFetch } from "@/lib/api";
 import { downloadBase64WithCountdown, downloadTextWithCountdown } from "@/lib/download-manager";
-import { Badge, Button } from "@/components/ui/index";
+import { Badge, Button, Input } from "@/components/ui/index";
 
 interface PropertyInput {
   name: string;
@@ -15,6 +15,7 @@ interface PropertyInput {
 
 interface Props {
   activeProperty: PropertyInput;
+  onSelectProperty?: (prop: PropertyInput) => void;
   onClose?: () => void;
   onCompleted: () => void;
   onOpenStudio: () => void;
@@ -59,13 +60,49 @@ function downloadXlsx(base64: string, filename: string) {
   );
 }
 
+function normalizeWebsiteUrl(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return "";
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  return `https://${trimmed}`;
+}
+
+function fallbackPropertyFromUrl(url: string, current: PropertyInput): PropertyInput {
+  let host = "Website";
+  try {
+    host = new URL(url).hostname.replace(/^www\./, "") || "Website";
+  } catch {
+    host = "Website";
+  }
+  const sameUrl =
+    current.url.trim().replace(/\/+$/, "").toLowerCase() ===
+    url.trim().replace(/\/+$/, "").toLowerCase();
+  if (sameUrl && current.name.trim()) {
+    return {
+      name: current.name.trim(),
+      brand: current.brand.trim() || "Independent",
+      city: current.city.trim() || "Global",
+      state: (current.state.trim() || "US").slice(0, 2).toUpperCase(),
+      url,
+    };
+  }
+  return {
+    name: host,
+    brand: "Independent",
+    city: "Global",
+    state: "US",
+    url,
+  };
+}
+
 /**
  * The pipeline body of the single Full Audit Pipeline sheet. The sheet owns the
  * title and close button; this component owns step state, progress, cancel and
- * auth recovery.
+ * website target resolution.
  */
 export function AutoPilotModal({
   activeProperty,
+  onSelectProperty,
   onCompleted,
   onOpenStudio,
   onOpenVisibilityDeck,
@@ -74,17 +111,71 @@ export function AutoPilotModal({
     () => new Set(PIPELINE_STEPS.filter((step) => step.defaultEnabled).map((step) => step.id)),
   );
   const [steps, setSteps] = useState<StepState[]>(INITIAL_STEPS);
+  const [targetUrlInput, setTargetUrlInput] = useState<string>(() => activeProperty.url.trim());
   const [running, setRunning] = useState(false);
   const [finished, setFinished] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copiedStepId, setCopiedStepId] = useState<string | null>(null);
   const controllerRef = useRef<AbortController | null>(null);
   const crawlRunIdRef = useRef<string | null>(null);
+  const activeRunPropertyRef = useRef<PropertyInput>(activeProperty);
 
-  const canRun = Boolean(activeProperty.name.trim() && activeProperty.url.trim());
+  useEffect(() => {
+    if (!running && activeProperty.url.trim()) {
+      setTargetUrlInput(activeProperty.url.trim());
+    }
+  }, [activeProperty.url, running]);
+
+  const normalizedInputUrl = normalizeWebsiteUrl(targetUrlInput || activeProperty.url);
+  const canRun = Boolean(normalizedInputUrl) && selectedIds.size > 0;
 
   function updateStep(id: string, patch: Partial<StepState>) {
     setSteps((prev) => prev.map((step) => (step.id === id ? { ...step, ...patch } : step)));
+  }
+
+  async function resolveRunProperty(signal: AbortSignal): Promise<PropertyInput> {
+    const url = normalizeWebsiteUrl(targetUrlInput || activeProperty.url);
+    const sameAsActive =
+      Boolean(activeProperty.name.trim()) &&
+      activeProperty.url.trim().replace(/\/+$/, "").toLowerCase() ===
+        url.replace(/\/+$/, "").toLowerCase();
+
+    if (sameAsActive) {
+      const resolved = fallbackPropertyFromUrl(url, activeProperty);
+      activeRunPropertyRef.current = resolved;
+      return resolved;
+    }
+
+    try {
+      const res = await fetch("/api/property-autofill", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url }),
+        signal,
+      });
+      if (res.ok) {
+        const json = (await res.json()) as { property?: Partial<PropertyInput> };
+        if (json.property?.url) {
+          const detected: PropertyInput = {
+            name: json.property.name?.trim() || fallbackPropertyFromUrl(url, activeProperty).name,
+            brand: json.property.brand?.trim() || "Independent",
+            city: json.property.city?.trim() || "Global",
+            state: (json.property.state?.trim() || "US").slice(0, 2).toUpperCase(),
+            url: json.property.url,
+          };
+          activeRunPropertyRef.current = detected;
+          onSelectProperty?.(detected);
+          return detected;
+        }
+      }
+    } catch {
+      // Fall back cleanly to URL-derived metadata if autofill fails or times out
+    }
+
+    const fallback = fallbackPropertyFromUrl(url, activeProperty);
+    activeRunPropertyRef.current = fallback;
+    onSelectProperty?.(fallback);
+    return fallback;
   }
 
   async function request(url: string, body: unknown, signal: AbortSignal) {
@@ -101,11 +192,14 @@ export function AutoPilotModal({
     return json;
   }
 
-  async function executeStep(stepId: string, signal: AbortSignal): Promise<void> {
+  async function executeStep(stepId: string, signal: AbortSignal, propForRun?: PropertyInput): Promise<void> {
+    const currentProp = propForRun ?? activeRunPropertyRef.current;
+    const targetUrl = normalizeWebsiteUrl(currentProp.url || targetUrlInput || activeProperty.url);
+
     if (stepId === "site-crawl") {
       updateStep(stepId, { status: "running", detail: "Starting crawl…", progress: 5 });
       const start = (await request("/api/tasks/site-crawl/run", {
-        url: activeProperty.url.trim(),
+        url: targetUrl,
         maxPages: 25,
         crawlDepth: 3,
         batchSize: 10,
@@ -138,6 +232,9 @@ export function AutoPilotModal({
           progress: crawlProgress(),
         });
       }
+      if (current.progress.crawled === 0) {
+        throw new Error("Site crawl reached 0 pages. Verify the URL is publicly accessible.");
+      }
       updateStep(stepId, {
         status: "done",
         detail: `Completed (${current.progress.crawled} pages crawled)`,
@@ -146,13 +243,13 @@ export function AutoPilotModal({
       return;
     }
 
-    updateStep(stepId, { status: "running", detail: "Running deterministic checks…", progress: 10 });
+    updateStep(stepId, { status: "running", detail: "Running grounded audit…", progress: 15 });
     const property = {
-      name: activeProperty.name.trim(),
-      brand: activeProperty.brand.trim() || "Independent",
-      city: activeProperty.city.trim() || "US",
-      state: (activeProperty.state.trim() || "US").slice(0, 2).toUpperCase(),
-      url: activeProperty.url.trim(),
+      name: currentProp.name.trim() || fallbackPropertyFromUrl(targetUrl, currentProp).name,
+      brand: currentProp.brand.trim() || "Independent",
+      city: currentProp.city.trim() || "Global",
+      state: (currentProp.state.trim() || "US").slice(0, 2).toUpperCase(),
+      url: targetUrl,
       allowedLocations: [],
       excludedLocations: [],
     };
@@ -189,7 +286,7 @@ export function AutoPilotModal({
 
   async function startAutoPilot() {
     if (!canRun) {
-      setError("Pick a property with a Website URL in the Workspace first.");
+      setError("Enter a valid website URL and select at least one pipeline step.");
       return;
     }
     const controller = new AbortController();
@@ -206,19 +303,33 @@ export function AutoPilotModal({
     })));
 
     let fatal = false;
+    let anyFailed = false;
     try {
+      const propForRun = await resolveRunProperty(controller.signal);
       for (const step of PIPELINE_STEPS) {
         if (!selectedIds.has(step.id)) continue;
         if (controller.signal.aborted) {
           fatal = true;
           break;
         }
-        fatal = await executeStep(step.id, controller.signal).then(() => false, (err) => handleFailure(step.id, err));
-        if (fatal) break;
+        const stepFailed = await executeStep(step.id, controller.signal, propForRun).then(
+          () => false,
+          (err) => {
+            const aborted = handleFailure(step.id, err);
+            if (!aborted) anyFailed = true;
+            return aborted;
+          },
+        );
+        if (stepFailed) {
+          fatal = true;
+          break;
+        }
       }
-      if (!fatal && !controller.signal.aborted) {
+      if (!fatal && !controller.signal.aborted && !anyFailed) {
         onCompleted();
         setFinished(true);
+      } else if (!fatal && anyFailed) {
+        onCompleted();
       }
     } finally {
       if (controller.signal.aborted || fatal) {
@@ -249,14 +360,79 @@ export function AutoPilotModal({
     setRunning(true);
     setError(null);
     updateStep(stepId, { status: "queued", detail: "Retrying…", progress: 0 });
-    const fatal = await executeStep(stepId, controller.signal).then(() => false, (err) => handleFailure(stepId, err));
+    const propForRun = fallbackPropertyFromUrl(
+      normalizeWebsiteUrl(targetUrlInput || activeProperty.url),
+      activeRunPropertyRef.current,
+    );
+    const failedOrAborted = await executeStep(stepId, controller.signal, propForRun).then(
+      () => false,
+      (err) => {
+        handleFailure(stepId, err);
+        return true;
+      },
+    );
     setRunning(false);
     controllerRef.current = null;
-    if (!fatal) {
-      setFinished(steps.every((item) =>
-        !selectedIds.has(item.id) || item.status === "done" || item.status === "flagged" || item.status === "skipped",
-      ));
+    if (!failedOrAborted) {
+      setSteps((prev) => {
+        const allComplete = prev.every(
+          (item) =>
+            !selectedIds.has(item.id) ||
+            item.status === "done" ||
+            item.status === "flagged" ||
+            item.status === "skipped",
+        );
+        if (allComplete) {
+          setFinished(true);
+          onCompleted();
+        }
+        return prev;
+      });
     }
+  }
+
+  async function retryAllFailed() {
+    if (running) return;
+    const failedIds = steps
+      .filter((s) => selectedIds.has(s.id) && s.status === "failed")
+      .map((s) => s.id);
+    if (failedIds.length === 0) return;
+
+    const controller = new AbortController();
+    controllerRef.current = controller;
+    setRunning(true);
+    setError(null);
+    const propForRun = fallbackPropertyFromUrl(
+      normalizeWebsiteUrl(targetUrlInput || activeProperty.url),
+      activeRunPropertyRef.current,
+    );
+
+    for (const stepId of failedIds) {
+      if (controller.signal.aborted) break;
+      updateStep(stepId, { status: "queued", detail: "Retrying…", progress: 0 });
+      const aborted = await executeStep(stepId, controller.signal, propForRun).then(
+        () => false,
+        (err) => handleFailure(stepId, err),
+      );
+      if (aborted) break;
+    }
+
+    setRunning(false);
+    controllerRef.current = null;
+    setSteps((prev) => {
+      const allComplete = prev.every(
+        (item) =>
+          !selectedIds.has(item.id) ||
+          item.status === "done" ||
+          item.status === "flagged" ||
+          item.status === "skipped",
+      );
+      if (allComplete) {
+        setFinished(true);
+      }
+      return prev;
+    });
+    onCompleted();
   }
 
   const selectedSteps = steps.filter((step) => selectedIds.has(step.id));
@@ -282,14 +458,31 @@ export function AutoPilotModal({
     skipped: "neutral",
   };
 
+  const doneCount = selectedSteps.filter((s) => s.status === "done").length;
+  const flaggedCount = selectedSteps.filter((s) => s.status === "flagged").length;
+  const failedCount = selectedSteps.filter((s) => s.status === "failed").length;
+
   return (
     <div className="space-y-4">
-      <div aria-live="polite" className="flex flex-wrap items-center justify-between gap-2 rounded border border-success/25 bg-success-soft px-4 py-2.5 text-caption text-success-fg">
-        <span>
-          Target Property: <strong>{activeProperty.name || "No property selected"}</strong>{" "}
-          <span className="break-all">({activeProperty.url || "no URL"})</span>
-        </span>
-        <span className="font-semibold">{pct}% complete</span>
+      <div aria-live="polite" className="space-y-2.5 rounded border border-success/25 bg-success-soft px-4 py-3 text-caption text-success-fg">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span>
+            Target Website:{" "}
+            <strong>{activeRunPropertyRef.current.name || activeProperty.name || "Any website"}</strong>{" "}
+            <span className="break-all">({normalizedInputUrl || "enter a URL below"})</span>
+          </span>
+          <span className="font-semibold">{pct}% complete</span>
+        </div>
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <Input
+            type="url"
+            value={targetUrlInput}
+            disabled={running}
+            onChange={(e) => setTargetUrlInput(e.target.value)}
+            placeholder="https://example.com"
+            aria-label="Target Website URL"
+          />
+        </div>
       </div>
 
       {(running || finished || hasFailed) && (
@@ -371,6 +564,13 @@ export function AutoPilotModal({
         })}
       </div>
 
+      {finished && !hasFailed && (
+        <div role="status" className="rounded border border-success/25 bg-success-soft px-4 py-2.5 text-caption text-success-fg">
+          Pipeline complete for <strong>{normalizedInputUrl}</strong>: {doneCount} step(s) validated cleanly
+          {flaggedCount > 0 ? `, ${flaggedCount} with advisory flags` : ""}. Download deliverables below.
+        </div>
+      )}
+
       {error && (
         <div role="alert" className="rounded border border-error/25 bg-error-soft px-4 py-2 text-caption text-error-fg">
           {error}
@@ -382,6 +582,11 @@ export function AutoPilotModal({
           <Button variant="primary" disabled={running || !canRun} onClick={() => void startAutoPilot()}>
             {running ? "Running Auto-Pilot…" : finished ? "Re-Run Auto-Pilot" : "Start Auto-Pilot"}
           </Button>
+          {hasFailed && !running && (
+            <Button variant="secondary" onClick={() => void retryAllFailed()}>
+              Retry {failedCount} Failed
+            </Button>
+          )}
           {running && (
             <Button variant="secondary" onClick={cancelRun}>
               Cancel
@@ -391,7 +596,9 @@ export function AutoPilotModal({
             <Button
               variant="secondary"
               onClick={() => {
-                const slug = (activeProperty.name || "property").toLowerCase().replace(/[^a-z0-9]+/g, "-");
+                const slug = (activeRunPropertyRef.current.name || activeProperty.name || "website")
+                  .toLowerCase()
+                  .replace(/[^a-z0-9]+/g, "-");
                 for (const step of steps) {
                   if (step.xlsxBase64) downloadXlsx(step.xlsxBase64, `${slug}-${step.id}.xlsx`);
                   if (step.jsonLdScript) {

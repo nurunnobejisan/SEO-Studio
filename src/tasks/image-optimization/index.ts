@@ -1,4 +1,4 @@
-import { generateClaudeText, isClaudeConfigured } from "@/core/claude";
+import { generateClaudeTextWithSource, isClaudeConfigured } from "@/core/claude";
 import type { TaskKind } from "../../../ai/types";
 import { getCrawlPages } from "@/core/crawler";
 import { runTaskPipeline, type PipelineResult } from "@/core/pipeline";
@@ -8,8 +8,10 @@ import {
   resolvePropertyAndCrawl,
   type PropertySummary,
 } from "@/tasks/_shared/crawl-context";
+import { detectWebsiteVertical, type WebsiteVertical } from "@/tasks/_shared/website-vertical";
 import { TaskExecutionError } from "@/tasks/keyword-research";
 import {
+  buildDeterministicImageOptimizationRows,
   buildImageOptimizationPrompt,
   detectDeterministicImageIssues,
   parseImageOptimizationDraft,
@@ -26,6 +28,7 @@ import { validateImageOptimizationRows } from "./validator";
 
 interface ImageOptimizationDataBundle {
   property: PropertySummary;
+  vertical: WebsiteVertical;
   candidates: ImageAuditCandidate[];
   summary: ImageOptimizationSummary;
   initialFlags: TaskRunFlag[];
@@ -55,7 +58,7 @@ export async function runImageOptimizationTask(
     crawlRunId: input.crawlRunId,
   });
 
-  const callClaude = deps.callClaude ?? generateClaudeText;
+  const callClaude = deps.callClaude;
 
   return runTaskPipeline<
     ImageOptimizationInput,
@@ -82,6 +85,7 @@ export async function runImageOptimizationTask(
         throw new TaskExecutionError("Site Crawl has no indexable 200 pages matching the selection.", 400);
       }
 
+      const vertical = detectWebsiteVertical(filtered, property);
       const kwMap = await loadKeywordMapForProperty(propertyId, input.keywordRunId, input.keywordMap);
       const initialFlags: TaskRunFlag[] = [];
       if (kwMap.size === 0) {
@@ -101,7 +105,7 @@ export async function runImageOptimizationTask(
         });
       }
 
-      return { property, candidates, summary, initialFlags };
+      return { property, vertical, candidates, summary, initialFlags };
     },
     draftWithClaude: async ({ data, feedback }) => {
       if (data.candidates.length === 0) {
@@ -110,16 +114,36 @@ export async function runImageOptimizationTask(
       const { system, prompt } = buildImageOptimizationPrompt({
         property: data.property,
         candidates: data.candidates,
+        vertical: data.vertical,
         feedback,
       });
-      const text = await callClaude({
+      if (callClaude) {
+        const text = await callClaude({
+          system,
+          prompt,
+          maxTokens: 4096,
+          taskId: "image-optimization",
+          task: "alt_text_generation",
+        });
+        return parseImageOptimizationDraft(text);
+      }
+      const generated = await generateClaudeTextWithSource({
         system,
         prompt,
         maxTokens: 4096,
         taskId: "image-optimization",
         task: "alt_text_generation",
+        ...(propertyId ? { propertyId } : {}),
+        ...(data.property.brand ? { brand: data.property.brand } : {}),
       });
-      return parseImageOptimizationDraft(text);
+      if (generated.source === "deterministic") {
+        return buildDeterministicImageOptimizationRows(data.candidates, data.property);
+      }
+      try {
+        return parseImageOptimizationDraft(generated.text);
+      } catch {
+        return buildDeterministicImageOptimizationRows(data.candidates, data.property);
+      }
     },
     validate: ({ data, draft }) => {
       const outcome = validateImageOptimizationRows({

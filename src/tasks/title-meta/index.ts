@@ -1,4 +1,4 @@
-import { generateClaudeText, isClaudeConfigured } from "@/core/claude";
+import { generateClaudeTextWithSource, isClaudeConfigured } from "@/core/claude";
 import type { TaskKind } from "../../../ai/types";
 import { getCrawlPages, getCrawlRun, getLatestCrawlRunForProperty, listCrawlRuns } from "@/core/crawler";
 import { runTaskPipeline, type PipelineResult } from "@/core/pipeline";
@@ -6,8 +6,9 @@ import { getPropertyProfile, upsertPropertyProfile } from "@/core/property";
 import type { TaskRunFlag } from "@/core/runs";
 import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
 import type { Property } from "@/lib/types";
+import { detectWebsiteVertical, type WebsiteVertical } from "@/tasks/_shared/website-vertical";
 import { TaskExecutionError } from "@/tasks/keyword-research";
-import { buildTitleMetaPrompt, parseTitleMetaDraft } from "./prompt";
+import { buildDeterministicTitleMetaRows, buildTitleMetaPrompt, parseTitleMetaDraft } from "./prompt";
 import { renderTitleMetaDoc, type TitleMetaOutput } from "./render";
 import {
   titleMetaInputSchema,
@@ -19,6 +20,7 @@ import { validateTitleMetaRows } from "./validator";
 
 interface TitleMetaDataBundle {
   property: Pick<Property, "name" | "brand" | "city" | "state" | "url" | "notes">;
+  vertical: WebsiteVertical;
   pages: TitleMetaPageInput[];
   initialFlags: TaskRunFlag[];
 }
@@ -114,7 +116,7 @@ export async function runTitleMetaTask(
     );
   }
 
-  const callClaude = deps.callClaude ?? generateClaudeText;
+  const callClaude = deps.callClaude;
 
   return runTaskPipeline<TitleMetaInput, TitleMetaDataBundle, TitleMetaRowDraft[], TitleMetaOutput>({
     taskId: "title-meta",
@@ -139,6 +141,7 @@ export async function runTitleMetaTask(
         );
       }
 
+      const vertical = detectWebsiteVertical(filtered, property!);
       const kwMap = await loadLatestKeywordMap(propertyId, input.keywordRunId);
       if (input.keywordMap) {
         for (const [k, v] of Object.entries(input.keywordMap)) {
@@ -177,15 +180,27 @@ export async function runTitleMetaTask(
         };
       });
 
-      return { property: property!, pages, initialFlags };
+      return { property: property!, vertical, pages, initialFlags };
     },
     draftWithClaude: async ({ data, feedback }) => {
       const { system, prompt } = buildTitleMetaPrompt({
         property: data.property,
         pages: data.pages,
+        vertical: data.vertical,
         feedback,
       });
-      const raw = await callClaude({
+      if (callClaude) {
+        const raw = await callClaude({
+          system,
+          prompt,
+          maxTokens: 3000,
+          task: "metadata_generation",
+          ...(propertyId ? { propertyId } : {}),
+          ...(data.property.brand ? { brand: data.property.brand } : {}),
+        });
+        return parseTitleMetaDraft(raw, data.pages);
+      }
+      const generated = await generateClaudeTextWithSource({
         system,
         prompt,
         maxTokens: 3000,
@@ -193,7 +208,14 @@ export async function runTitleMetaTask(
         ...(propertyId ? { propertyId } : {}),
         ...(data.property.brand ? { brand: data.property.brand } : {}),
       });
-      return parseTitleMetaDraft(raw, data.pages);
+      if (generated.source === "deterministic") {
+        return buildDeterministicTitleMetaRows(data.pages, data.property, data.vertical);
+      }
+      try {
+        return parseTitleMetaDraft(generated.text, data.pages);
+      } catch {
+        return buildDeterministicTitleMetaRows(data.pages, data.property, data.vertical);
+      }
     },
     validate: async ({ data, draft }) =>
       validateTitleMetaRows({

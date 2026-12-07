@@ -1,4 +1,4 @@
-import { generateClaudeText, isClaudeConfigured } from "@/core/claude";
+import { generateClaudeTextWithSource, isClaudeConfigured } from "@/core/claude";
 import { isGoogleConfigured } from "@/core/google";
 import { runTaskPipeline, type PipelineResult } from "@/core/pipeline";
 import { upsertPropertyProfile } from "@/core/property";
@@ -154,19 +154,21 @@ export async function runKeywordResearchTask(
       if (isClaudeConfigured()) {
         try {
           const { system, prompt } = buildRationalePrompt(data, feedback);
-          const raw = await generateClaudeText({
+          const generated = await generateClaudeTextWithSource({
             system,
             prompt,
             maxTokens: 3000,
             taskId: "keyword-research",
             task: "intent_mapping",
           });
-          return {
-            rationales: parseRationales(raw, data.matrix),
-            usedAi: true,
-          };
-        } catch (e) {
-          throw new TaskExecutionError(`Rationale generation failed: ${(e as Error).message}`, 502);
+          if (generated.source === "own-model") {
+            return {
+              rationales: parseRationales(generated.text, data.matrix),
+              usedAi: true,
+            };
+          }
+        } catch {
+          // Fall back to grounded deterministic rationales
         }
       }
       return {

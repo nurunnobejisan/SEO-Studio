@@ -146,6 +146,7 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
 
   const {
     activeProperty,
+    selectProperty,
     isDark,
     toggleTheme,
     autoPilotOpen,
@@ -519,6 +520,7 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
             {autoPilotOpen && (
               <AutoPilotModal
                 activeProperty={activeProperty}
+                onSelectProperty={selectProperty}
                 onCompleted={() => void refreshRuns(true)}
                 onOpenStudio={() => {
                   setAutoPilotOpen(false);
