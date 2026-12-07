@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { SchemaBuilderTool } from "@/components/tools/SchemaBuilderTool";
+import { SchemaDeliverableTool } from "@/components/tools/SchemaDeliverableTool";
 
 export const metadata: Metadata = {
   title: "Free JSON-LD Schema Builder for Hotels — SEO & GEO Studio",
@@ -8,5 +9,10 @@ export const metadata: Metadata = {
 };
 
 export default function SchemaBuilderToolPage() {
-  return <SchemaBuilderTool />;
+  return (
+    <div className="space-y-6">
+      <SchemaDeliverableTool />
+      <SchemaBuilderTool />
+    </div>
+  );
 }
