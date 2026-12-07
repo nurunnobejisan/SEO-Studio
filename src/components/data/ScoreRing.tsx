@@ -1,8 +1,9 @@
 "use client";
 
 import * as React from "react";
-import { motion } from "framer-motion";
+import { motion } from "motion/react";
 import { AnimatedNumber } from "@/components/motion";
+import { MOTION_DURATIONS, MOTION_EASINGS } from "@/lib/motion/config";
 import { cn } from "@/lib/utils";
 import { ProvenanceBadge, type ProvenanceStatus } from "./ProvenanceBadge";
 
@@ -73,7 +74,7 @@ export function ScoreRing({
               strokeDasharray={circumference}
               initial={{ strokeDashoffset: circumference }}
               animate={{ strokeDashoffset: targetOffset }}
-              transition={{ duration: 0.65, ease: [0.2, 0.8, 0.2, 1] }}
+              transition={{ duration: MOTION_DURATIONS.sequence, ease: MOTION_EASINGS.reveal }}
               className={strokeToken}
             />
           )}

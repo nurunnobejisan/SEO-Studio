@@ -4,102 +4,141 @@
 
 /* ─────────────────────────────────────────────────────────────────────────────
    Design Tokens (RGB channels for alpha opacity modifiers)
+   8px grid · radii 8 / 12 / 20 / 28 · 4 elevation shadows + glow
    ───────────────────────────────────────────────────────────────────────────── */
 
 :root {
   color-scheme: light;
 
-  --canvas: 245 246 248;
+  --canvas: 244 246 250;
   --surface: 255 255 255;
-  --surface-2: 249 250 251;
-  --border: 228 231 236;
-  --border-strong: 208 213 221;
+  --surface-2: 247 249 252;
+  --surface-glass: 255 255 255;
+  --border: 224 229 238;
+  --border-strong: 196 204 218;
+  --glass-border: rgb(255 255 255 / 0.7);
 
-  --text: 16 24 40;
-  --text-muted: 93 107 130;
-  --text-subtle: 152 162 179;
+  --text: 14 20 34;
+  --text-muted: 78 92 115;
+  --text-subtle: 118 131 153;
 
-  --sidebar: 23 27 38;
-  --sidebar-text: 201 206 216;
-  --sidebar-active: 42 48 66;
+  --sidebar: 16 21 33;
+  --sidebar-text: 214 220 232;
+  --sidebar-active: 34 42 62;
 
-  --brand: 163 209 27;
-  --brand-fg: 26 35 0;
-  --brand-soft: rgb(163 209 27 / 0.14);
+  --brand: 142 198 18;
+  --brand-fg: 18 28 0;
+  --brand-soft: rgb(142 198 18 / 0.14);
+  --accent-2: 14 165 233;
+  --accent-gradient: linear-gradient(135deg, rgb(var(--brand)) 0%, rgb(var(--accent-2)) 100%);
 
-  --link: 37 99 235;
+  --link: 29 78 216;
 
-  --error: 229 72 77;
-  --error-soft: rgb(229 72 77 / 0.10);
-  --error-fg: 185 28 34;
+  /* Semantic severities: Critical, High, Medium, Low, Passed */
+  --error: 220 53 69;
+  --error-soft: rgb(220 53 69 / 0.11);
+  --error-fg: 175 24 38;
 
-  --warning: 245 165 36;
-  --warning-soft: rgb(245 165 36 / 0.12);
-  --warning-fg: 154 91 0;
+  --high: 234 88 12;
+  --high-soft: rgb(234 88 12 / 0.12);
+  --high-fg: 154 52 18;
 
-  --notice: 59 130 246;
-  --notice-soft: rgb(59 130 246 / 0.10);
+  --warning: 217 140 16;
+  --warning-soft: rgb(217 140 16 / 0.13);
+  --warning-fg: 138 76 0;
+
+  --notice: 37 99 235;
+  --notice-soft: rgb(37 99 235 / 0.10);
   --notice-fg: 29 78 216;
 
-  --success: 22 163 74;
-  --success-soft: rgb(22 163 74 / 0.10);
-  --success-fg: 21 128 61;
+  --success: 21 154 72;
+  --success-soft: rgb(21 154 72 / 0.11);
+  --success-fg: 17 110 52;
 
-  --radius-sm: 6px;
-  --radius: 10px;
-  --radius-lg: 14px;
+  /* Radii: 8 / 12 / 20 / 28 */
+  --radius-sm: 8px;
+  --radius: 12px;
+  --radius-lg: 20px;
+  --radius-xl: 28px;
 
-  --shadow-pop: 0 8px 24px -8px rgb(16 24 40 / 0.18);
-  --shadow-overlay: 0 24px 48px -12px rgb(16 24 40 / 0.28);
-  --shadow-specular: 0 0 0 0 transparent;
+  /* 4 Elevation levels + Glow */
+  --shadow-1: 0 1px 2px rgb(14 20 34 / 0.04), 0 1px 3px rgb(14 20 34 / 0.03);
+  --shadow-2: 0 6px 18px -6px rgb(14 20 34 / 0.08), 0 2px 6px -2px rgb(14 20 34 / 0.04);
+  --shadow-3: 0 14px 34px -10px rgb(14 20 34 / 0.14), 0 4px 12px -4px rgb(14 20 34 / 0.06);
+  --shadow-4: 0 26px 56px -14px rgb(14 20 34 / 0.22), 0 8px 20px -6px rgb(14 20 34 / 0.08);
+  --shadow-glow: 0 0 0 3px rgb(var(--brand) / 0.22), 0 10px 28px -8px rgb(var(--brand) / 0.28);
+
+  --shadow-pop: var(--shadow-2);
+  --shadow-overlay: var(--shadow-4);
+  --shadow-specular: var(--shadow-1);
+
+  --mesh-opacity: 0.35;
+  --noise-opacity: 0.025;
 }
 
 .dark {
   color-scheme: dark;
 
-  --canvas: 10 13 20;
-  --surface: 17 22 33;
-  --surface-2: 22 28 41;
-  --border: 35 42 56;
-  --border-strong: 52 64 84;
+  --canvas: 9 12 20;
+  --surface: 16 21 34;
+  --surface-2: 22 29 46;
+  --surface-glass: 18 24 39;
+  --border: 36 45 66;
+  --border-strong: 56 70 100;
+  --glass-border: rgb(255 255 255 / 0.08);
 
-  --text: 242 244 247;
-  --text-muted: 152 162 179;
-  --text-subtle: 102 112 133;
+  --text: 243 246 252;
+  --text-muted: 160 172 194;
+  --text-subtle: 112 124 148;
 
-  --sidebar: 11 14 21;
-  --sidebar-text: 201 206 216;
-  --sidebar-active: 28 34 50;
+  --sidebar: 10 14 24;
+  --sidebar-text: 214 220 232;
+  --sidebar-active: 28 36 56;
 
-  --brand: 163 209 27;
-  --brand-fg: 26 35 0;
-  --brand-soft: rgb(163 209 27 / 0.16);
+  --brand: 168 219 34;
+  --brand-fg: 18 28 0;
+  --brand-soft: rgb(168 219 34 / 0.16);
+  --accent-2: 56 189 248;
+  --accent-gradient: linear-gradient(135deg, rgb(var(--brand)) 0%, rgb(var(--accent-2)) 100%);
 
-  --link: 110 168 254;
+  --link: 125 180 255;
 
-  --error: 242 85 90;
-  --error-soft: rgb(242 85 90 / 0.16);
-  --error-fg: 254 163 166;
+  --error: 244 92 104;
+  --error-soft: rgb(244 92 104 / 0.16);
+  --error-fg: 254 176 182;
+
+  --high: 251 146 60;
+  --high-soft: rgb(251 146 60 / 0.16);
+  --high-fg: 254 205 156;
 
   --warning: 247 185 85;
   --warning-soft: rgb(247 185 85 / 0.16);
-  --warning-fg: 253 214 138;
+  --warning-fg: 253 220 156;
 
   --notice: 96 165 250;
   --notice-soft: rgb(96 165 250 / 0.16);
-  --notice-fg: 147 197 253;
+  --notice-fg: 166 208 255;
 
-  --success: 34 197 94;
-  --success-soft: rgb(34 197 94 / 0.16);
-  --success-fg: 134 239 172;
+  --success: 52 211 109;
+  --success-soft: rgb(52 211 109 / 0.16);
+  --success-fg: 146 242 182;
 
-  --shadow-pop: 0 12px 32px -8px rgb(0 0 0 / 0.55);
-  --shadow-overlay: 0 24px 48px -12px rgb(0 0 0 / 0.72);
-  --shadow-specular: inset 0 1px 0 rgb(255 255 255 / 0.05);
+  --shadow-1: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 2px 6px rgb(0 0 0 / 0.35);
+  --shadow-2: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 10px 26px -8px rgb(0 0 0 / 0.55);
+  --shadow-3: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 18px 40px -10px rgb(0 0 0 / 0.65);
+  --shadow-4: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 28px 60px -12px rgb(0 0 0 / 0.78);
+  --shadow-glow: 0 0 0 3px rgb(var(--brand) / 0.28), 0 12px 32px -8px rgb(var(--brand) / 0.32);
+
+  --shadow-pop: var(--shadow-2);
+  --shadow-overlay: var(--shadow-4);
+  --shadow-specular: var(--shadow-1);
+
+  --mesh-opacity: 0.42;
+  --noise-opacity: 0.035;
 }
 
 /* ─────────────────────────────────────────────────────────────────────────────
-   Base Typography & Focus
+   Base Typography, Focus & Accessibility
    ───────────────────────────────────────────────────────────────────────────── */
 
 body {
@@ -114,7 +153,8 @@ body {
 }
 
 h1, h2, h3, h4 {
-  letter-spacing: -0.02em;
+  font-family: var(--font-display), var(--font-geist-sans), system-ui, sans-serif;
+  letter-spacing: -0.024em;
   text-wrap: balance;
 }
 
@@ -139,8 +179,23 @@ p {
   }
 }
 
+@media (prefers-contrast: more) {
+  :root {
+    --border: 148 163 184;
+    --border-strong: 71 85 105;
+    --mesh-opacity: 0.08;
+    --noise-opacity: 0;
+  }
+  .dark {
+    --border: 100 116 139;
+    --border-strong: 148 163 184;
+    --mesh-opacity: 0.1;
+    --noise-opacity: 0;
+  }
+}
+
 /* ─────────────────────────────────────────────────────────────────────────────
-   Utilities & Motion
+   Atmospheric Gradient Mesh, Fine Noise, Glass Surfaces & Utilities
    ───────────────────────────────────────────────────────────────────────────── */
 
 @layer utilities {
@@ -150,56 +205,153 @@ p {
   }
 
   .telemetry-grid {
-    background-image: radial-gradient(rgb(var(--border-strong) / 0.45) 1px, transparent 1px);
+    background-image: radial-gradient(rgb(var(--border-strong) / 0.42) 1px, transparent 1px);
     background-size: 24px 24px;
+  }
+
+  .accent-gradient-text {
+    background-image: var(--accent-gradient);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .accent-gradient-bg {
+    background-image: var(--accent-gradient);
   }
 
   .skeleton-shimmer {
     background: linear-gradient(
       90deg,
-      rgb(var(--surface-2)) 25%,
-      rgb(var(--border) / 0.65) 50%,
-      rgb(var(--surface-2)) 75%
+      rgb(var(--surface-2)) 20%,
+      rgb(var(--border) / 0.72) 50%,
+      rgb(var(--surface-2)) 80%
     );
     background-size: 200% 100%;
-    animation: shimmerSlide 1.2s ease-in-out infinite;
+    animation: shimmerSlide 1.3s ease-in-out infinite;
   }
 
   .surface-card {
-    background-color: rgb(var(--surface));
+    background-color: rgb(var(--surface) / 0.88);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
     border: 1px solid rgb(var(--border));
     border-radius: var(--radius);
-    box-shadow: var(--shadow-specular);
+    box-shadow: var(--shadow-1);
   }
+
+  .surface-glass {
+    background-color: rgb(var(--surface-glass) / 0.76);
+    backdrop-filter: blur(16px) saturate(140%);
+    -webkit-backdrop-filter: blur(16px) saturate(140%);
+    border: 1px solid rgb(var(--border) / 0.85);
+    box-shadow: var(--shadow-2);
+  }
+
+  .app-atmosphere {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .app-atmosphere::before {
+    content: "";
+    position: fixed;
+    inset: -20% -10% auto -10%;
+    height: 75vh;
+    z-index: -2;
+    pointer-events: none;
+    opacity: var(--mesh-opacity);
+    background:
+      radial-gradient(48% 58% at 18% 12%, rgb(var(--brand) / 0.16), transparent 72%),
+      radial-gradient(44% 52% at 82% 8%, rgb(var(--accent-2) / 0.14), transparent 72%),
+      radial-gradient(38% 48% at 52% 40%, rgb(var(--notice) / 0.08), transparent 75%);
+    animation: meshDrift 18s ease-in-out infinite alternate;
+  }
+
+  .app-atmosphere::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    opacity: var(--noise-opacity);
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+  }
+}
+
+/* Native View Transitions API route crossfade + vertical micro-shift */
+@keyframes vtFadeOut {
+  from { opacity: 1; transform: translateY(0); }
+  to { opacity: 0; transform: translateY(-6px); }
+}
+
+@keyframes vtFadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+::view-transition-old(root) {
+  animation: vtFadeOut 180ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+::view-transition-new(root) {
+  animation: vtFadeIn 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Native @starting-style progressive enhancement for dialog / sheet surfaces */
+[data-starting-surface="true"] {
+  transition: opacity 260ms cubic-bezier(0.22, 1, 0.36, 1), transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@starting-style {
+  [data-starting-surface="true"] {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+
+/* Native CSS scroll-driven progress indicator where supported */
+@supports (animation-timeline: scroll()) {
+  .scroll-progress-bar {
+    transform-origin: left center;
+    animation: scrollScale linear both;
+    animation-timeline: scroll(root block);
+  }
+  @keyframes scrollScale {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(1); }
+  }
+}
+
+@keyframes meshDrift {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  100% { transform: translate3d(2%, -1.5%, 0) scale(1.04); }
 }
 
 @keyframes shimmerSlide {
-  0% {
-    background-position: 200% 0;
-  }
-  100% {
-    background-position: -200% 0;
-  }
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
 }
 
 @keyframes overlayIn {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 @keyframes radarSweep {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes guardrailPulse {
+  0%, 100% { text-decoration-color: rgb(var(--error) / 0.45); }
+  50% { text-decoration-color: rgb(var(--error) / 0.95); }
+}
+
+.guardrail-underline-pulse {
+  text-decoration: underline wavy rgb(var(--error) / 0.8);
+  text-underline-offset: 4px;
+  animation: guardrailPulse 1.8s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -211,16 +363,19 @@ p {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+  .app-atmosphere::before {
+    animation: none !important;
+  }
 }
 
 /* ─────────────────────────────────────────────────────────────────────────────
-   Legacy Compatibility Bridge (removed in Phase 4 once all callers migrate)
+   Legacy Compatibility Bridge
    ───────────────────────────────────────────────────────────────────────────── */
 
 @layer components {
   .card {
     @apply rounded border border-border bg-surface transition-colors;
-    box-shadow: var(--shadow-specular);
+    box-shadow: var(--shadow-1);
   }
   .surface-muted {
     @apply rounded border border-border bg-surface-2;
@@ -274,6 +429,10 @@ p {
   body {
     background: rgb(255 255 255) !important;
     color: rgb(16 24 40) !important;
+  }
+  .app-atmosphere::before,
+  .app-atmosphere::after {
+    display: none !important;
   }
   .no-print,
   [aria-hidden="true"],
