@@ -7,15 +7,15 @@ import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-sm font-medium transition-colors duration-fast ease-telemetry focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 select-none",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-sm font-medium transition-[color,background-color,border-color,box-shadow,transform] duration-fast ease-telemetry active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 select-none",
   {
     variants: {
       variant: {
-        primary: "bg-brand text-brand-fg hover:bg-brand/90 active:bg-brand/80",
-        secondary: "border border-border bg-surface text-text hover:border-border-strong hover:bg-surface-2",
+        primary: "bg-brand text-brand-fg shadow-1 hover:bg-brand/90 hover:shadow-glow active:bg-brand/85",
+        secondary: "border border-border bg-surface/90 text-text shadow-1 hover:border-border-strong hover:bg-surface-2",
         ghost: "text-text-muted hover:bg-surface-2 hover:text-text",
         destructive: "border border-error/30 bg-error-soft text-error-fg hover:bg-error/20",
-        link: "h-auto p-0 text-link underline-offset-4 hover:underline",
+        link: "h-auto p-0 text-link underline-offset-4 hover:underline active:scale-100",
       },
       // Every interactive size meets the 44px minimum touch target.
       size: {

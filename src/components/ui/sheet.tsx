@@ -17,14 +17,14 @@ const SheetOverlay = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DialogPrimitive.Overlay
     ref={ref}
-    className={cn("fixed inset-0 z-50 bg-sidebar/60 backdrop-blur-sm transition-opacity duration-panel", className)}
+    className={cn("fixed inset-0 z-50 bg-sidebar/65 backdrop-blur-md transition-opacity duration-panel ease-telemetry", className)}
     {...props}
   />
 ));
 SheetOverlay.displayName = DialogPrimitive.Overlay.displayName;
 
 const sheetVariants = cva(
-  "fixed z-50 flex flex-col bg-surface text-text shadow-overlay transition-transform duration-panel ease-telemetry focus:outline-none",
+  "surface-glass fixed z-50 flex flex-col text-text shadow-4 transition-[transform,opacity] duration-panel ease-telemetry focus:outline-none",
   {
     variants: {
       side: {
@@ -54,6 +54,7 @@ const SheetContent = React.forwardRef<
     <SheetOverlay />
     <DialogPrimitive.Content
       ref={ref}
+      data-starting-surface="true"
       className={cn(sheetVariants({ side }), className)}
       {...props}
     >

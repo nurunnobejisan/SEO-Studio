@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { MoreHorizontal } from "lucide-react";
+import { GradientUnderline, Magnetic } from "@/components/motion";
 import {
   Button,
   DropdownMenu,
@@ -43,11 +44,12 @@ export function PageHeader({
 }: PageHeaderProps) {
   return (
     <header className={cn("flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-end sm:justify-between", className)}>
-      <div className="min-w-0 space-y-1">
+      <div className="min-w-0 space-y-1.5">
         <div className="flex flex-wrap items-center gap-2.5">
           <h1 className="truncate text-title text-text">{title}</h1>
           {meta}
         </div>
+        <GradientUnderline />
         {description && <p className="max-w-[72ch] truncate text-body text-text-muted">{description}</p>}
       </div>
 
@@ -108,7 +110,7 @@ export function PageHeader({
               </div>
             </>
           )}
-          {primaryAction}
+          {primaryAction && <Magnetic>{primaryAction}</Magnetic>}
         </div>
       )}
     </header>

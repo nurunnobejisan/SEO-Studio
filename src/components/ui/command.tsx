@@ -25,9 +25,9 @@ function CommandDialog({
 }: React.ComponentPropsWithoutRef<typeof Dialog> & { title?: string }) {
   return (
     <Dialog {...props}>
-      <DialogContent className="max-w-2xl overflow-hidden p-0">
+      <DialogContent className="surface-glass max-w-2xl overflow-hidden rounded-lg border border-border/90 p-0 shadow-4 backdrop-blur-xl">
         <DialogTitle className="sr-only">{title}</DialogTitle>
-        <Command className="[&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-overline [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:text-text-muted">
+        <Command className="bg-transparent [&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-overline [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:text-text-muted">
           {children}
         </Command>
       </DialogContent>

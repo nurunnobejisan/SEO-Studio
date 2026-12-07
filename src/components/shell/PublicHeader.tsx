@@ -5,6 +5,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, Moon, Sun } from "lucide-react";
 import { BrandMark } from "@/components/BrandMark";
+import { motion, triggerCircularThemeTransition } from "@/components/motion";
+import { MOTION_SPRINGS } from "@/lib/motion/config";
 import {
   Button,
   Sheet,
@@ -19,6 +21,7 @@ const PUBLIC_NAV_LINKS = [
   { label: "Templates", href: "/templates" },
   { label: "Strategy Matrix", href: "/strategy-matrix" },
   { label: "Architecture", href: "/architecture" },
+  { label: "Design System", href: "/design-system" },
   { label: "Extension", href: "/extension" },
   { label: "Pricing", href: "/pricing" },
 ];
@@ -44,7 +47,7 @@ export function PublicHeader() {
   };
 
   return (
-    <header className="sticky top-0 z-30 h-14 border-b border-border bg-surface/85 backdrop-blur-md">
+    <header className="surface-glass sticky top-0 z-30 h-14 border-x-0 border-t-0 border-b border-border">
       <div className="mx-auto flex h-full max-w-[1200px] items-center justify-between gap-4 px-4 md:px-6">
         <Link href="/" className="shrink-0">
           <BrandMark compact />
@@ -60,11 +63,19 @@ export function PublicHeader() {
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "rounded-sm px-3 py-1.5 text-body font-medium transition-colors duration-fast ease-telemetry",
-                  active ? "bg-surface-2 text-text" : "text-text-muted hover:text-text"
+                  "relative rounded-sm px-3 py-1.5 text-body font-medium transition-colors duration-fast ease-telemetry",
+                  active ? "text-text" : "text-text-muted hover:text-text"
                 )}
               >
-                {item.label}
+                {active && (
+                  <motion.span
+                    layoutId="public-nav-active-pill"
+                    transition={MOTION_SPRINGS.interactive}
+                    aria-hidden="true"
+                    className="absolute inset-0 rounded-sm bg-surface-2 shadow-1"
+                  />
+                )}
+                <span className="relative z-10">{item.label}</span>
               </Link>
             );
           })}
@@ -74,7 +85,13 @@ export function PublicHeader() {
           <Button
             variant="ghost"
             size="icon"
-            onClick={toggleTheme}
+            onClick={(e) => {
+              const rect = e.currentTarget.getBoundingClientRect();
+              triggerCircularThemeTransition(toggleTheme, {
+                x: rect.left + rect.width / 2,
+                y: rect.top + rect.height / 2,
+              });
+            }}
             aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
           >
             {isDark ? <Sun className="h-4 w-4" aria-hidden="true" /> : <Moon className="h-4 w-4" aria-hidden="true" />}

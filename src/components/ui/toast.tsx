@@ -12,7 +12,7 @@ export function Toaster() {
       toastOptions={{
         classNames: {
           toast:
-            "rounded border border-border bg-surface text-text shadow-pop font-sans text-body",
+            "surface-glass rounded border border-border text-text shadow-3 font-sans text-body",
           title: "font-medium text-text",
           description: "text-caption text-text-muted",
           actionButton: "bg-brand text-brand-fg font-medium rounded-sm px-2.5 py-1 text-caption",

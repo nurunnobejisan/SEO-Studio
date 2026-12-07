@@ -16,8 +16,9 @@ const TooltipContent = React.forwardRef<
     <TooltipPrimitive.Content
       ref={ref}
       sideOffset={sideOffset}
+      data-starting-surface="true"
       className={cn(
-        "z-50 max-w-xs overflow-hidden rounded-sm border border-border bg-sidebar px-2.5 py-1.5 text-caption text-sidebar-text shadow-pop",
+        "z-50 max-w-xs overflow-hidden rounded-sm border border-border bg-sidebar/95 px-2.5 py-1.5 text-caption text-sidebar-text shadow-3 backdrop-blur-md",
         className
       )}
       {...props}

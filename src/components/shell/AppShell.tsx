@@ -15,7 +15,13 @@ import {
   Sun,
 } from "lucide-react";
 import { BrandMark } from "@/components/BrandMark";
-import { SignalPulse } from "@/components/motion";
+import {
+  motion,
+  PageTransition,
+  SignalPulse,
+  triggerCircularThemeTransition,
+} from "@/components/motion";
+import { MOTION_SPRINGS } from "@/lib/motion/config";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -110,19 +116,23 @@ function SectionNavContent({
                       className={cn(
                         "relative flex h-9 items-center justify-between rounded-sm px-3 text-body transition-colors duration-fast ease-telemetry",
                         active
-                          ? "bg-sidebar-active font-medium text-sidebar-text"
-                          : "text-sidebar-text/75 hover:bg-sidebar-active/60 hover:text-sidebar-text"
+                          ? "font-medium text-sidebar-text"
+                          : "text-sidebar-text/75 hover:bg-sidebar-active/50 hover:text-sidebar-text"
                       )}
                     >
                       {active && (
-                        <span
+                        <motion.span
+                          layoutId="sidebar-nav-active-pill"
+                          transition={MOTION_SPRINGS.interactive}
                           aria-hidden="true"
-                          className="absolute bottom-1.5 left-0 top-1.5 w-[3px] rounded-r-full bg-brand"
-                        />
+                          className="absolute inset-0 rounded-sm bg-sidebar-active"
+                        >
+                          <span className="absolute bottom-1.5 left-0 top-1.5 w-[3px] rounded-r-full bg-brand" />
+                        </motion.span>
                       )}
-                      <span className="truncate">{item.label}</span>
+                      <span className="relative z-10 truncate">{item.label}</span>
                       {item.badge && (
-                        <span className="rounded-sm bg-sidebar-active px-1.5 py-0.5 text-caption text-sidebar-text">
+                        <span className="relative z-10 rounded-sm bg-sidebar-active px-1.5 py-0.5 text-caption text-sidebar-text">
                           {item.badge}
                         </span>
                       )}
@@ -238,17 +248,27 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
                           className={cn(
                             "relative flex h-10 w-10 items-center justify-center rounded-sm transition-colors duration-fast ease-telemetry",
                             isCurrent
-                              ? "bg-sidebar-active text-sidebar-text"
-                              : "text-sidebar-text/70 hover:bg-sidebar-active/60 hover:text-sidebar-text"
+                              ? "text-sidebar-text"
+                              : "text-sidebar-text/70 hover:bg-sidebar-active/55 hover:text-sidebar-text"
                           )}
                         >
                           {isCurrent && (
-                            <span
+                            <motion.span
+                              layoutId="sidebar-rail-active-pill"
+                              transition={MOTION_SPRINGS.interactive}
                               aria-hidden="true"
-                              className="absolute bottom-2 left-0 top-2 w-[3px] rounded-r-full bg-brand"
-                            />
+                              className="absolute inset-0 rounded-sm bg-sidebar-active"
+                            >
+                              <span className="absolute bottom-2 left-0 top-2 w-[3px] rounded-r-full bg-brand" />
+                            </motion.span>
                           )}
-                          <Icon className="h-5 w-5" aria-hidden="true" />
+                          <motion.span
+                            whileHover={{ scale: 1.1, rotate: -3 }}
+                            transition={MOTION_SPRINGS.interactive}
+                            className="relative z-10 inline-flex items-center justify-center"
+                          >
+                            <Icon className="h-5 w-5" aria-hidden="true" />
+                          </motion.span>
                         </button>
                       </PopoverTrigger>
                     </TooltipTrigger>
@@ -369,7 +389,7 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
       {/* Main Column */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Sticky 56px Top Bar */}
-        <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-b border-border bg-surface/80 px-4 backdrop-blur-md md:px-6 xl:px-8">
+        <header className="surface-glass sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-x-0 border-t-0 border-b border-border px-4 md:px-6 xl:px-8">
           {/* Mobile Header Left */}
           <div className="flex min-w-0 items-center gap-2 md:hidden">
             <Button
@@ -428,7 +448,13 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
             <Button
               variant="ghost"
               size="icon"
-              onClick={toggleTheme}
+              onClick={(e) => {
+                const rect = e.currentTarget.getBoundingClientRect();
+                triggerCircularThemeTransition(toggleTheme, {
+                  x: rect.left + rect.width / 2,
+                  y: rect.top + rect.height / 2,
+                });
+              }}
               aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
             >
               {isDark ? <Sun className="h-4 w-4" aria-hidden="true" /> : <Moon className="h-4 w-4" aria-hidden="true" />}
@@ -452,6 +478,9 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
                 <DropdownMenuItem onSelect={() => router.push("/architecture")}>
                   System Architecture
                 </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => router.push("/design-system")}>
+                  Design System
+                </DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => router.push("/extension")}>
                   Extension Install Guide
                 </DropdownMenuItem>
@@ -466,7 +495,9 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
         </header>
 
         {/* Fluid App Content (Zero Footer Inside App) */}
-        <main className="min-w-0 flex-1 p-4 md:p-6 xl:p-8">{children}</main>
+        <main className="min-w-0 flex-1 p-4 md:p-6 xl:p-8">
+          <PageTransition routeKey={pathname}>{children}</PageTransition>
+        </main>
       </div>
 
       {/* Mobile Drawer combining Rail + Sub-Nav */}
