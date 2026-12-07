@@ -1,0 +1,62 @@
+name: Supabase SQL
+
+on:
+  push:
+    paths:
+      - "supabase/migrations/**"
+      - "contracts/**"
+      - "tests/page-snapshot-contract.test.ts"
+      - "tests/*-migration.test.ts"
+      - "tests/platform-runtime-persistence.test.ts"
+      - "tests/supabase-persistence-adapter.test.ts"
+      - "tests/ephemeral-storage.test.ts"
+      - "tests/data-dir.test.ts"
+      - "scripts/validate-supabase-migrations.py"
+      - ".github/workflows/supabase-sql.yml"
+  pull_request:
+    paths:
+      - "supabase/migrations/**"
+      - "contracts/**"
+      - "tests/page-snapshot-contract.test.ts"
+      - "tests/*-migration.test.ts"
+      - "tests/platform-runtime-persistence.test.ts"
+      - "tests/supabase-persistence-adapter.test.ts"
+      - "tests/ephemeral-storage.test.ts"
+      - "tests/data-dir.test.ts"
+      - "scripts/validate-supabase-migrations.py"
+      - ".github/workflows/supabase-sql.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate SQL and contracts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+      - name: Install Node dependencies
+        run: npm ci
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install PostgreSQL parser
+        run: python -m pip install pglast==7.25
+      - name: Validate migration sequence and SQL/PLpgSQL syntax
+        run: python scripts/validate-supabase-migrations.py
+      - name: Run migration, contract, and fallback tests
+        run: >-
+          npm test -- --run
+          tests/page-snapshot-contract.test.ts
+          tests/workspace-rls-migration.test.ts
+          tests/audit-diff-migration.test.ts
+          tests/cms-patch-rollback-migration.test.ts
+          tests/platform-records-migration.test.ts
+          tests/platform-runtime-persistence.test.ts
+          tests/supabase-persistence-adapter.test.ts
+          tests/ephemeral-storage.test.ts
+          tests/data-dir.test.ts

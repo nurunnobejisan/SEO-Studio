@@ -1,0 +1,143 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://seo-studio.local/contracts/page-snapshot.schema.json",
+  "title": "SEO Studio PageSnapshot",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "url",
+    "hostname",
+    "title",
+    "metaDescription",
+    "canonical",
+    "metaRobots",
+    "language",
+    "headings",
+    "images",
+    "links",
+    "wordCount",
+    "textContent",
+    "jsonLd",
+    "scriptSrcs",
+    "openGraph",
+    "twitter",
+    "hasViewport",
+    "reservationWidgets"
+  ],
+  "properties": {
+    "url": { "type": "string", "format": "uri" },
+    "hostname": { "type": "string", "minLength": 1 },
+    "title": { "type": "string" },
+    "metaDescription": { "type": "string" },
+    "canonical": { "type": ["string", "null"] },
+    "metaRobots": { "type": ["string", "null"] },
+    "language": { "type": ["string", "null"] },
+    "hreflangAlternates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["lang", "href"],
+        "properties": {
+          "lang": { "type": "string", "minLength": 1 },
+          "href": { "type": "string", "format": "uri" }
+        }
+      }
+    },
+    "contentLanguage": { "type": ["string", "null"] },
+    "headings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["level", "text"],
+        "properties": {
+          "level": { "type": "integer", "minimum": 1, "maximum": 6 },
+          "text": { "type": "string" }
+        }
+      }
+    },
+    "images": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["src", "alt", "width", "height"],
+        "properties": {
+          "src": { "type": "string", "minLength": 1 },
+          "alt": { "type": ["string", "null"] },
+          "width": { "type": ["number", "null"] },
+          "height": { "type": ["number", "null"] },
+          "renderedWidth": { "type": ["number", "null"] },
+          "renderedHeight": { "type": ["number", "null"] },
+          "format": { "type": ["string", "null"] },
+          "loading": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "links": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["href", "external"],
+        "properties": {
+          "href": { "type": "string", "minLength": 1 },
+          "text": { "type": "string" },
+          "external": { "type": "boolean" },
+          "rel": { "type": ["string", "null"] },
+          "statusCode": { "type": ["integer", "null"] },
+          "redirectChain": {
+            "type": "array",
+            "items": { "type": "string", "format": "uri" }
+          }
+        }
+      }
+    },
+    "wordCount": { "type": "integer", "minimum": 0 },
+    "textContent": { "type": "string" },
+    "jsonLd": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "@type": {
+            "oneOf": [
+              { "type": "string" },
+              { "type": "array", "items": { "type": "string" } }
+            ]
+          }
+        },
+        "additionalProperties": true
+      }
+    },
+    "scriptSrcs": {
+      "type": "array",
+      "items": { "type": "string", "format": "uri-reference" }
+    },
+    "openGraph": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "title": { "type": ["string", "null"] },
+        "description": { "type": ["string", "null"] },
+        "image": { "type": ["string", "null"] },
+        "url": { "type": ["string", "null"] },
+        "type": { "type": ["string", "null"] }
+      }
+    },
+    "twitter": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "card": { "type": ["string", "null"] },
+        "title": { "type": ["string", "null"] },
+        "description": { "type": ["string", "null"] },
+        "image": { "type": ["string", "null"] }
+      }
+    },
+    "hasViewport": { "type": "boolean" },
+    "reservationWidgets": { "type": "boolean" },
+    "fetchStatus": { "type": ["integer", "null"], "minimum": 100, "maximum": 599 }
+  }
+}
