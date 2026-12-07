@@ -1,0 +1,58 @@
+name: Go crawler
+
+on:
+  push:
+    paths:
+      - "services/crawler-go/**"
+      - "contracts/**"
+      - "src/lib/crawler/**"
+      - "src/tasks/site-crawl/**"
+      - "src/app/api/tasks/site-crawl/run/route.ts"
+      - ".github/workflows/crawler-go.yml"
+  pull_request:
+    paths:
+      - "services/crawler-go/**"
+      - "contracts/**"
+      - "src/lib/crawler/**"
+      - "src/tasks/site-crawl/**"
+      - "src/app/api/tasks/site-crawl/run/route.ts"
+      - ".github/workflows/crawler-go.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  crawler:
+    name: Verify Go crawler and TypeScript fallback
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: services/crawler-go/go.mod
+          cache-dependency-path: services/crawler-go/go.sum
+      - name: Run Go static analysis
+        working-directory: services/crawler-go
+        run: go vet ./...
+      - name: Run race-tested Go suite
+        working-directory: services/crawler-go
+        run: go test -race ./...
+      - name: Build crawler container image
+        run: docker build --tag seo-studio-crawler:ci services/crawler-go
+      - name: Assert crawler image is below 20 MB
+        shell: bash
+        run: |
+          image_size_bytes="$(docker image inspect seo-studio-crawler:ci --format='{{.Size}}')"
+          echo "Final crawler image size: ${image_size_bytes} bytes"
+          if (( image_size_bytes >= 20000000 )); then
+            echo "::error::Crawler image must be smaller than 20000000 bytes."
+            exit 1
+          fi
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+      - name: Install Node dependencies
+        run: npm ci
+      - name: Test Go crawler adapter and TypeScript fallback
+        run: npm test -- src/tasks/site-crawl/go-client.test.ts src/tasks/site-crawl/site-crawl.test.ts

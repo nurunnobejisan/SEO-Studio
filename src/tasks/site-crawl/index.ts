@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import {
   createCrawlRun,
   fetchAndParseSitemaps,
@@ -18,6 +19,7 @@ import {
   type CrawlRunRecord,
   type QueueItem,
 } from "@/core/crawler";
+import { fetchGoSnapshot, type GoCrawlSnapshot } from "@/lib/crawler/go-client";
 import type { PipelineResult } from "@/core/pipeline";
 import { upsertPropertyProfile } from "@/core/property";
 import { createTaskRun, updateTaskRun } from "@/core/runs";
@@ -31,6 +33,49 @@ const BATCH_TIME_BUDGET_MS = 20_000;
 export interface CrawlBatchDeps {
   rateLimiter?: RateLimiter;
   fetchPage?: typeof fetchPageWithRedirects;
+  fetchSnapshot?: typeof fetchGoSnapshot;
+}
+
+function parseGoSnapshot(snapshot: GoCrawlSnapshot): ReturnType<typeof parseHtmlPage> {
+  const pageUrl = snapshot.url;
+  const internalLinks = new Set<string>();
+  const externalLinks = new Set<string>();
+  for (const link of snapshot.links) {
+    const normalized = normalizeCrawlUrl(link.href, pageUrl, false);
+    if (!normalized) continue;
+    try {
+      if (new URL(normalized).origin === new URL(pageUrl).origin) internalLinks.add(normalized);
+      else externalLinks.add(normalized);
+    } catch {
+      continue;
+    }
+  }
+  const plainText = snapshot.textContent;
+  return {
+    canonical: snapshot.canonical,
+    robotsMeta: snapshot.metaRobots,
+    title: snapshot.title || null,
+    metaDescription: snapshot.metaDescription || null,
+    h1H6: snapshot.headings,
+    wordCount: snapshot.wordCount,
+    contentHash: createHash("sha256").update(plainText.toLowerCase()).digest("hex"),
+    images: snapshot.images.map((image) => ({
+      src: normalizeCrawlUrl(image.src, pageUrl, false) ?? image.src,
+      alt: image.alt,
+      width: image.width,
+      height: image.height,
+      fileSize: null,
+    })),
+    internalLinks: [...internalLinks],
+    externalLinks: [...externalLinks],
+    hreflang: snapshot.hreflangAlternates ?? [],
+    jsonLd: snapshot.jsonLd.map((entry) => JSON.stringify(entry)),
+    openGraph: Object.fromEntries(
+      Object.entries(snapshot.openGraph).filter((entry): entry is [string, string] => entry[1] !== null),
+    ),
+    needsJsRendering: false,
+    plainText,
+  };
 }
 
 async function processCrawlBatch(
@@ -45,6 +90,7 @@ async function processCrawlBatch(
 
   const limiter = deps.rateLimiter ?? new RateLimiter(2);
   const fetchPage = deps.fetchPage ?? fetchPageWithRedirects;
+  const fetchSnapshot = deps.fetchSnapshot ?? fetchGoSnapshot;
 
   const frontier: QueueItem[] = [...run.queueState.frontier];
   const visited = new Set<string>(run.queueState.visited);
@@ -65,10 +111,22 @@ async function processCrawlBatch(
     if (!matchesIncludeExclude(item.url, run.includePatterns, run.excludePatterns)) continue;
 
     visited.add(item.url);
-    const fetched = await fetchPage(item.url, limiter);
-    const parsed = fetched.html
-      ? parseHtmlPage(fetched.html, fetched.finalUrl)
-      : {
+    const goResult = await fetchSnapshot(item.url);
+    const fetched = goResult
+      ? {
+          url: item.url,
+          finalUrl: goResult.snapshot.url,
+          statusCode: goResult.snapshot.fetchStatus ?? 0,
+          redirectChain: [],
+          html: "",
+          responseTimeMs: 0,
+        }
+      : await fetchPage(item.url, limiter);
+    const parsed = goResult
+      ? parseGoSnapshot(goResult.snapshot)
+      : fetched.html
+        ? parseHtmlPage(fetched.html, fetched.finalUrl)
+        : {
           canonical: null,
           robotsMeta: null,
           title: null,
