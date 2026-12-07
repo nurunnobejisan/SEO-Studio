@@ -13,9 +13,9 @@ import {
   Sparkles,
 } from "lucide-react";
 import { motion, useMotionValue, useReducedMotion, useSpring } from "motion/react";
+import { PageHeader } from "@/components/data/index";
 import {
   CountUp,
-  GradientUnderline,
   MaskedWordReveal,
   Reveal,
   SignalPulse,
@@ -140,9 +140,14 @@ export function LandingHeroShowcase({
 
   return (
     <SmoothScroll>
-      <div className="space-y-12 pb-10">
+      <div className="space-y-8 pb-10">
+        <PageHeader
+          title="Dashboard"
+          description="Select an existing client property or add a website URL to start auditing."
+        />
+
         {/* Hero Header + Product Mockup */}
-        <section className="grid items-center gap-8 pt-2 lg:grid-cols-12">
+        <section className="grid items-center gap-8 lg:grid-cols-12">
           <div className="space-y-5 lg:col-span-7">
             <Reveal>
               <Badge variant="neutral" className="gap-2 px-3 py-1">
@@ -151,12 +156,9 @@ export function LandingHeroShowcase({
               </Badge>
             </Reveal>
 
-            <div className="space-y-2.5">
-              <h1 className="font-display text-display text-text">
-                <MaskedWordReveal text="Universal SEO & GEO intelligence for teams shipping verified audits." />
-              </h1>
-              <GradientUnderline />
-            </div>
+            <h2 className="font-display text-display text-text">
+              <MaskedWordReveal text="Universal SEO & GEO intelligence for teams shipping verified audits." />
+            </h2>
 
             <Reveal delay={0.14}>
               <p className="max-w-[60ch] text-body text-text-muted">
