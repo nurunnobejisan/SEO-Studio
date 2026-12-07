@@ -209,7 +209,169 @@ const SEARCH_EMPTY_LOTTIE: Record<string, unknown> = {
   ],
 };
 
-export type LottieSceneVariant = "empty-passed" | "empty-search";
+const RADAR_SCAN_LOTTIE: Record<string, unknown> = {
+  v: "5.7.4",
+  fr: 30,
+  ip: 0,
+  op: 90,
+  w: 120,
+  h: 120,
+  nm: "RadarScanOrbit",
+  ddd: 0,
+  assets: [],
+  layers: [
+    {
+      ddd: 0,
+      ind: 1,
+      ty: 4,
+      nm: "OrbitDot",
+      sr: 1,
+      ks: {
+        o: { a: 0, k: 100 },
+        r: {
+          a: 1,
+          k: [
+            { t: 0, s: [0] },
+            { t: 90, s: [360] },
+          ],
+        },
+        p: { a: 0, k: [60, 60, 0] },
+        a: { a: 0, k: [0, 0, 0] },
+        s: { a: 0, k: [100, 100, 100] },
+      },
+      shapes: [
+        { ty: "el", p: { a: 0, k: [0, -34] }, s: { a: 0, k: [12, 12] } },
+        { ty: "fl", c: { a: 0, k: [0.024, 0.714, 0.831, 1] } },
+      ],
+    },
+    {
+      ddd: 0,
+      ind: 2,
+      ty: 4,
+      nm: "PulseRing",
+      sr: 1,
+      ks: {
+        o: {
+          a: 1,
+          k: [
+            { t: 0, s: [80] },
+            { t: 60, s: [18] },
+            { t: 90, s: [0] },
+          ],
+        },
+        s: {
+          a: 1,
+          k: [
+            { t: 0, s: [42, 42, 100] },
+            { t: 90, s: [112, 112, 100] },
+          ],
+        },
+        p: { a: 0, k: [60, 60, 0] },
+        a: { a: 0, k: [0, 0, 0] },
+        r: { a: 0, k: 0 },
+      },
+      shapes: [
+        { ty: "el", p: { a: 0, k: [0, 0] }, s: { a: 0, k: [88, 88] } },
+        { ty: "st", c: { a: 0, k: [0.557, 0.776, 0.071, 1] }, w: { a: 0, k: 4 } },
+      ],
+    },
+  ],
+};
+
+const NEURAL_WAVE_LOTTIE: Record<string, unknown> = {
+  v: "5.7.4",
+  fr: 30,
+  ip: 0,
+  op: 90,
+  w: 120,
+  h: 120,
+  nm: "NeuralWavePulse",
+  ddd: 0,
+  assets: [],
+  layers: [
+    {
+      ddd: 0,
+      ind: 1,
+      ty: 4,
+      nm: "WaveA",
+      sr: 1,
+      ks: {
+        o: { a: 0, k: 95 },
+        p: {
+          a: 1,
+          k: [
+            { t: 0, s: [32, 62, 0] },
+            { t: 45, s: [32, 40, 0] },
+            { t: 90, s: [32, 62, 0] },
+          ],
+        },
+        a: { a: 0, k: [0, 0, 0] },
+        s: { a: 0, k: [100, 100, 100] },
+        r: { a: 0, k: 0 },
+      },
+      shapes: [
+        { ty: "el", p: { a: 0, k: [0, 0] }, s: { a: 0, k: [16, 16] } },
+        { ty: "fl", c: { a: 0, k: [0.557, 0.776, 0.071, 1] } },
+      ],
+    },
+    {
+      ddd: 0,
+      ind: 2,
+      ty: 4,
+      nm: "WaveB",
+      sr: 1,
+      ks: {
+        o: { a: 0, k: 95 },
+        p: {
+          a: 1,
+          k: [
+            { t: 0, s: [60, 42, 0] },
+            { t: 45, s: [60, 74, 0] },
+            { t: 90, s: [60, 42, 0] },
+          ],
+        },
+        a: { a: 0, k: [0, 0, 0] },
+        s: { a: 0, k: [100, 100, 100] },
+        r: { a: 0, k: 0 },
+      },
+      shapes: [
+        { ty: "el", p: { a: 0, k: [0, 0] }, s: { a: 0, k: [18, 18] } },
+        { ty: "fl", c: { a: 0, k: [0.024, 0.714, 0.831, 1] } },
+      ],
+    },
+    {
+      ddd: 0,
+      ind: 3,
+      ty: 4,
+      nm: "WaveC",
+      sr: 1,
+      ks: {
+        o: { a: 0, k: 95 },
+        p: {
+          a: 1,
+          k: [
+            { t: 0, s: [88, 66, 0] },
+            { t: 45, s: [88, 42, 0] },
+            { t: 90, s: [88, 66, 0] },
+          ],
+        },
+        a: { a: 0, k: [0, 0, 0] },
+        s: { a: 0, k: [100, 100, 100] },
+        r: { a: 0, k: 0 },
+      },
+      shapes: [
+        { ty: "el", p: { a: 0, k: [0, 0] }, s: { a: 0, k: [16, 16] } },
+        { ty: "fl", c: { a: 0, k: [0.086, 0.639, 0.29, 1] } },
+      ],
+    },
+  ],
+};
+
+export type LottieSceneVariant =
+  | "empty-passed"
+  | "empty-search"
+  | "radar-scan"
+  | "neural-wave";
 
 /**
  * Lazy-loaded vector Lottie illustration with IntersectionObserver pause
@@ -251,7 +413,14 @@ export function LottieScene({
     }
   }, [inView, prefersReduced]);
 
-  const animationData = variant === "empty-search" ? SEARCH_EMPTY_LOTTIE : EMPTY_RADAR_LOTTIE;
+  const animationData =
+    variant === "empty-search"
+      ? SEARCH_EMPTY_LOTTIE
+      : variant === "radar-scan"
+        ? RADAR_SCAN_LOTTIE
+        : variant === "neural-wave"
+          ? NEURAL_WAVE_LOTTIE
+          : EMPTY_RADAR_LOTTIE;
 
   return (
     <div

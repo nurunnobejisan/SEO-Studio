@@ -11,7 +11,15 @@ import {
   ExternalLink,
   Layers,
 } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import { PACK_CATALOG } from "../../../src/packs/catalog";
+import {
+  EXT_SPRING,
+  ExtLottieScene,
+  ExtMotionProvider,
+  ExtReveal,
+  ExtSpotlight,
+} from "../components/MotionPrimitives";
 import {
   ExtensionOptions,
   DEFAULT_OPTIONS,
@@ -129,41 +137,55 @@ export function OptionsApp() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 p-6 text-slate-100 font-sans max-w-4xl mx-auto">
+    <ExtMotionProvider>
+    <div className="ext-atmosphere dark min-h-screen p-6 text-slate-100 font-sans">
+    <div className="max-w-4xl mx-auto">
       {/* Header */}
-      <header className="flex items-center justify-between border-b border-slate-800 pb-5 mb-8">
+      <header className="ext-glass rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4 mb-6">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-sky-600 shadow-lg shadow-emerald-500/20">
-            <Shield className="h-5 w-5 text-white" />
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-emerald-500/30 bg-emerald-500/10">
+            <ExtLottieScene variant="radar-scan" size={34} />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-white tracking-wide">
-              SEO Studio Extension Settings & Training Guardrails
+            <h1 className="font-display text-xl font-bold text-white tracking-wide">
+              SEO Studio Extension Settings &amp; Training Guardrails
             </h1>
             <p className="text-xs text-slate-400">
               Configure safe training data collection, domain allowlists/blocklists, and API synchronization
             </p>
           </div>
         </div>
-        <button
+        <motion.button
+          type="button"
+          whileTap={{ scale: 0.96 }}
+          transition={EXT_SPRING}
           onClick={handleSave}
-          className="flex items-center gap-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 px-4 py-2 text-sm font-semibold text-slate-950 transition-all shadow-md shadow-emerald-500/20"
+          className="ext-gradient-bar ext-shimmer-line flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold text-slate-950 shadow-lg shadow-emerald-500/20"
         >
           <Save className="h-4 w-4" />
           <span>Save Changes</span>
-        </button>
+        </motion.button>
       </header>
 
-      {saveSuccess && (
-        <div className="mb-6 flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-300">
-          <CheckCircle2 className="h-5 w-5 text-emerald-400" />
-          <span>Settings saved successfully!</span>
-        </div>
-      )}
+      <AnimatePresence>
+        {saveSuccess && (
+          <motion.div
+            initial={{ opacity: 0, y: -8, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={EXT_SPRING}
+            className="mb-6 flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-300"
+          >
+            <CheckCircle2 className="h-5 w-5 text-emerald-400" />
+            <span>Settings saved successfully!</span>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       <main className="space-y-6">
         {/* Section 1: Consent & Capture Mode */}
-        <article className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 shadow-xl">
+        <ExtReveal>
+        <article className="ext-glass rounded-2xl p-5 shadow-xl">
           <h2 className="text-base font-semibold text-white mb-3 flex items-center gap-2">
             <Radio className="h-4 w-4 text-emerald-400" />
             1. Safe Training Data Collection Consent
@@ -238,9 +260,11 @@ export function OptionsApp() {
             </div>
           </div>
         </article>
+        </ExtReveal>
 
         {/* Section 2: Active Vertical Pack (docs/TASKS.md Task 2.4) */}
-        <article className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 shadow-xl space-y-4">
+        <ExtReveal delay={0.06}>
+        <article className="ext-glass rounded-2xl p-5 shadow-xl space-y-4">
           <h2 className="text-base font-semibold text-white flex items-center gap-2">
             <Layers className="h-4 w-4 text-emerald-400" />
             2. Active Vertical Pack
@@ -250,36 +274,51 @@ export function OptionsApp() {
             strategy matrix shown in the popup and side panel. Saved with the button above.
           </p>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-            {PACK_CATALOG.map((pack) => (
-              <div
-                key={pack.id}
-                onClick={() => setOptions({ ...options, activePack: pack.id })}
-                className={`p-3.5 rounded-xl border cursor-pointer transition-all ${
-                  options.activePack === pack.id
-                    ? "border-emerald-500 bg-emerald-500/10"
-                    : "border-slate-800 bg-slate-950/50 hover:border-slate-700"
-                }`}
-              >
-                <div className="flex items-center gap-2 font-medium text-sm text-white mb-1">
-                  <input
-                    type="radio"
-                    name="activePack"
-                    checked={options.activePack === pack.id}
-                    onChange={() => setOptions({ ...options, activePack: pack.id })}
-                    className="text-emerald-500"
-                  />
-                  {pack.name}
-                </div>
-                <p className="text-xs text-slate-400 pl-5">{pack.description}</p>
-                <p className="mt-1.5 pl-5 font-mono text-[10px] text-slate-500">
-                  weights {Math.round(pack.scoringWeights.onPage * 100)}/
-                  {Math.round(pack.scoringWeights.schema * 100)}/
-                  {Math.round(pack.scoringWeights.geoAi * 100)} · {pack.pageTypes.join(", ")}
-                </p>
-              </div>
-            ))}
+            {PACK_CATALOG.map((pack) => {
+              const selected = options.activePack === pack.id;
+              return (
+                <ExtSpotlight
+                  key={pack.id}
+                  className="rounded-xl"
+                >
+                  <div
+                    onClick={() => setOptions({ ...options, activePack: pack.id })}
+                    className={`relative p-3.5 rounded-xl border cursor-pointer transition-all ${
+                      selected
+                        ? "border-emerald-500/60 bg-emerald-500/10"
+                        : "border-white/10 bg-black/30 hover:border-white/25"
+                    }`}
+                  >
+                    {selected && (
+                      <motion.span
+                        layoutId="options-pack-active"
+                        transition={EXT_SPRING}
+                        className="pointer-events-none absolute inset-0 rounded-xl border-2 border-emerald-400/70"
+                      />
+                    )}
+                    <div className="relative z-10 flex items-center gap-2 font-medium text-sm text-white mb-1">
+                      <input
+                        type="radio"
+                        name="activePack"
+                        checked={selected}
+                        onChange={() => setOptions({ ...options, activePack: pack.id })}
+                        className="text-emerald-500"
+                      />
+                      {pack.name}
+                    </div>
+                    <p className="relative z-10 text-xs text-slate-400 pl-5">{pack.description}</p>
+                    <p className="relative z-10 mt-1.5 pl-5 font-mono text-[10px] text-slate-500 nums">
+                      weights {Math.round(pack.scoringWeights.onPage * 100)}/
+                      {Math.round(pack.scoringWeights.schema * 100)}/
+                      {Math.round(pack.scoringWeights.geoAi * 100)} · {pack.pageTypes.join(", ")}
+                    </p>
+                  </div>
+                </ExtSpotlight>
+              );
+            })}
           </div>
         </article>
+        </ExtReveal>
 
         {/* Section 3: Allowlist & Blocklist */}
         <article className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 shadow-xl space-y-5">
@@ -478,5 +517,7 @@ export function OptionsApp() {
         </article>
       </main>
     </div>
+    </div>
+    </ExtMotionProvider>
   );
 }

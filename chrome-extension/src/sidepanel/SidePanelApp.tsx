@@ -16,6 +16,16 @@ import {
   Users,
   Sparkles,
 } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import {
+  EXT_REVEAL_EASE,
+  EXT_SPRING,
+  ExtLottieScene,
+  ExtMotionProvider,
+  ExtReveal,
+  ExtSpotlight,
+  TelemetryWave,
+} from "../components/MotionPrimitives";
 import { PageAuditData, ClientProfile, QuickWinItem } from "../types/extension";
 import { PRESET_CLIENT_PROFILES, calculateSeoScores, SEO_STUDIO_OPTIMAL_AUDIT_DATA } from "../data/seoStudioTemplates";
 import { ScoreGauge } from "../components/ScoreGauge";
@@ -52,6 +62,7 @@ import {
 } from "../engine/auto-fix-copy";
 
 export function SidePanelApp() {
+  const prefersReduced = useReducedMotion();
   const [activeTab, setActiveTab] = useState<
     "dashboard" | "audit" | "compare" | "studio" | "dataset" | "overlay" | "automation" | "settings"
   >("dashboard");
@@ -593,18 +604,20 @@ export function SidePanelApp() {
   };
 
   return (
-    <div className="min-h-screen bg-[#09090B] text-[#FAFAFA] font-sans selection:bg-emerald-500/30">
+    <ExtMotionProvider>
+    <div className={`ext-atmosphere min-h-screen font-sans selection:bg-emerald-500/30 ${isDarkMode ? "dark text-[#FAFAFA]" : "text-slate-900"}`}>
       <div className="flex flex-col min-h-screen">
-        {/* Top Header */}
-        <header className="sticky top-0 z-50 border-b border-[#27272A] bg-[#09090B]/90 p-3 backdrop-blur-md">
+        {/* Top Glass Header */}
+        <header className="sticky top-0 z-50 border-b border-white/10 bg-[#09090B]/80 p-3 backdrop-blur-xl">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <div className="h-2 w-2 rounded-full bg-emerald-400" />
-              <span className="text-xs font-semibold tracking-wider text-[#FAFAFA] uppercase">
-                SEO STUDIO SEO STUDIO
+              <ExtLottieScene variant="radar-scan" size={24} />
+              <span className="font-display text-xs font-semibold tracking-wider text-[#FAFAFA] uppercase">
+                SEO &amp; GEO STUDIO
               </span>
-              <span className="rounded-md border border-emerald-500/20 bg-emerald-500/10 px-1.5 py-0.5 text-[9px] font-semibold text-emerald-400 tabular-nums">
-                v3.0.0
+              <TelemetryWave active={!isRestrictedTab} />
+              <span className="rounded-md border border-emerald-500/25 bg-emerald-500/10 px-1.5 py-0.5 text-[9px] font-semibold text-emerald-300 nums">
+                v3.2.1
               </span>
             </div>
 
@@ -722,141 +735,181 @@ export function SidePanelApp() {
           )}
         </header>
 
-        {/* Navigation Bar */}
-        <nav className="sticky top-[73px] z-40 flex items-center justify-between border-b border-[#27272A] bg-[#09090B]/90 p-1 backdrop-blur-md text-xs font-medium overflow-x-auto">
+        {/* Navigation Bar with Gliding Pill */}
+        <nav className="sticky top-[73px] z-40 flex items-center justify-between border-b border-white/10 bg-[#09090B]/85 p-1.5 backdrop-blur-xl text-xs font-medium overflow-x-auto gap-0.5">
           <button
             type="button"
             onClick={() => setActiveTab("dashboard")}
-            className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg py-2 px-2 transition whitespace-nowrap ${
+            className={`relative flex flex-1 items-center justify-center gap-1.5 rounded-lg py-2 px-2 transition whitespace-nowrap ${
               activeTab === "dashboard"
-                ? "bg-[#18181B] text-[#FAFAFA] border border-[#27272A] shadow-xs"
+                ? "text-[#FAFAFA]"
                 : "text-[#71717A] hover:text-[#FAFAFA]"
             }`}
           >
-            <LayoutDashboard className="h-3.5 w-3.5" />
-            <span>Overview</span>
+            {activeTab === "dashboard" && (
+              <motion.span layoutId="sidepanel-tab-pill" transition={EXT_SPRING} className="absolute inset-0 rounded-lg border border-white/15 bg-white/10" />
+            )}
+            <LayoutDashboard className="relative z-10 h-3.5 w-3.5" />
+            <span className="relative z-10">Overview</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab("audit")}
-            className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg py-2 px-2 transition whitespace-nowrap ${
+            className={`relative flex flex-1 items-center justify-center gap-1.5 rounded-lg py-2 px-2 transition whitespace-nowrap ${
               activeTab === "audit"
-                ? "bg-[#18181B] text-emerald-400 border border-emerald-500/30 shadow-xs"
+                ? "text-emerald-300"
                 : "text-[#71717A] hover:text-[#FAFAFA]"
             }`}
           >
-            <Globe className="h-3.5 w-3.5 text-emerald-400" />
-            <span>Live Audit</span>
+            {activeTab === "audit" && (
+              <motion.span layoutId="sidepanel-tab-pill" transition={EXT_SPRING} className="absolute inset-0 rounded-lg border border-emerald-500/35 bg-emerald-500/15" />
+            )}
+            <Globe className="relative z-10 h-3.5 w-3.5 text-emerald-400" />
+            <span className="relative z-10">Live Audit</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab("compare")}
-            className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg py-2 px-2 transition whitespace-nowrap ${
+            className={`relative flex flex-1 items-center justify-center gap-1.5 rounded-lg py-2 px-2 transition whitespace-nowrap ${
               activeTab === "compare"
-                ? "bg-[#18181B] text-sky-400 border border-sky-500/30 shadow-xs"
+                ? "text-sky-300"
                 : "text-[#71717A] hover:text-[#FAFAFA]"
             }`}
           >
-            <Users className="h-3.5 w-3.5 text-sky-400" />
-            <span>Compare</span>
+            {activeTab === "compare" && (
+              <motion.span layoutId="sidepanel-tab-pill" transition={EXT_SPRING} className="absolute inset-0 rounded-lg border border-sky-500/35 bg-sky-500/15" />
+            )}
+            <Users className="relative z-10 h-3.5 w-3.5 text-sky-400" />
+            <span className="relative z-10">Compare</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab("studio")}
-            className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg py-2 px-2 transition whitespace-nowrap ${
+            className={`relative flex flex-1 items-center justify-center gap-1.5 rounded-lg py-2 px-2 transition whitespace-nowrap ${
               activeTab === "studio"
-                ? "bg-[#18181B] text-[#FAFAFA] border border-[#27272A] shadow-xs"
+                ? "text-[#FAFAFA]"
                 : "text-[#71717A] hover:text-[#FAFAFA]"
             }`}
           >
-            <Layers className="h-3.5 w-3.5" />
-            <span>Studio</span>
+            {activeTab === "studio" && (
+              <motion.span layoutId="sidepanel-tab-pill" transition={EXT_SPRING} className="absolute inset-0 rounded-lg border border-white/15 bg-white/10" />
+            )}
+            <Layers className="relative z-10 h-3.5 w-3.5" />
+            <span className="relative z-10">Studio</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab("dataset")}
-            className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg py-2 px-2 transition whitespace-nowrap ${
+            className={`relative flex flex-1 items-center justify-center gap-1.5 rounded-lg py-2 px-2 transition whitespace-nowrap ${
               activeTab === "dataset"
-                ? "bg-[#18181B] text-[#FAFAFA] border border-[#27272A] shadow-xs"
+                ? "text-[#FAFAFA]"
                 : "text-[#71717A] hover:text-[#FAFAFA]"
             }`}
           >
-            <Database className="h-3.5 w-3.5" />
-            <span>Dataset</span>
+            {activeTab === "dataset" && (
+              <motion.span layoutId="sidepanel-tab-pill" transition={EXT_SPRING} className="absolute inset-0 rounded-lg border border-white/15 bg-white/10" />
+            )}
+            <Database className="relative z-10 h-3.5 w-3.5" />
+            <span className="relative z-10">Dataset</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab("overlay")}
-            className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg py-2 px-2 transition whitespace-nowrap ${
+            className={`relative flex flex-1 items-center justify-center gap-1.5 rounded-lg py-2 px-2 transition whitespace-nowrap ${
               activeTab === "overlay"
-                ? "bg-[#18181B] text-[#FAFAFA] border border-[#27272A] shadow-xs"
+                ? "text-[#FAFAFA]"
                 : "text-[#71717A] hover:text-[#FAFAFA]"
             }`}
           >
-            <Eye className="h-3.5 w-3.5" />
-            <span>Overlays</span>
+            {activeTab === "overlay" && (
+              <motion.span layoutId="sidepanel-tab-pill" transition={EXT_SPRING} className="absolute inset-0 rounded-lg border border-white/15 bg-white/10" />
+            )}
+            <Eye className="relative z-10 h-3.5 w-3.5" />
+            <span className="relative z-10">Overlays</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab("automation")}
-            className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg py-2 px-2 transition whitespace-nowrap ${
+            className={`relative flex flex-1 items-center justify-center gap-1.5 rounded-lg py-2 px-2 transition whitespace-nowrap ${
               activeTab === "automation"
-                ? "bg-[#18181B] text-[#FAFAFA] border border-[#27272A] shadow-xs"
+                ? "text-[#FAFAFA]"
                 : "text-[#71717A] hover:text-[#FAFAFA]"
             }`}
           >
-            <PlayCircle className="h-3.5 w-3.5" />
-            <span>Batch</span>
+            {activeTab === "automation" && (
+              <motion.span layoutId="sidepanel-tab-pill" transition={EXT_SPRING} className="absolute inset-0 rounded-lg border border-white/15 bg-white/10" />
+            )}
+            <PlayCircle className="relative z-10 h-3.5 w-3.5" />
+            <span className="relative z-10">Batch</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab("settings")}
-            className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg py-2 px-2 transition whitespace-nowrap ${
+            className={`relative flex flex-1 items-center justify-center gap-1.5 rounded-lg py-2 px-2 transition whitespace-nowrap ${
               activeTab === "settings"
-                ? "bg-[#18181B] text-[#FAFAFA] border border-[#27272A] shadow-xs"
+                ? "text-[#FAFAFA]"
                 : "text-[#71717A] hover:text-[#FAFAFA]"
             }`}
           >
-            <Settings className="h-3.5 w-3.5" />
-            <span>Settings</span>
+            {activeTab === "settings" && (
+              <motion.span layoutId="sidepanel-tab-pill" transition={EXT_SPRING} className="absolute inset-0 rounded-lg border border-white/15 bg-white/10" />
+            )}
+            <Settings className="relative z-10 h-3.5 w-3.5" />
+            <span className="relative z-10">Settings</span>
           </button>
         </nav>
 
         {/* Tab Body */}
         <main className="flex-1 p-3.5 space-y-4">
+          <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={activeTab}
+            initial={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -6 }}
+            transition={{ duration: 0.22, ease: EXT_REVEAL_EASE }}
+            className="space-y-4"
+          >
           {/* GEO / AI visibility, measured with provenance labels */}
           {activeTab === "dashboard" && <GeoVisibilityCard url={pageData.url} />}
 
           {/* Ask the brain */}
           {activeTab === "dashboard" && (
-            <div className="rounded-xl border border-[#27272A] bg-[#111113] p-4 text-[#FAFAFA]">
-              <div className="text-[10px] font-bold uppercase tracking-wider text-[#A1A1AA] mb-2">Ask the brain</div>
+            <ExtSpotlight className="ext-glass rounded-xl p-4 text-[#FAFAFA]">
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider text-[#A1A1AA]">
+                  <ExtLottieScene variant="neural-pulse" size={26} />
+                  <span>Ask the brain</span>
+                </div>
+                {brainLoading && <TelemetryWave active />}
+              </div>
               <textarea
                 value={brainQuestion}
                 onChange={(e) => setBrainQuestion(e.target.value)}
                 placeholder="Ask about this page..."
-                className="w-full rounded-lg border border-[#27272A] bg-[#09090B] p-2 text-xs text-[#FAFAFA] placeholder:text-[#71717A]"
+                className="w-full rounded-lg border border-white/10 bg-black/40 p-2 text-xs text-[#FAFAFA] placeholder:text-[#71717A] focus:border-emerald-500/50 focus:outline-none"
                 rows={3}
               />
-              <button
+              <motion.button
                 type="button"
+                whileTap={{ scale: 0.96 }}
                 onClick={askBrain}
                 disabled={brainLoading}
-                className="mt-2 rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-emerald-400 disabled:opacity-50"
+                className="ext-gradient-bar ext-shimmer-line mt-2 rounded-lg px-3.5 py-1.5 text-xs font-semibold text-slate-950 disabled:opacity-50"
               >
                 {brainLoading ? "Thinking..." : "Ask"}
-              </button>
+              </motion.button>
               {brainAnswer && (
-                <pre className="mt-3 whitespace-pre-wrap rounded-lg border border-[#27272A] bg-[#09090B] p-2 text-[11px] text-[#A1A1AA]">{brainAnswer}</pre>
+                <pre className="mt-3 whitespace-pre-wrap rounded-lg border border-white/10 bg-black/45 p-2.5 text-[11px] text-slate-300">{brainAnswer}</pre>
               )}
-            </div>
+            </ExtSpotlight>
           )}
 
           {/* TAB 1: Audit & Radial Gauges */}
@@ -1085,8 +1138,11 @@ export function SidePanelApp() {
             initialBundle={siteBundle}
             onBundleLoaded={(b) => setSiteBundle(b)}
           />
+          </motion.div>
+          </AnimatePresence>
         </main>
       </div>
     </div>
+    </ExtMotionProvider>
   );
 }

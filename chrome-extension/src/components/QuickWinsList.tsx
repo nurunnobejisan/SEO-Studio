@@ -11,7 +11,16 @@ import {
   ChevronDown,
   ChevronUp,
 } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { QuickWinItem } from "../types/extension";
+import {
+  EXT_REVEAL_EASE,
+  EXT_SPRING,
+  ExtLottieScene,
+  ExtSpotlight,
+  ExtStagger,
+  ExtStaggerItem,
+} from "./MotionPrimitives";
 
 interface Props {
   quickWins: QuickWinItem[];
@@ -59,12 +68,14 @@ const ISSUE_DIFF_MAP: Record<string, DiffData> = {
 };
 
 export function QuickWinsList({ quickWins, onFixWithTemplate, onFixIssue }: Props) {
+  const prefersReduced = useReducedMotion();
   const [expandedIssueId, setExpandedIssueId] = useState<string | null>(null);
   const [copiedIssueId, setCopiedIssueId] = useState<string | null>(null);
 
   if (quickWins.length === 0) {
     return (
-      <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-4 text-center">
+      <div className="ext-glass rounded-xl border border-emerald-500/25 bg-emerald-500/5 p-5 text-center">
+        <ExtLottieScene variant="optimal-check" size={64} className="mb-2" />
         <div className="flex items-center justify-center gap-1.5 text-xs font-semibold text-emerald-400">
           <CheckCircle2 className="h-4 w-4 shrink-0" />
           <span>All 10 Core Quality Gates Passed</span>
@@ -116,11 +127,16 @@ export function QuickWinsList({ quickWins, onFixWithTemplate, onFixIssue }: Prop
         </span>
       </div>
 
-      <div className="space-y-2">
+      <ExtStagger className="space-y-2">
         {quickWins.map((win) => {
           const isHigh = win.severity === "high";
           const isMed = win.severity === "medium";
           const isExpanded = expandedIssueId === win.id;
+          const spotlightColor = isHigh
+            ? "244, 63, 94"
+            : isMed
+            ? "245, 158, 11"
+            : "56, 189, 248";
           const diff = ISSUE_DIFF_MAP[win.id] || {
             fileName: "Code Patch",
             original: `<!-- Unoptimized Configuration -->`,
@@ -128,138 +144,153 @@ export function QuickWinsList({ quickWins, onFixWithTemplate, onFixIssue }: Prop
           };
 
           return (
-            <div
-              key={win.id}
-              className={`rounded-xl border transition ${
-                isHigh
-                  ? "border-[#27272A] bg-[#111113] hover:border-rose-900/50"
-                  : isMed
-                  ? "border-[#27272A] bg-[#111113] hover:border-amber-900/50"
-                  : "border-[#27272A] bg-[#111113] hover:border-sky-900/50"
-              }`}
-            >
-              {/* Item Header */}
-              <div className="p-3">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-start gap-2.5 min-w-0">
-                    {isHigh ? (
-                      <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
-                    ) : isMed ? (
-                      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
-                    ) : (
-                      <Info className="mt-0.5 h-4 w-4 shrink-0 text-sky-400" />
-                    )}
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <h4 className="text-xs font-semibold text-[#FAFAFA]">
-                          {win.title}
-                        </h4>
-                        <span
-                          className={`rounded px-1.5 py-0.2 text-[9px] font-semibold uppercase ${
-                            isHigh
-                              ? "bg-rose-500/10 text-rose-400 border border-rose-500/20"
-                              : isMed
-                              ? "bg-amber-500/10 text-amber-400 border border-amber-500/20"
-                              : "bg-sky-500/10 text-sky-400 border border-sky-500/20"
-                          }`}
-                        >
-                          {win.severity}
-                        </span>
+            <ExtStaggerItem key={win.id}>
+              <motion.div
+                layout="position"
+                transition={EXT_SPRING}
+                className={`ext-glass rounded-xl border transition ${
+                  isHigh
+                    ? "hover:border-rose-500/40"
+                    : isMed
+                    ? "hover:border-amber-500/40"
+                    : "hover:border-sky-500/40"
+                }`}
+              >
+                <ExtSpotlight color={spotlightColor} className="rounded-xl">
+                  {/* Item Header */}
+                  <div className="p-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-start gap-2.5 min-w-0">
+                        {isHigh ? (
+                          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
+                        ) : isMed ? (
+                          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
+                        ) : (
+                          <Info className="mt-0.5 h-4 w-4 shrink-0 text-sky-400" />
+                        )}
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <h4 className="text-xs font-semibold text-[#FAFAFA]">
+                              {win.title}
+                            </h4>
+                            <span
+                              className={`rounded px-1.5 py-0.2 text-[9px] font-semibold uppercase ${
+                                isHigh
+                                  ? "bg-rose-500/10 text-rose-400 border border-rose-500/20"
+                                  : isMed
+                                  ? "bg-amber-500/10 text-amber-400 border border-amber-500/20"
+                                  : "bg-sky-500/10 text-sky-400 border border-sky-500/20"
+                              }`}
+                            >
+                              {win.severity}
+                            </span>
+                          </div>
+                          <p className="mt-1 text-[11px] leading-relaxed text-[#A1A1AA]">
+                            {win.impact}
+                          </p>
+                        </div>
                       </div>
-                      <p className="mt-1 text-[11px] leading-relaxed text-[#A1A1AA]">
-                        {win.impact}
-                      </p>
+
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => toggleExpand(win.id)}
+                          className="inline-flex items-center gap-1 rounded-md border border-[#27272A] bg-[#18181B] px-2 py-1 text-[10px] font-medium text-[#A1A1AA] hover:bg-[#27272A] hover:text-[#FAFAFA] transition active:scale-95"
+                          title={isExpanded ? "Collapse inline diff" : "Preview inline code diff"}
+                        >
+                          <span>Diff</span>
+                          {isExpanded ? (
+                            <ChevronUp className="h-3 w-3" />
+                          ) : (
+                            <ChevronDown className="h-3 w-3" />
+                          )}
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => handleApplyFix(win)}
+                          title={`Apply fix for ${win.title}`}
+                          className="inline-flex items-center gap-1 rounded-md bg-emerald-500 px-2.5 py-1 text-[10px] font-semibold text-slate-950 transition hover:bg-emerald-400 active:scale-95 shadow-xs"
+                        >
+                          <Sparkles className="h-3 w-3" />
+                          <span>Fix</span>
+                          <ArrowRight className="h-2.5 w-2.5 stroke-[2.5]" />
+                        </button>
+                      </div>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => toggleExpand(win.id)}
-                      className="inline-flex items-center gap-1 rounded-md border border-[#27272A] bg-[#18181B] px-2 py-1 text-[10px] font-medium text-[#A1A1AA] hover:bg-[#27272A] hover:text-[#FAFAFA] transition"
-                      title={isExpanded ? "Collapse inline diff" : "Preview inline code diff"}
-                    >
-                      <span>Diff</span>
-                      {isExpanded ? (
-                        <ChevronUp className="h-3 w-3" />
-                      ) : (
-                        <ChevronDown className="h-3 w-3" />
-                      )}
-                    </button>
+                  {/* Inline Code-Diff Preview Drawer */}
+                  <AnimatePresence initial={false}>
+                    {isExpanded && (
+                      <motion.div
+                        initial={prefersReduced ? { opacity: 0 } : { opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: "auto" }}
+                        exit={prefersReduced ? { opacity: 0 } : { opacity: 0, height: 0 }}
+                        transition={{ duration: 0.28, ease: EXT_REVEAL_EASE }}
+                        className="overflow-hidden border-t border-[#27272A] bg-[#09090B]/90"
+                      >
+                        <div className="p-3 text-xs">
+                          <div className="flex items-center justify-between text-[10px] font-mono text-[#71717A] mb-2">
+                            <span className="text-[#A1A1AA] font-semibold">{diff.fileName}</span>
+                            <span>Inline Code Diff</span>
+                          </div>
 
-                    <button
-                      type="button"
-                      onClick={() => handleApplyFix(win)}
-                      title={`Apply fix for ${win.title}`}
-                      className="inline-flex items-center gap-1 rounded-md bg-emerald-500 px-2.5 py-1 text-[10px] font-semibold text-slate-950 transition hover:bg-emerald-400 active:scale-95 shadow-xs"
-                    >
-                      <Sparkles className="h-3 w-3" />
-                      <span>Fix</span>
-                      <ArrowRight className="h-2.5 w-2.5 stroke-[2.5]" />
-                    </button>
-                  </div>
-                </div>
-              </div>
+                          {/* Red Original Block */}
+                          <div className="rounded-md border border-rose-900/40 bg-rose-950/20 p-2 font-mono text-[10.5px] leading-relaxed text-rose-300">
+                            <div className="text-[9px] font-bold uppercase text-rose-400/80 select-none mb-0.5">
+                              - Original (Unoptimized)
+                            </div>
+                            <pre className="whitespace-pre-wrap break-all">{diff.original}</pre>
+                          </div>
 
-              {/* Inline Code-Diff Preview Drawer */}
-              {isExpanded && (
-                <div className="border-t border-[#27272A] bg-[#09090B] p-3 text-xs animate-in fade-in duration-150">
-                  <div className="flex items-center justify-between text-[10px] font-mono text-[#71717A] mb-2">
-                    <span className="text-[#A1A1AA] font-semibold">{diff.fileName}</span>
-                    <span>Inline Code Diff</span>
-                  </div>
+                          {/* Green Patch Block */}
+                          <div className="mt-1.5 rounded-md border border-emerald-900/40 bg-emerald-950/20 p-2 font-mono text-[10.5px] leading-relaxed text-emerald-300">
+                            <div className="text-[9px] font-bold uppercase text-emerald-400/80 select-none mb-0.5">
+                              + Patch (Optimized)
+                            </div>
+                            <pre className="whitespace-pre-wrap break-all">{diff.patch}</pre>
+                          </div>
 
-                  {/* Red Original Block */}
-                  <div className="rounded-md border border-rose-900/40 bg-rose-950/20 p-2 font-mono text-[10.5px] leading-relaxed text-rose-300">
-                    <div className="text-[9px] font-bold uppercase text-rose-400/80 select-none mb-0.5">
-                      - Original (Unoptimized)
-                    </div>
-                    <pre className="whitespace-pre-wrap break-all">{diff.original}</pre>
-                  </div>
+                          {/* Action Bar inside Diff */}
+                          <div className="mt-2.5 flex items-center justify-between pt-1">
+                            <button
+                              type="button"
+                              onClick={() => handleCopyPatch(win.id, diff.patch)}
+                              className="inline-flex items-center gap-1 rounded-md border border-[#27272A] bg-[#18181B] px-2.5 py-1 text-[11px] font-medium text-[#FAFAFA] hover:bg-[#27272A] transition active:scale-95"
+                            >
+                              {copiedIssueId === win.id ? (
+                                <>
+                                  <Check className="h-3.5 w-3.5 text-emerald-400" />
+                                  <span className="text-emerald-400 font-semibold">Copied Patch</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Copy className="h-3.5 w-3.5 text-[#A1A1AA]" />
+                                  <span>Copy Patch</span>
+                                </>
+                              )}
+                            </button>
 
-                  {/* Green Patch Block */}
-                  <div className="mt-1.5 rounded-md border border-emerald-900/40 bg-emerald-950/20 p-2 font-mono text-[10.5px] leading-relaxed text-emerald-300">
-                    <div className="text-[9px] font-bold uppercase text-emerald-400/80 select-none mb-0.5">
-                      + Patch (Optimized)
-                    </div>
-                    <pre className="whitespace-pre-wrap break-all">{diff.patch}</pre>
-                  </div>
-
-                  {/* Action Bar inside Diff */}
-                  <div className="mt-2.5 flex items-center justify-between pt-1">
-                    <button
-                      type="button"
-                      onClick={() => handleCopyPatch(win.id, diff.patch)}
-                      className="inline-flex items-center gap-1 rounded-md border border-[#27272A] bg-[#18181B] px-2.5 py-1 text-[11px] font-medium text-[#FAFAFA] hover:bg-[#27272A] transition"
-                    >
-                      {copiedIssueId === win.id ? (
-                        <>
-                          <Check className="h-3.5 w-3.5 text-emerald-400" />
-                          <span className="text-emerald-400 font-semibold">Copied Patch</span>
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="h-3.5 w-3.5 text-[#A1A1AA]" />
-                          <span>Copy Patch</span>
-                        </>
-                      )}
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => handleApplyFix(win)}
-                      className="inline-flex items-center gap-1 rounded-md bg-emerald-500 px-3 py-1 text-[11px] font-semibold text-slate-950 hover:bg-emerald-400 transition"
-                    >
-                      <Sparkles className="h-3.5 w-3.5" />
-                      <span>Apply Patch Now</span>
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
+                            <button
+                              type="button"
+                              onClick={() => handleApplyFix(win)}
+                              className="inline-flex items-center gap-1 rounded-md bg-emerald-500 px-3 py-1 text-[11px] font-semibold text-slate-950 hover:bg-emerald-400 transition active:scale-95"
+                            >
+                              <Sparkles className="h-3.5 w-3.5" />
+                              <span>Apply Patch Now</span>
+                            </button>
+                          </div>
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </ExtSpotlight>
+              </motion.div>
+            </ExtStaggerItem>
           );
         })}
-      </div>
+      </ExtStagger>
     </div>
   );
 }

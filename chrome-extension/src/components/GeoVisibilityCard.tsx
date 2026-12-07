@@ -1,6 +1,8 @@
 import React, { useState } from "react";
 import { AlertCircle, Globe, Info, RefreshCw } from "lucide-react";
+import { motion } from "motion/react";
 import { loadExtensionOptions } from "../utils/extensionOptions";
+import { EXT_SPRING, ExtLottieScene, ExtSpotlight, TelemetryWave } from "./MotionPrimitives";
 
 type Provenance = "measured" | "estimated" | "unavailable";
 
@@ -142,26 +144,32 @@ export function GeoVisibilityCard({ url }: { url: string }) {
   const drift = report?.drift;
 
   return (
-    <div className="rounded-xl border border-[#27272A] bg-[#111113] p-4 text-[#FAFAFA]">
-      <div className="flex items-start justify-between gap-2 border-b border-[#27272A] pb-2.5">
-        <div>
-          <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[#A1A1AA]">
-            <Globe className="h-3 w-3" />
-            GEO · AI Visibility
-          </div>
-          <div className="mt-1 text-[10px] text-[#71717A]">
-            Measured from the live page. Scores are labelled; nothing is inferred.
+    <ExtSpotlight className="ext-glass rounded-xl p-4 text-[#FAFAFA]">
+      <div className="flex items-start justify-between gap-2 border-b border-white/10 pb-2.5">
+        <div className="flex items-start gap-2.5">
+          <ExtLottieScene variant="neural-pulse" size={32} />
+          <div>
+            <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[#A1A1AA]">
+              <Globe className="h-3 w-3 text-emerald-400" />
+              GEO · AI Visibility
+              <TelemetryWave active={loading || Boolean(report)} />
+            </div>
+            <div className="mt-1 text-[10px] text-[#71717A]">
+              Measured from the live page. Scores are labelled; nothing is inferred.
+            </div>
           </div>
         </div>
-        <button
+        <motion.button
           type="button"
+          whileTap={{ scale: 0.95 }}
+          transition={EXT_SPRING}
           onClick={runCheck}
           disabled={loading || !targetUrl}
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[#27272A] bg-[#18181B] px-2.5 py-1.5 text-[10px] font-semibold text-[#FAFAFA] hover:border-emerald-500/40 disabled:opacity-50"
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-2.5 py-1.5 text-[10px] font-semibold text-[#FAFAFA] hover:border-emerald-400/50 disabled:opacity-50"
         >
           <RefreshCw className={`h-3 w-3 ${loading ? "animate-spin" : ""}`} />
           {loading ? "Checking" : report ? "Re-check" : "Check page"}
-        </button>
+        </motion.button>
       </div>
 
       {error && (
@@ -257,6 +265,6 @@ export function GeoVisibilityCard({ url }: { url: string }) {
           />
         </div>
       )}
-    </div>
+    </ExtSpotlight>
   );
 }

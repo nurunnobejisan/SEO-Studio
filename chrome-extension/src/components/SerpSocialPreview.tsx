@@ -1,13 +1,16 @@
 import React, { useState } from "react";
 import { Monitor, Smartphone, Share2, Image as ImageIcon } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { PageAuditData } from "../types/extension";
 import { getTitlePixelStatus, getMetaDescPixelStatus } from "../utils/pixelCalculator";
+import { EXT_REVEAL_EASE, EXT_SPRING, ExtSpotlight } from "./MotionPrimitives";
 
 interface Props {
   data: PageAuditData;
 }
 
 export function SerpSocialPreview({ data }: Props) {
+  const prefersReduced = useReducedMotion();
   const [activeTab, setActiveTab] = useState<"desktop" | "mobile" | "social">("desktop");
 
   const displayTitle = data.title || "Page Title Missing";
@@ -31,54 +34,51 @@ export function SerpSocialPreview({ data }: Props) {
   const isMobileTitleTruncated = titleBudget.pixelWidth > 380;
 
   return (
-    <div className="rounded-xl border border-[#27272A] bg-[#111113] p-3 text-[#FAFAFA]">
-      <div className="flex items-center justify-between border-b border-[#27272A] pb-2.5">
+    <ExtSpotlight className="ext-glass rounded-xl p-3 text-[#FAFAFA]">
+      <div className="flex items-center justify-between border-b border-white/10 pb-2.5">
         <span className="text-[10px] font-bold uppercase tracking-wider text-[#A1A1AA]">
           Live SERP &amp; Social Preview
         </span>
 
         {/* Segmented Tab Switcher */}
-        <div className="flex items-center gap-0.5 rounded-lg border border-[#27272A] bg-[#18181B] p-0.5">
-          <button
-            type="button"
-            onClick={() => setActiveTab("desktop")}
-            className={`flex items-center gap-1.5 rounded-md px-2 py-1 text-[10px] font-medium transition ${
-              activeTab === "desktop"
-                ? "bg-[#27272A] text-[#FAFAFA] shadow-xs"
-                : "text-[#A1A1AA] hover:text-[#FAFAFA]"
-            }`}
-          >
-            <Monitor className="h-3.5 w-3.5" />
-            <span>Desktop</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab("mobile")}
-            className={`flex items-center gap-1.5 rounded-md px-2 py-1 text-[10px] font-medium transition ${
-              activeTab === "mobile"
-                ? "bg-[#27272A] text-[#FAFAFA] shadow-xs"
-                : "text-[#A1A1AA] hover:text-[#FAFAFA]"
-            }`}
-          >
-            <Smartphone className="h-3.5 w-3.5" />
-            <span>Mobile</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab("social")}
-            className={`flex items-center gap-1.5 rounded-md px-2 py-1 text-[10px] font-medium transition ${
-              activeTab === "social"
-                ? "bg-[#27272A] text-[#FAFAFA] shadow-xs"
-                : "text-[#A1A1AA] hover:text-[#FAFAFA]"
-            }`}
-          >
-            <Share2 className="h-3.5 w-3.5" />
-            <span>Social OG</span>
-          </button>
+        <div className="flex items-center gap-0.5 rounded-lg border border-white/10 bg-black/35 p-0.5">
+          {(["desktop", "mobile", "social"] as const).map((tabKey) => {
+            const isSelected = activeTab === tabKey;
+            const Icon = tabKey === "desktop" ? Monitor : tabKey === "mobile" ? Smartphone : Share2;
+            const label = tabKey === "desktop" ? "Desktop" : tabKey === "mobile" ? "Mobile" : "Social OG";
+            return (
+              <button
+                key={tabKey}
+                type="button"
+                onClick={() => setActiveTab(tabKey)}
+                className={`relative flex items-center gap-1.5 rounded-md px-2 py-1 text-[10px] font-medium transition ${
+                  isSelected ? "text-[#FAFAFA]" : "text-[#A1A1AA] hover:text-[#FAFAFA]"
+                }`}
+              >
+                {isSelected && (
+                  <motion.span
+                    layoutId="serp-preview-tab-pill"
+                    transition={EXT_SPRING}
+                    className="absolute inset-0 rounded-md bg-white/15"
+                  />
+                )}
+                <Icon className="relative z-10 h-3.5 w-3.5" />
+                <span className="relative z-10">{label}</span>
+              </button>
+            );
+          })}
         </div>
       </div>
 
-      <div className="mt-3">
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div
+          key={activeTab}
+          initial={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -4 }}
+          transition={{ duration: 0.2, ease: EXT_REVEAL_EASE }}
+          className="mt-3"
+        >
         {/* 1. Desktop Google SERP Snippet (580px ceiling) */}
         {activeTab === "desktop" && (
           <div className="max-w-[580px] w-full rounded-lg border border-[#27272A] bg-[#09090B] p-3 font-sans">
@@ -177,25 +177,26 @@ export function SerpSocialPreview({ data }: Props) {
             </div>
           </div>
         )}
-      </div>
+        </motion.div>
+      </AnimatePresence>
 
       {/* Real-Time SERP Width Status Strip */}
       <div className="mt-2.5 flex items-center justify-between text-[10px] text-[#A1A1AA]">
         <span
-          className={`tabular-nums ${
+          className={`nums ${
             isTitleOverBudget ? "font-medium text-amber-400" : "text-[#A1A1AA]"
           }`}
         >
           Title: {displayTitle.length}/60 chars ({titleBudget.pixelWidth}px · {titleBudget.status})
         </span>
         <span
-          className={`tabular-nums ${
+          className={`nums ${
             isDescOverBudget ? "font-medium text-amber-400" : "text-[#A1A1AA]"
           }`}
         >
           Desc: {displayDesc.length}/155 chars ({descBudget.pixelWidth}px · {descBudget.status})
         </span>
       </div>
-    </div>
+    </ExtSpotlight>
   );
 }

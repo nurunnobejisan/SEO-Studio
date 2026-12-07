@@ -1,5 +1,7 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Check, Copy, X, Code, CheckCircle2 } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { EXT_SPRING } from "./MotionPrimitives";
 
 interface Props {
   isOpen: boolean;
@@ -20,9 +22,17 @@ export function CopyFixedCodeDrawer({
   codeSnippet,
   language,
 }: Props) {
+  const prefersReduced = useReducedMotion();
   const [copied, setCopied] = useState(false);
 
-  if (!isOpen) return null;
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isOpen, onClose]);
 
   const handleCopy = async () => {
     try {
@@ -44,12 +54,24 @@ export function CopyFixedCodeDrawer({
   const lineCount = codeSnippet.split("\n").length;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 p-3 backdrop-blur-xs transition-opacity animate-in fade-in duration-150">
-      <div
-        className="w-full max-w-lg rounded-xl border border-[#27272A] bg-[#111113] p-4 text-[#FAFAFA] shadow-2xl transition-all max-h-[85vh] flex flex-col"
-        role="dialog"
-        aria-modal="true"
-      >
+    <AnimatePresence>
+      {isOpen && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.18 }}
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 p-3 backdrop-blur-md"
+        >
+          <motion.div
+            initial={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 22, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 14, scale: 0.97 }}
+            transition={EXT_SPRING}
+            className="ext-glass w-full max-w-lg rounded-2xl p-4 text-[#FAFAFA] shadow-2xl max-h-[85vh] flex flex-col"
+            role="dialog"
+            aria-modal="true"
+          >
         {/* Header */}
         <div className="flex items-start justify-between border-b border-[#27272A] pb-3">
           <div className="space-y-1">
@@ -131,7 +153,9 @@ export function CopyFixedCodeDrawer({
             </button>
           </div>
         </div>
-      </div>
-    </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }

@@ -472,14 +472,22 @@ export function DesignSystemClient() {
                 </div>
                 <CardDescription>Zero GIFs; vector Lottie &amp; animated SVG only</CardDescription>
               </CardHeader>
-              <CardContent className="flex items-center justify-around gap-4">
+              <CardContent className="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-2">
                 <div className="flex flex-col items-center gap-1 text-caption text-text-muted">
-                  <LottieScene variant="empty-passed" size={64} />
-                  <span>Resolved / Clean</span>
+                  <LottieScene variant="empty-passed" size={54} />
+                  <span>Resolved</span>
                 </div>
                 <div className="flex flex-col items-center gap-1 text-caption text-text-muted">
-                  <LottieScene variant="empty-search" size={64} />
+                  <LottieScene variant="empty-search" size={54} />
                   <span>Filter Empty</span>
+                </div>
+                <div className="flex flex-col items-center gap-1 text-caption text-text-muted">
+                  <LottieScene variant="radar-scan" size={54} />
+                  <span>Radar Orbit</span>
+                </div>
+                <div className="flex flex-col items-center gap-1 text-caption text-text-muted">
+                  <LottieScene variant="neural-wave" size={54} />
+                  <span>Neural Wave</span>
                 </div>
               </CardContent>
             </Card>
