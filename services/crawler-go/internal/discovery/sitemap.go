@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"time"
 
 	"github.com/nurunnobejisan/seo-studio/services/crawler-go/internal/netsec"
 )
@@ -33,6 +34,8 @@ type SitemapOptions struct {
 	MaxSitemaps int
 	MaxBytes    int64
 	UserAgent   string
+	Limiter     *HostLimiter
+	CrawlDelay  time.Duration
 }
 
 type SitemapResult struct {
@@ -152,6 +155,20 @@ func DiscoverSitemaps(
 		task := queue[0]
 		queue = queue[1:]
 		result.SitemapsFetched++
+		if options.Limiter != nil {
+			parsed, parseErr := url.Parse(task.url)
+			if parseErr != nil {
+				result.Warnings = append(result.Warnings, fmt.Sprintf("%s: %v", task.url, parseErr))
+				continue
+			}
+			if err := options.Limiter.Wait(ctx, parsed.Hostname(), options.CrawlDelay); err != nil {
+				if ctx.Err() != nil {
+					return result, ctx.Err()
+				}
+				result.Warnings = append(result.Warnings, fmt.Sprintf("%s: rate limit: %v", task.url, err))
+				continue
+			}
+		}
 		body, err := fetchSitemap(ctx, client, task.url, options)
 		if err != nil {
 			result.Warnings = append(result.Warnings, fmt.Sprintf("%s: %v", task.url, err))
