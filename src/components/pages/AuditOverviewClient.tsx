@@ -103,6 +103,8 @@ export function AuditOverviewClient() {
         }
         secondaryActions={[
           { label: "Issue Report", href: "/audit/issues" },
+          { label: "Duplicate Content", href: "/audit/duplicate-content" },
+          { label: "Search Everywhere", href: "/geo/search-everywhere" },
           { label: "Export CSV", onClick: () => void handleExport("csv"), disabled: !auditReport || exporting },
           { label: "Export PDF", onClick: () => void handleExport("pdf"), disabled: !auditReport || exporting },
           { label: "Export HTML", onClick: () => void handleExport("html"), disabled: !auditReport || exporting },

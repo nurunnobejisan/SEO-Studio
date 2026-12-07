@@ -30,6 +30,7 @@ const ROUTE_SHORTCUTS: Array<{ label: string; subtitle: string; href: string }> 
   { label: "Keyword Matrix", subtitle: "4-step pool allocation and inline matrix", href: "/keywords/matrix" },
   { label: "Content Studio", subtitle: "On-page copy editor and brand validator", href: "/content" },
   { label: "AI & GEO Radar", subtitle: "Schema, entities, and AI search readiness", href: "/geo" },
+  { label: "Search Everywhere Ecosystem", subtitle: "Universal 5-pillar SEO, AEO, GEO, AIO & SXO audit from any URL", href: "/geo/search-everywhere" },
   { label: "AI Visibility Connector", subtitle: "Import and inspect visibility runs", href: "/geo/visibility" },
   { label: "Local Comp-Set Matrix", subtitle: "Benchmark rankings against local competitors", href: "/geo/compset" },
   { label: "Tasks Suite", subtitle: "All On-Page, Technical, Local & Reporting tasks", href: "/tasks" },

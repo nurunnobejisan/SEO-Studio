@@ -74,6 +74,7 @@ export const NAV_SECTIONS: NavSection[] = [
         label: "Site Diagnostics",
         items: [
           { label: "Audit Overview", href: "/audit" },
+          { label: "Search Everywhere", href: "/geo/search-everywhere" },
           { label: "Issue Report", href: "/audit/issues" },
           { label: "Crawled Pages", href: "/audit/pages" },
         ],
@@ -115,6 +116,7 @@ export const NAV_SECTIONS: NavSection[] = [
       {
         label: "Generative Search",
         items: [
+          { label: "Search Everywhere (5-Pillar)", href: "/geo/search-everywhere" },
           { label: "AI & GEO Radar", href: "/geo" },
           { label: "AI Visibility", href: "/geo/visibility" },
           { label: "Local Comp-Set", href: "/geo/compset" },
@@ -212,6 +214,7 @@ const ROUTE_BREADCRUMBS: Record<string, BreadcrumbTrailItem[]> = {
   "/keywords/matrix": [{ label: "Keywords", href: "/keywords" }, { label: "Keyword Matrix" }],
   "/content": [{ label: "Keywords", href: "/keywords" }, { label: "Content Studio" }],
   "/geo": [{ label: "AI & GEO", href: "/geo" }, { label: "Readiness Radar" }],
+  "/geo/search-everywhere": [{ label: "AI & GEO", href: "/geo" }, { label: "Search Everywhere" }],
   "/geo/visibility": [{ label: "AI & GEO", href: "/geo" }, { label: "AI Visibility" }],
   "/geo/compset": [{ label: "AI & GEO", href: "/geo" }, { label: "Local Comp-Set" }],
   "/tasks": [{ label: "Tasks" }],
