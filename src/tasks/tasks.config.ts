@@ -197,6 +197,18 @@ export const TASKS_CONFIG: TaskConfig[] = [
     description: "Generate grounded Hotel, LodgingBusiness, Restaurant, and FAQPage JSON-LD markup.",
   },
   {
+    id: "schema-optimization-deliverable",
+    section: "Technical",
+    name: "Schema Optimization Deliverable",
+    templateId: "GOOGLE_TEMPLATE_SCHEMA_DOC_ID",
+    outputType: "doc",
+    dataSources: ["property", "crawl", "manual_notes"],
+    dependsOn: [],
+    phase: 2,
+    status: "Done",
+    description: "Generate a full page-by-page Schema Optimization deliverable (JSON-LD) grounded to verified site facts.",
+  },
+  {
     id: "site-tech-re-audit-report",
     section: "Technical",
     name: "Site Tech Re-Audit Report",

@@ -13,6 +13,7 @@ import { runInternalKickoffStrategyListTask } from "@/tasks/internal-kickoff-str
 import { runKeywordRankingReportCompSetTask } from "@/tasks/keyword-ranking-report-comp-set";
 import { runKeywordResearchTask } from "@/tasks/keyword-research";
 import { runSchemaMarkupTask } from "@/tasks/schema-markup";
+import { runSchemaOptimizationDeliverableTask } from "@/tasks/schema-optimization-deliverable";
 import { runSeoBaselineAiVisibility } from "@/tasks/seo-baseline-ai-visibility";
 import { runSeoOnlyVisibilityReport } from "@/tasks/seo-only-visibility-report";
 import { runSiteCrawlTask } from "@/tasks/site-crawl";
@@ -42,6 +43,7 @@ export const TASK_RUNNERS: Record<string, TaskRunner> = {
   "sitemap-navigation-optimization": runSitemapNavigationOptimizationTask,
   "duplicate-content-audit": runDuplicateContentAuditTask,
   "schema-markup": runSchemaMarkupTask,
+  "schema-optimization-deliverable": runSchemaOptimizationDeliverableTask,
   "site-tech-re-audit-report": runSiteTechReAuditReportTask,
 
   // Off Page
