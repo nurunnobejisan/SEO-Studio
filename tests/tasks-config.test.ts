@@ -2,11 +2,11 @@ import { describe, expect, it } from "vitest";
 import { getTaskConfig, getTasksBySection, TASK_SECTIONS, TASKS_CONFIG } from "@/tasks/tasks.config";
 
 describe("tasks.config.ts", () => {
-  it("registers all 22 tasks across the 5 required sections", () => {
+  it("registers all 23 tasks across the 5 required sections", () => {
     expect(TASK_SECTIONS).toEqual(["On Page", "Technical", "Off Page", "Local", "Reporting"]);
-    expect(TASKS_CONFIG).toHaveLength(22);
+    expect(TASKS_CONFIG).toHaveLength(23);
     expect(getTasksBySection("On Page")).toHaveLength(8);
-    expect(getTasksBySection("Technical")).toHaveLength(6);
+    expect(getTasksBySection("Technical")).toHaveLength(7);
     expect(getTasksBySection("Off Page")).toHaveLength(4);
     expect(getTasksBySection("Local")).toHaveLength(1);
     expect(getTasksBySection("Reporting")).toHaveLength(3);
@@ -23,9 +23,9 @@ describe("tasks.config.ts", () => {
     }
   });
 
-  it("marks all 22 enterprise tasks as Done and fully implemented", () => {
+  it("marks all 23 enterprise tasks as Done and fully implemented", () => {
     const doneTasks = TASKS_CONFIG.filter((t) => t.status === "Done");
-    expect(doneTasks.length).toBe(22);
+    expect(doneTasks.length).toBe(23);
     expect(doneTasks.map((t) => t.id).sort()).toEqual([
       "ai-seo-visibility-report",
       "backlinking-strategy-execution",
@@ -41,6 +41,7 @@ describe("tasks.config.ts", () => {
       "keyword-ranking-report-comp-set",
       "keyword-research",
       "schema-markup",
+      "schema-optimization-deliverable",
       "seo-baseline-ai-visibility",
       "seo-only-visibility-report",
       "site-crawl",

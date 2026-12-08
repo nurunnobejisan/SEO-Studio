@@ -1,14 +1,14 @@
-/** Static guard for 0009 crawl ingestion / trend / retention PLpgSQL (no live DB in CI). */
+/** Static guard for 0014 crawl ingestion / trend / retention PLpgSQL (no live DB in CI). */
 
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const SQL = readFileSync(
-  new URL("../supabase/migrations/0009_crawl_ingestion_rollups.sql", import.meta.url),
+  new URL("../supabase/migrations/0014_crawl_ingestion_rollups.sql", import.meta.url),
   "utf8",
 );
 
-describe("0009 crawl ingestion rollups migration", () => {
+describe("0014 crawl ingestion rollups migration", () => {
   it("defines the three PLpgSQL routines with strict security settings", () => {
     expect(SQL).toContain("create or replace function public.ingest_crawl_batch(");
     expect(SQL).toContain("create or replace function public.get_workspace_seo_trends(");

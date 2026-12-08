@@ -17,6 +17,9 @@ import {
   runQuickOnPageAudit,
   type QuickAuditReport,
 } from "@/core/tools/quick-audit";
+import { runAudit } from "@/core/auditRunner";
+import type { AuditReport } from "@/core/auditTypes";
+import { exportReportAsJson, exportReportAsMarkdown } from "@/core/reportExporter";
 import { ToolOutputActions } from "./ToolActions";
 
 const SAMPLE_HTML = `<!doctype html>
@@ -61,6 +64,36 @@ export function QuickAuditTool() {
     if (typeof DOMParser === "undefined") return null;
     return runQuickOnPageAudit(htmlInput, { baseUrl: baseUrl.trim() || undefined });
   }, [htmlInput, baseUrl]);
+
+  const [banglaReport, setBanglaReport] = React.useState<AuditReport | null>(null);
+
+  React.useEffect(() => {
+    if (!htmlInput.trim()) {
+      setBanglaReport(null);
+      return;
+    }
+    let cancelled = false;
+    void runAudit({
+      url: baseUrl.trim() || "https://example.com/",
+      source: "web-app",
+      html: htmlInput,
+    }).then((result) => {
+      if (!cancelled) setBanglaReport(result);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [htmlInput, baseUrl]);
+
+  const banglaMarkdownReport = React.useMemo(
+    () => (banglaReport ? exportReportAsMarkdown(banglaReport) : ""),
+    [banglaReport],
+  );
+
+  const banglaJsonReport = React.useMemo(
+    () => (banglaReport ? exportReportAsJson(banglaReport) : ""),
+    [banglaReport],
+  );
 
   const markdownReport = React.useMemo(() => {
     if (!report) return "";
@@ -260,6 +293,96 @@ export function QuickAuditTool() {
                   );
                 })}
               </ul>
+            </PanelCard>
+          )}
+
+          {banglaReport && (
+            <PanelCard
+              title="Bangla & Multilingual SEO / GEO Pack"
+              subtitle="Transparent rules-based and interpretive checks (lang, Bijoy encoding, Unicode NFC, grapheme budgets, hreflang, GEO readiness)."
+              actions={
+                <div className="flex items-center gap-2">
+                  <ToolOutputActions
+                    content={banglaMarkdownReport}
+                    filename="bangla-multilingual-audit.md"
+                    mimeType="text/markdown;charset=utf-8"
+                    copyLabel="Copy MD"
+                    downloadLabel="Download MD"
+                    disabled={!banglaReport}
+                  />
+                  <ToolOutputActions
+                    content={banglaJsonReport}
+                    filename="bangla-multilingual-audit.json"
+                    mimeType="application/json;charset=utf-8"
+                    copyLabel="Copy JSON"
+                    downloadLabel="Download JSON"
+                    disabled={!banglaReport}
+                  />
+                </div>
+              }
+            >
+              {banglaReport.error ? (
+                <InlineAlert
+                  variant="warning"
+                  title={banglaReport.error.code}
+                  description={`${banglaReport.error.message} ${banglaReport.error.suggestedAction}`}
+                />
+              ) : (
+                <div className="space-y-4">
+                  <div className="flex flex-wrap items-center gap-2 text-caption text-text-muted">
+                    <Badge variant="success">Passed: {banglaReport.summary.passed}</Badge>
+                    <Badge variant="error">Failed: {banglaReport.summary.failed}</Badge>
+                    <Badge variant="warning">Warnings: {banglaReport.summary.warnings}</Badge>
+                    <Badge variant="neutral">Rules-based: {banglaReport.summary.rulesBasedCount}</Badge>
+                    <Badge variant="brand">Interpretive: {banglaReport.summary.interpretiveCount}</Badge>
+                  </div>
+
+                  <ul className="space-y-2.5">
+                    {banglaReport.findings.map((finding) => {
+                      const badgeTone =
+                        finding.status === "pass"
+                          ? "success"
+                          : finding.status === "warning"
+                            ? "warning"
+                            : finding.status === "fail"
+                              ? "error"
+                              : "neutral";
+                      const iconStatus = badgeTone === "neutral" ? "notice" : badgeTone;
+                      return (
+                        <li
+                          key={finding.id}
+                          className="rounded-sm border border-border bg-surface-2/40 p-3"
+                        >
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="flex items-start gap-2.5">
+                              <div className="pt-0.5">
+                                <StatusIcon status={iconStatus} />
+                              </div>
+                              <div>
+                                <p className="text-body font-medium text-text">{finding.title}</p>
+                                <p className="text-caption text-text-muted">{finding.evidence}</p>
+                                {finding.status !== "pass" && (
+                                  <p className="mt-1 text-caption text-text">
+                                    <span className="font-medium">Fix:</span> {finding.howToFix}
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+                            <div className="flex shrink-0 items-center gap-2">
+                              <Badge variant={finding.basis === "rules-based" ? "neutral" : "brand"}>
+                                {finding.basis}
+                              </Badge>
+                              <Badge variant={badgeTone}>{finding.status}</Badge>
+                            </div>
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+
+                  <p className="text-caption text-text-muted">{banglaReport.disclaimer}</p>
+                </div>
+              )}
             </PanelCard>
           )}
         </div>

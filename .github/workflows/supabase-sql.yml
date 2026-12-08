@@ -56,6 +56,7 @@ jobs:
           tests/audit-diff-migration.test.ts
           tests/cms-patch-rollback-migration.test.ts
           tests/platform-records-migration.test.ts
+          tests/crawl-ingestion-rollups-migration.test.ts
           tests/platform-runtime-persistence.test.ts
           tests/supabase-persistence-adapter.test.ts
           tests/ephemeral-storage.test.ts

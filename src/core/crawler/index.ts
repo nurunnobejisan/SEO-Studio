@@ -1,5 +1,6 @@
 export * from "./fetcher";
 export * from "./parser";
+export * from "./plpgsql-rollups";
 export * from "./robots";
 export * from "./sitemap";
 export * from "./storage";
