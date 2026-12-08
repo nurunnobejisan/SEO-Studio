@@ -9,6 +9,7 @@
 
 :root {
   color-scheme: light;
+  --font-display: "Space Grotesk", var(--font-geist-sans), system-ui, sans-serif;
 
   --canvas: 244 246 250;
   --surface: 255 255 255;
