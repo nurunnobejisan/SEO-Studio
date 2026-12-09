@@ -22,5 +22,12 @@
     "paths": { "@/*": ["./src/*"] }
   },
   "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts"],
-  "exclude": ["node_modules", "chrome-extension", "source-repo", "banglatau-video"]
+  "exclude": [
+    "node_modules",
+    "chrome-extension",
+    "source-repo",
+    "banglatau-video",
+    "packages/mcp-server",
+    "tests"
+  ]
 }
