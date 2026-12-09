@@ -41,11 +41,24 @@ export const NAV_SECTIONS: NavSection[] = [
     id: "overview",
     label: "Overview",
     icon: LayoutDashboard,
-    href: "/dashboard",
+    href: "/",
     groups: [
       {
         label: "Workspace",
-        items: [{ label: "Dashboard", href: "/dashboard" }],
+        items: [
+          { label: "OpenSEO Dashboard", href: "/" },
+          { label: "SEO Studio Dashboard", href: "/overview" },
+          { label: "Daily Session", href: "/daily-session" },
+        ],
+      },
+      {
+        label: "Free Tools",
+        items: [
+          { label: "Meta Tag Generator", href: "/tools/meta-tags" },
+          { label: "Text / Keyword Counter", href: "/tools/text-counter" },
+          { label: "Basic On-Page Audit", href: "/tools/quick-audit" },
+          { label: "Schema (JSON-LD) Builder", href: "/tools/schema" },
+        ],
       },
     ],
   },
@@ -56,11 +69,20 @@ export const NAV_SECTIONS: NavSection[] = [
     href: "/research/keywords",
     groups: [
       {
-        label: "Search intelligence",
+        label: "OpenSEO Research",
         items: [
           { label: "Keyword Research", href: "/research/keywords" },
           { label: "Domain Overview", href: "/research/domain-overview" },
           { label: "Backlinks", href: "/research/backlinks" },
+        ],
+      },
+      {
+        label: "SEO Studio Research",
+        items: [
+          { label: "Keyword Research", href: "/keywords" },
+          { label: "Keyword Matrix", href: "/keywords/matrix" },
+          { label: "Content Studio", href: "/content" },
+          { label: "Strategy Matrix", href: "/strategy-matrix" },
         ],
       },
     ],
@@ -72,11 +94,20 @@ export const NAV_SECTIONS: NavSection[] = [
     href: "/ai-visibility/prompt-research",
     groups: [
       {
-        label: "AI search",
+        label: "OpenSEO AI Search",
         items: [
           { label: "Prompt Research", href: "/ai-visibility/prompt-research" },
           { label: "Prompt Explorer", href: "/ai-visibility/prompt-explorer" },
           { label: "Prompt Tracking", href: "/ai-visibility/prompt-tracking" },
+        ],
+      },
+      {
+        label: "SEO Studio GEO",
+        items: [
+          { label: "Search Everywhere (5-Pillar)", href: "/geo/search-everywhere" },
+          { label: "AI & GEO Radar", href: "/geo" },
+          { label: "AI Visibility", href: "/geo/visibility" },
+          { label: "Local Comp-Set", href: "/geo/compset" },
         ],
       },
     ],
@@ -88,13 +119,26 @@ export const NAV_SECTIONS: NavSection[] = [
     href: "/my-site/site-audit",
     groups: [
       {
-        label: "Search performance",
+        label: "OpenSEO Search Performance",
         items: [
           { label: "GSC Insights", href: "/my-site/gsc-insights" },
           { label: "Rank Tracking", href: "/my-site/rank-tracking" },
           { label: "Local SEO", href: "/my-site/local-seo" },
           { label: "Saved Keywords", href: "/my-site/saved-keywords" },
           { label: "Site Audit", href: "/my-site/site-audit" },
+        ],
+      },
+      {
+        label: "SEO Studio Audits",
+        items: [
+          { label: "Audit Overview", href: "/audit" },
+          { label: "Issue Report", href: "/audit/issues" },
+          { label: "Crawled Pages", href: "/audit/pages" },
+          { label: "Headings (H1–H6)", href: "/audit/headings" },
+          { label: "Images & Alt Text", href: "/audit/images" },
+          { label: "Duplicate Content", href: "/audit/duplicate-content" },
+          { label: "XML Sitemap", href: "/audit/sitemap" },
+          { label: "Search Console", href: "/search-console" },
         ],
       },
     ],
@@ -106,12 +150,38 @@ export const NAV_SECTIONS: NavSection[] = [
     href: "/ai-tools/reports",
     groups: [
       {
-        label: "Workflows",
+        label: "OpenSEO Workspace",
         items: [
-          { label: "Reports", href: "/ai-tools/reports" },
+          { label: "OpenSEO Reports", href: "/ai-tools/reports" },
           { label: "Context", href: "/ai-tools/context" },
           { label: "Agent Setup", href: "/ai-tools/agent-setup" },
         ],
+      },
+      {
+        label: "SEO Studio Deliverables",
+        items: [
+          { label: "All Deliverables", href: "/reports" },
+          { label: "Pitch Deck (PDF)", href: "/reports/deck" },
+          { label: "Visibility Deck (PPTX)", href: "/reports/pptx" },
+          { label: "Executive Memo", href: "/reports/memo" },
+          { label: "Client Email", href: "/reports/email" },
+          { label: "Run History", href: "/reports/history" },
+        ],
+      },
+      {
+        label: "SEO Studio Tasks",
+        items: [
+          { label: "All Ready Tasks", href: "/tasks" },
+          { label: "On Page", href: "/tasks?section=On+Page" },
+          { label: "Technical", href: "/tasks?section=Technical" },
+          { label: "Off Page", href: "/tasks?section=Off+Page" },
+          { label: "Local", href: "/tasks?section=Local" },
+          { label: "Reporting", href: "/tasks?section=Reporting" },
+        ],
+      },
+      {
+        label: "Templates",
+        items: [{ label: "Templates Catalog", href: "/templates" }],
       },
     ],
   },
@@ -122,11 +192,21 @@ export const NAV_SECTIONS: NavSection[] = [
     href: "/settings/keys",
     groups: [
       {
-        label: "Your workspace",
+        label: "Workspace Settings",
         items: [
           { label: "BYOK Keys & Backup", href: "/settings/keys" },
+          { label: "AI Settings", href: "/settings/ai" },
           { label: "AI Training Rules", href: "/settings/ai-training" },
           { label: "Property Profile", href: "/settings/property" },
+        ],
+      },
+      {
+        label: "Operations & Tools",
+        items: [
+          { label: "Operator Console", href: "/platform" },
+          { label: "Operator Loop", href: "/operator" },
+          { label: "Chrome Extension", href: "/extension" },
+          { label: "Diagnostic Sandbox", href: "/labs", devOnly: true },
         ],
       },
     ],
@@ -134,11 +214,33 @@ export const NAV_SECTIONS: NavSection[] = [
 ];
 
 export function resolveSectionFromPath(pathname: string): NavSectionId {
-  if (pathname.startsWith("/research") || pathname.startsWith("/keywords")) return "research";
+  if (
+    pathname === "/overview" ||
+    pathname === "/dashboard" ||
+    pathname === "/daily-session" ||
+    pathname.startsWith("/tools/")
+  ) return "overview";
+  if (
+    pathname.startsWith("/research") ||
+    pathname.startsWith("/keywords") ||
+    pathname === "/content" ||
+    pathname === "/strategy-matrix"
+  ) return "research";
   if (pathname.startsWith("/ai-visibility") || pathname.startsWith("/geo")) return "visibility";
   if (pathname.startsWith("/my-site") || pathname.startsWith("/audit") || pathname.startsWith("/search-console")) return "my-site";
-  if (pathname.startsWith("/ai-tools") || pathname.startsWith("/reports") || pathname.startsWith("/tasks")) return "ai-tools";
-  if (pathname.startsWith("/settings") || pathname.startsWith("/platform") || pathname.startsWith("/operator") || pathname.startsWith("/labs")) return "settings";
+  if (
+    pathname.startsWith("/ai-tools") ||
+    pathname.startsWith("/reports") ||
+    pathname.startsWith("/tasks") ||
+    pathname.startsWith("/templates")
+  ) return "ai-tools";
+  if (
+    pathname.startsWith("/settings") ||
+    pathname.startsWith("/platform") ||
+    pathname.startsWith("/operator") ||
+    pathname.startsWith("/labs") ||
+    pathname.startsWith("/extension")
+  ) return "settings";
   return "overview";
 }
 
@@ -150,6 +252,7 @@ export interface BreadcrumbTrailItem {
 const ROUTE_BREADCRUMBS: Record<string, BreadcrumbTrailItem[]> = {
   "/": [{ label: "Dashboard" }],
   "/dashboard": [{ label: "Dashboard" }],
+  "/overview": [{ label: "SEO Studio", href: "/overview" }, { label: "Dashboard" }],
   "/research/keywords": [{ label: "Research", href: "/research/keywords" }, { label: "Keyword Research" }],
   "/research/domain-overview": [{ label: "Research", href: "/research/keywords" }, { label: "Domain Overview" }],
   "/research/backlinks": [{ label: "Research", href: "/research/keywords" }, { label: "Backlinks" }],
