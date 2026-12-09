@@ -9,6 +9,7 @@
 
 :root {
   color-scheme: light;
+  --font-display: var(--font-geist-sans);
 
   --canvas: 244 246 250;
   --surface: 255 255 255;

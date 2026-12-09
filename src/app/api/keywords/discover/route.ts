@@ -30,7 +30,7 @@ function linksFromHtml(html: string): string[] {
 export async function POST(req: Request) {
   const parsed = discoverRequestSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {
-    return NextResponse.json({ error: "Invalid discovery request.", issues: parsed.error.issues }, { status: 400 });
+    return NextResponse.json({ error: "Invalid discovery request.", issues: parsed.error.issues }, { status: 400, headers: { "Cache-Control": "no-store, max-age=0" } });
   }
 
   const maxPages = Math.min(parsed.data.maxPages ?? MAX_DISCOVERY_PAGES, MAX_DISCOVERY_PAGES);
@@ -94,10 +94,11 @@ export async function POST(req: Request) {
       success: true,
       pagesCrawled: pages.length,
       candidates,
+      pages: pages.map(({ url, title, headings }) => ({ url, title: title ?? null, headings: headings ?? [] })),
       warnings,
       // Make it explicit in the API response too: no volume or KD is measured.
       metricsUnavailable: true,
-    });
+    }, { headers: { "Cache-Control": "no-store, max-age=0" } });
   } catch (error) {
     const blocked = error instanceof EgressBlockedError || error instanceof UrlValidationError;
     return NextResponse.json(
@@ -105,7 +106,7 @@ export async function POST(req: Request) {
         error: blocked ? (error as Error).message : "Keyword discovery failed.",
         details: blocked ? undefined : (error as Error).message,
       },
-      { status: blocked ? 400 : 500 },
+      { status: blocked ? 400 : 500, headers: { "Cache-Control": "no-store, max-age=0" } },
     );
   }
 }

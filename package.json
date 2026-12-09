@@ -2,6 +2,9 @@
   "name": "seo-studio",
   "version": "3.2.0",
   "private": true,
+  "engines": {
+    "node": "22.x"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -69,6 +72,8 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",
+    "dexie": "^4.4.7",
+    "dexie-react-hooks": "^4.4.0",
     "geist": "^1.9.2",
     "googleapis": "^178.0.0",
     "gsap": "^3.15.1",

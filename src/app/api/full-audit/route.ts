@@ -28,7 +28,7 @@ export async function POST(req: NextRequest) {
       // synthetic/simulated numbers, even when the server has both configured.
       includeGsc: publicAudit ? false : body.includeGsc !== false,
       includeGeo: body.includeGeo !== false,
-      allowSimulated: publicAudit ? false : undefined,
+      allowSimulated: publicAudit || body.allowSimulated === false ? false : undefined,
     });
 
     return NextResponse.json({
