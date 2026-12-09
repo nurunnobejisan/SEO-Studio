@@ -76,6 +76,9 @@ function isCrossOriginWrite(req: NextRequest): boolean {
 
 export async function middleware(req: NextRequest): Promise<NextResponse> {
   const { pathname } = req.nextUrl;
+  const noStoreHeaders: Record<string, string> = pathname.startsWith("/api/openseo/")
+    ? { "Cache-Control": "no-store, max-age=0", Pragma: "no-cache" }
+    : {};
 
   if (!pathname.startsWith("/api/")) {
     const response = NextResponse.next();
@@ -86,7 +89,7 @@ export async function middleware(req: NextRequest): Promise<NextResponse> {
   }
 
   if (isCrossOriginWrite(req)) {
-    return jsonError(403, "cross_origin_blocked", "Cross-origin request blocked.");
+    return jsonError(403, "cross_origin_blocked", "Cross-origin request blocked.", noStoreHeaders);
   }
 
   const requestHeaders = new Headers(req.headers);
@@ -106,6 +109,7 @@ export async function middleware(req: NextRequest): Promise<NextResponse> {
         "X-RateLimit-Limit": String(rule.limit),
         "X-RateLimit-Remaining": "0",
         "X-RateLimit-Reset": String(Math.ceil(result.resetAt / 1000)),
+        ...noStoreHeaders,
       },
     );
   }

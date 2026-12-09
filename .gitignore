@@ -137,3 +137,6 @@ data/daily-session/
 
 # Generated audit output
 output/
+
+# Local-only MCP workspace state; never commit a user's project context.
+.seo-studio/

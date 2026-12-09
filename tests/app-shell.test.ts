@@ -7,14 +7,15 @@ import { TooltipProvider } from "../src/components/ui/tooltip";
 
 describe("Phase 1 — AppShell routing, breadcrumbs, and public footer", () => {
   it("resolves section IDs and breadcrumbs for every top-level route", () => {
-    expect(resolveSectionFromPath("/")).toBe("dashboard");
-    expect(resolveSectionFromPath("/audit/issues")).toBe("audit");
-    expect(resolveSectionFromPath("/search-console")).toBe("audit");
-    expect(resolveSectionFromPath("/keywords/matrix")).toBe("keywords");
-    expect(resolveSectionFromPath("/content")).toBe("keywords");
-    expect(resolveSectionFromPath("/geo/compset")).toBe("geo");
-    expect(resolveSectionFromPath("/tasks")).toBe("tasks");
-    expect(resolveSectionFromPath("/reports/pptx")).toBe("reports");
+    expect(resolveSectionFromPath("/")).toBe("overview");
+    expect(resolveSectionFromPath("/overview")).toBe("overview");
+    expect(resolveSectionFromPath("/audit/issues")).toBe("my-site");
+    expect(resolveSectionFromPath("/search-console")).toBe("my-site");
+    expect(resolveSectionFromPath("/keywords/matrix")).toBe("research");
+    expect(resolveSectionFromPath("/content")).toBe("research");
+    expect(resolveSectionFromPath("/geo/compset")).toBe("visibility");
+    expect(resolveSectionFromPath("/tasks")).toBe("ai-tools");
+    expect(resolveSectionFromPath("/reports/pptx")).toBe("ai-tools");
     expect(resolveSectionFromPath("/settings/ai-training")).toBe("settings");
     expect(resolveSectionFromPath("/operator")).toBe("settings");
     expect(resolveBreadcrumbs("/operator").map((b) => b.label)).toEqual(["Settings", "Operator Loop"]);
@@ -31,12 +32,12 @@ describe("Phase 1 — AppShell routing, breadcrumbs, and public footer", () => {
       "Free Tools",
       "Meta Tag Generator",
     ]);
-    expect(resolveSectionFromPath("/tools/schema")).toBe("dashboard");
+    expect(resolveSectionFromPath("/tools/schema")).toBe("overview");
   });
 
-  it("includes Free Tools group in dashboard nav without devOnly restriction", () => {
-    const dashboard = NAV_SECTIONS.find((s) => s.id === "dashboard");
-    const freeTools = dashboard?.groups.find((g) => g.label === "Free Tools");
+  it("includes Free Tools group in Overview without devOnly restriction", () => {
+    const overview = NAV_SECTIONS.find((s) => s.id === "overview");
+    const freeTools = overview?.groups.find((g) => g.label === "Free Tools");
     expect(freeTools).toBeDefined();
     expect(freeTools?.items.map((i) => i.href)).toEqual([
       "/tools/meta-tags",
@@ -50,20 +51,39 @@ describe("Phase 1 — AppShell routing, breadcrumbs, and public footer", () => {
   it("links the v4 Operator Loop from Settings without devOnly restriction", () => {
     const settings = NAV_SECTIONS.find((s) => s.id === "settings");
     const item = settings?.groups.flatMap((g) => g.items).find((i) => i.href === "/operator");
-    expect(item).toMatchObject({ label: "Operator Loop (v4)", href: "/operator" });
+    expect(item).toMatchObject({ label: "Operator Loop", href: "/operator" });
     expect(item?.devOnly).toBeFalsy();
   });
 
   it("includes every main rail section", () => {
     expect(NAV_SECTIONS.map((s) => s.id)).toEqual([
-      "dashboard",
-      "audit",
-      "keywords",
-      "geo",
-      "tasks",
-      "reports",
+      "overview",
+      "research",
+      "visibility",
+      "my-site",
+      "ai-tools",
       "settings",
     ]);
+  });
+
+  it("keeps the previous SEO Studio routes visible beside OpenSEO modules", () => {
+    const hrefs = NAV_SECTIONS.flatMap((section) =>
+      section.groups.flatMap((group) => group.items.map((item) => item.href))
+    );
+    expect(hrefs).toEqual(expect.arrayContaining([
+      "/overview",
+      "/audit",
+      "/audit/headings",
+      "/keywords",
+      "/keywords/matrix",
+      "/content",
+      "/geo",
+      "/geo/search-everywhere",
+      "/tasks",
+      "/reports/pptx",
+      "/operator",
+      "/extension",
+    ]));
   });
 
   it("renders unified public footer with single product name and owner credit", () => {

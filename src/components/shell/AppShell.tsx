@@ -64,6 +64,7 @@ import {
   type NavSection,
   type NavSectionId,
 } from "./nav-config";
+import { LocalProjectSwitcher } from "./LocalProjectSwitcher";
 import { PropertySwitcher } from "./PropertySwitcher";
 import { getAiStatusPresentation, SidebarStatusFooter } from "./SidebarStatusFooter";
 import { WorkspaceProvider, useWorkspace } from "./WorkspaceContext";
@@ -368,7 +369,11 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
                   {APP_VERSION_LABEL}
                 </span>
               </div>
-              <PropertySwitcher inverted />
+              <LocalProjectSwitcher inverted />
+              <div className="space-y-1">
+                <p className="px-1 text-overline uppercase text-sidebar-text/60">SEO Studio property</p>
+                <PropertySwitcher inverted />
+              </div>
             </div>
 
             <SectionNavContent
@@ -404,7 +409,7 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
               <BrandMark showWordmark={false} />
             </Link>
             <div className="min-w-0">
-              <PropertySwitcher compact />
+              <LocalProjectSwitcher compact />
             </div>
           </div>
 
@@ -512,7 +517,11 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
             </SheetDescription>
           </SheetHeader>
           <div className="flex-1 space-y-5 overflow-y-auto p-4">
-            <PropertySwitcher inverted />
+            <LocalProjectSwitcher inverted />
+            <div className="space-y-1">
+              <p className="px-1 text-overline uppercase text-sidebar-text/60">SEO Studio property</p>
+              <PropertySwitcher inverted />
+            </div>
             <div className="space-y-5">
               {NAV_SECTIONS.map((section) => (
                 <div key={section.id} className="space-y-1.5">

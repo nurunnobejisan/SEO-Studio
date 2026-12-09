@@ -1,21 +1,19 @@
 import {
   LayoutDashboard,
-  ShieldCheck,
-  Hash,
   Sparkles,
-  ListChecks,
-  FileBarChart2,
+  Globe2,
+  Search,
+  Settings2,
   Settings,
   type LucideIcon,
 } from "lucide-react";
 
 export type NavSectionId =
-  | "dashboard"
-  | "audit"
-  | "keywords"
-  | "geo"
-  | "tasks"
-  | "reports"
+  | "overview"
+  | "research"
+  | "visibility"
+  | "my-site"
+  | "ai-tools"
   | "settings";
 
 export interface NavItem {
@@ -40,17 +38,17 @@ export interface NavSection {
 
 export const NAV_SECTIONS: NavSection[] = [
   {
-    id: "dashboard",
-    label: "Dashboard",
+    id: "overview",
+    label: "Overview",
     icon: LayoutDashboard,
     href: "/",
     groups: [
       {
         label: "Workspace",
         items: [
-          { label: "Overview", href: "/" },
-          { label: "Search Console", href: "/search-console" },
-          { label: "Content Studio", href: "/content" },
+          { label: "OpenSEO Dashboard", href: "/" },
+          { label: "SEO Studio Dashboard", href: "/overview" },
+          { label: "Daily Session", href: "/daily-session" },
         ],
       },
       {
@@ -65,56 +63,46 @@ export const NAV_SECTIONS: NavSection[] = [
     ],
   },
   {
-    id: "audit",
-    label: "Website Audit",
-    icon: ShieldCheck,
-    href: "/audit",
+    id: "research",
+    label: "Research",
+    icon: Search,
+    href: "/research/keywords",
     groups: [
       {
-        label: "Site Diagnostics",
+        label: "OpenSEO Research",
         items: [
-          { label: "Audit Overview", href: "/audit" },
-          { label: "Search Everywhere", href: "/geo/search-everywhere" },
-          { label: "Issue Report", href: "/audit/issues" },
-          { label: "Crawled Pages", href: "/audit/pages" },
+          { label: "Keyword Research", href: "/research/keywords" },
+          { label: "Domain Overview", href: "/research/domain-overview" },
+          { label: "Backlinks", href: "/research/backlinks" },
         ],
       },
       {
-        label: "Focused Audits",
-        items: [
-          { label: "Headings (H1–H6)", href: "/audit/headings" },
-          { label: "Images & Alt Text", href: "/audit/images" },
-          { label: "Duplicate Content", href: "/audit/duplicate-content" },
-          { label: "XML Sitemap", href: "/audit/sitemap" },
-          { label: "Search Console", href: "/search-console" },
-        ],
-      },
-    ],
-  },
-  {
-    id: "keywords",
-    label: "Keywords",
-    icon: Hash,
-    href: "/keywords",
-    groups: [
-      {
-        label: "Keyword Strategy",
+        label: "SEO Studio Research",
         items: [
           { label: "Keyword Research", href: "/keywords" },
           { label: "Keyword Matrix", href: "/keywords/matrix" },
           { label: "Content Studio", href: "/content" },
+          { label: "Strategy Matrix", href: "/strategy-matrix" },
         ],
       },
     ],
   },
   {
-    id: "geo",
-    label: "AI & GEO",
+    id: "visibility",
+    label: "AI Visibility",
     icon: Sparkles,
-    href: "/geo",
+    href: "/ai-visibility/prompt-research",
     groups: [
       {
-        label: "Generative Search",
+        label: "OpenSEO AI Search",
+        items: [
+          { label: "Prompt Research", href: "/ai-visibility/prompt-research" },
+          { label: "Prompt Explorer", href: "/ai-visibility/prompt-explorer" },
+          { label: "Prompt Tracking", href: "/ai-visibility/prompt-tracking" },
+        ],
+      },
+      {
+        label: "SEO Studio GEO",
         items: [
           { label: "Search Everywhere (5-Pillar)", href: "/geo/search-everywhere" },
           { label: "AI & GEO Radar", href: "/geo" },
@@ -125,32 +113,52 @@ export const NAV_SECTIONS: NavSection[] = [
     ],
   },
   {
-    id: "tasks",
-    label: "Tasks",
-    icon: ListChecks,
-    href: "/tasks",
+    id: "my-site",
+    label: "My Site",
+    icon: Globe2,
+    href: "/my-site/site-audit",
     groups: [
       {
-        label: "Workflow Sections",
+        label: "OpenSEO Search Performance",
         items: [
-          { label: "All Ready Tasks", href: "/tasks" },
-          { label: "On Page", href: "/tasks?section=On+Page" },
-          { label: "Technical", href: "/tasks?section=Technical" },
-          { label: "Off Page", href: "/tasks?section=Off+Page" },
-          { label: "Local", href: "/tasks?section=Local" },
-          { label: "Reporting", href: "/tasks?section=Reporting" },
+          { label: "GSC Insights", href: "/my-site/gsc-insights" },
+          { label: "Rank Tracking", href: "/my-site/rank-tracking" },
+          { label: "Local SEO", href: "/my-site/local-seo" },
+          { label: "Saved Keywords", href: "/my-site/saved-keywords" },
+          { label: "Site Audit", href: "/my-site/site-audit" },
+        ],
+      },
+      {
+        label: "SEO Studio Audits",
+        items: [
+          { label: "Audit Overview", href: "/audit" },
+          { label: "Issue Report", href: "/audit/issues" },
+          { label: "Crawled Pages", href: "/audit/pages" },
+          { label: "Headings (H1–H6)", href: "/audit/headings" },
+          { label: "Images & Alt Text", href: "/audit/images" },
+          { label: "Duplicate Content", href: "/audit/duplicate-content" },
+          { label: "XML Sitemap", href: "/audit/sitemap" },
+          { label: "Search Console", href: "/search-console" },
         ],
       },
     ],
   },
   {
-    id: "reports",
-    label: "Reports",
-    icon: FileBarChart2,
-    href: "/reports",
+    id: "ai-tools",
+    label: "AI Tools",
+    icon: Settings2,
+    href: "/ai-tools/reports",
     groups: [
       {
-        label: "Deliverables",
+        label: "OpenSEO Workspace",
+        items: [
+          { label: "OpenSEO Reports", href: "/ai-tools/reports" },
+          { label: "Context", href: "/ai-tools/context" },
+          { label: "Agent Setup", href: "/ai-tools/agent-setup" },
+        ],
+      },
+      {
+        label: "SEO Studio Deliverables",
         items: [
           { label: "All Deliverables", href: "/reports" },
           { label: "Pitch Deck (PDF)", href: "/reports/deck" },
@@ -160,21 +168,43 @@ export const NAV_SECTIONS: NavSection[] = [
           { label: "Run History", href: "/reports/history" },
         ],
       },
+      {
+        label: "SEO Studio Tasks",
+        items: [
+          { label: "All Ready Tasks", href: "/tasks" },
+          { label: "On Page", href: "/tasks?section=On+Page" },
+          { label: "Technical", href: "/tasks?section=Technical" },
+          { label: "Off Page", href: "/tasks?section=Off+Page" },
+          { label: "Local", href: "/tasks?section=Local" },
+          { label: "Reporting", href: "/tasks?section=Reporting" },
+        ],
+      },
+      {
+        label: "Templates",
+        items: [{ label: "Templates Catalog", href: "/templates" }],
+      },
     ],
   },
   {
     id: "settings",
     label: "Settings",
     icon: Settings,
-    href: "/settings/ai-training",
+    href: "/settings/keys",
     groups: [
       {
-        label: "Configuration",
+        label: "Workspace Settings",
         items: [
+          { label: "BYOK Keys & Backup", href: "/settings/keys" },
+          { label: "AI Settings", href: "/settings/ai" },
           { label: "AI Training Rules", href: "/settings/ai-training" },
           { label: "Property Profile", href: "/settings/property" },
+        ],
+      },
+      {
+        label: "Operations & Tools",
+        items: [
           { label: "Operator Console", href: "/platform" },
-          { label: "Operator Loop (v4)", href: "/operator" },
+          { label: "Operator Loop", href: "/operator" },
           { label: "Chrome Extension", href: "/extension" },
           { label: "Diagnostic Sandbox", href: "/labs", devOnly: true },
         ],
@@ -184,15 +214,34 @@ export const NAV_SECTIONS: NavSection[] = [
 ];
 
 export function resolveSectionFromPath(pathname: string): NavSectionId {
-  if (pathname.startsWith("/audit") || pathname.startsWith("/search-console")) return "audit";
-  if (pathname.startsWith("/keywords") || pathname.startsWith("/content")) return "keywords";
-  if (pathname.startsWith("/geo")) return "geo";
-  if (pathname.startsWith("/tasks")) return "tasks";
-  if (pathname.startsWith("/reports")) return "reports";
-  if (pathname.startsWith("/settings") || pathname.startsWith("/platform") || pathname.startsWith("/operator") || pathname.startsWith("/labs")) {
-    return "settings";
-  }
-  return "dashboard";
+  if (
+    pathname === "/overview" ||
+    pathname === "/dashboard" ||
+    pathname === "/daily-session" ||
+    pathname.startsWith("/tools/")
+  ) return "overview";
+  if (
+    pathname.startsWith("/research") ||
+    pathname.startsWith("/keywords") ||
+    pathname === "/content" ||
+    pathname === "/strategy-matrix"
+  ) return "research";
+  if (pathname.startsWith("/ai-visibility") || pathname.startsWith("/geo")) return "visibility";
+  if (pathname.startsWith("/my-site") || pathname.startsWith("/audit") || pathname.startsWith("/search-console")) return "my-site";
+  if (
+    pathname.startsWith("/ai-tools") ||
+    pathname.startsWith("/reports") ||
+    pathname.startsWith("/tasks") ||
+    pathname.startsWith("/templates")
+  ) return "ai-tools";
+  if (
+    pathname.startsWith("/settings") ||
+    pathname.startsWith("/platform") ||
+    pathname.startsWith("/operator") ||
+    pathname.startsWith("/labs") ||
+    pathname.startsWith("/extension")
+  ) return "settings";
+  return "overview";
 }
 
 export interface BreadcrumbTrailItem {
@@ -202,6 +251,23 @@ export interface BreadcrumbTrailItem {
 
 const ROUTE_BREADCRUMBS: Record<string, BreadcrumbTrailItem[]> = {
   "/": [{ label: "Dashboard" }],
+  "/dashboard": [{ label: "Dashboard" }],
+  "/overview": [{ label: "SEO Studio", href: "/overview" }, { label: "Dashboard" }],
+  "/research/keywords": [{ label: "Research", href: "/research/keywords" }, { label: "Keyword Research" }],
+  "/research/domain-overview": [{ label: "Research", href: "/research/keywords" }, { label: "Domain Overview" }],
+  "/research/backlinks": [{ label: "Research", href: "/research/keywords" }, { label: "Backlinks" }],
+  "/ai-visibility/prompt-research": [{ label: "AI Visibility", href: "/ai-visibility/prompt-research" }, { label: "Prompt Research" }],
+  "/ai-visibility/prompt-explorer": [{ label: "AI Visibility", href: "/ai-visibility/prompt-research" }, { label: "Prompt Explorer" }],
+  "/ai-visibility/prompt-tracking": [{ label: "AI Visibility", href: "/ai-visibility/prompt-research" }, { label: "Prompt Tracking" }],
+  "/my-site/gsc-insights": [{ label: "My Site", href: "/my-site/site-audit" }, { label: "GSC Insights" }],
+  "/my-site/rank-tracking": [{ label: "My Site", href: "/my-site/site-audit" }, { label: "Rank Tracking" }],
+  "/my-site/local-seo": [{ label: "My Site", href: "/my-site/site-audit" }, { label: "Local SEO" }],
+  "/my-site/saved-keywords": [{ label: "My Site", href: "/my-site/site-audit" }, { label: "Saved Keywords" }],
+  "/my-site/site-audit": [{ label: "My Site", href: "/my-site/site-audit" }, { label: "Site Audit" }],
+  "/ai-tools/reports": [{ label: "AI Tools", href: "/ai-tools/reports" }, { label: "Reports" }],
+  "/ai-tools/context": [{ label: "AI Tools", href: "/ai-tools/reports" }, { label: "Project Context" }],
+  "/ai-tools/agent-setup": [{ label: "AI Tools", href: "/ai-tools/reports" }, { label: "Agent Setup" }],
+  "/settings/keys": [{ label: "Settings", href: "/settings/keys" }, { label: "BYOK Keys & Backup" }],
   "/audit": [{ label: "Website Audit", href: "/audit" }, { label: "Overview" }],
   "/audit/issues": [{ label: "Website Audit", href: "/audit" }, { label: "Issue Report" }],
   "/audit/pages": [{ label: "Website Audit", href: "/audit" }, { label: "Crawled Pages" }],
