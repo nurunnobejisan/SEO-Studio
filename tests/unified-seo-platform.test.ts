@@ -140,9 +140,10 @@ describe("SEO Studio Unified SEO Platform - Multi-Source Integration Suite", () 
       assert.ok(["low", "medium", "high"].includes(impact.riskRating));
     });
 
-    it("lists 20 specialized SEO agents", () => {
+    it("lists 19 specialized SEO agents", () => {
       const agents = getSpecializedAgentsList();
-      assert.equal(agents.length, 20);
+      assert.equal(agents.length, 19);
+      assert.ok(!agents.includes("seo-dataforseo"));
       assert.ok(agents.includes("seo-geo"));
       assert.ok(agents.includes("seo-content"));
       assert.ok(agents.includes("seo-backlinks"));

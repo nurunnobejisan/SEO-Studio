@@ -184,7 +184,7 @@ cp .env.example .env.local     # optional — zero-env deterministic mode works 
 npm run dev                    # http://localhost:3000
 ```
 
-The app starts with **zero API keys**. All rules, pixel budgets, deterministic drafting, hashing embeddings, and public deterministic audits (`/api/full-audit`) work offline without third-party credentials.
+The app starts with **zero API keys**. All rules, pixel budgets, deterministic drafting, hashing embeddings, and public deterministic audits (`/api/full-audit`) work offline without third-party credentials. The browser workspace tools (keyword research, domain overview, link graph, prompt coverage, local signals, saved keywords, and reports) run entirely on built-in native engines (`/api/keywords/discover`, `/api/native-analyze`, `/api/full-audit`) with browser-local project storage; Search Console data comes from official CSV exports imported locally. There is no BYOK key screen and no provider proxy — external SERP/backlink indexes are never fabricated.
 
 ### Run the offline AI model (`seo-studio:9b`) & local gateway
 

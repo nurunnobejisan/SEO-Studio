@@ -68,7 +68,7 @@ npm run geo:drift -- baseline.json current.json --threshold 5
 ## 5. Measure AI visibility
 
 - Generate buyer prompts in hotel or universal mode.
-- Ask each configured provider (BYOK) and store mention/citation results.
+- Ask each self-hosted adapter (own-model → deterministic; no provider keys exist in this build) and store mention/citation results. The browser workspace Prompt Explorer instead runs the zero-key native on-page coverage analyzer (`/api/native-analyze`).
 - `mentioned: false` means measured absence; `mentioned: null` means the
   provider was unavailable.
 - Gaps require at least one real answer. Unmeasured prompts are listed

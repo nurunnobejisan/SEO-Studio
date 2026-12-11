@@ -76,9 +76,7 @@ function isCrossOriginWrite(req: NextRequest): boolean {
 
 export async function middleware(req: NextRequest): Promise<NextResponse> {
   const { pathname } = req.nextUrl;
-  const noStoreHeaders: Record<string, string> = pathname.startsWith("/api/openseo/")
-    ? { "Cache-Control": "no-store, max-age=0", Pragma: "no-cache" }
-    : {};
+  const noStoreHeaders: Record<string, string> = {};
 
   if (!pathname.startsWith("/api/")) {
     const response = NextResponse.next();

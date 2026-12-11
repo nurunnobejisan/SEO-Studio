@@ -4,7 +4,7 @@ import { WorkspaceFeatureClient } from "@/components/open-seo/WorkspaceFeatureCl
 export const metadata: Metadata = {
   title: "SEO Studio Workspace: Audits, Keywords & AI Visibility",
   description:
-    "Browser-local SEO tools for audits, keywords, rankings, Search Console, reports, and AI visibility, with BYOK data for six vertical packs, hotel first.",
+    "Browser-local tools for audits, keywords, Search Console CSV analysis, reports and AI visibility across six vertical packs, hotel first. Native code only.",
 };
 
 export default function Home() {

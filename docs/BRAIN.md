@@ -5,7 +5,7 @@ The brain is a thin interpretation layer over the **measured** audit engine.
 ## Architecture
 - **Audit engine** (`/api/full-audit`, `src/core/full-audit`) produces measured facts + provenance.
 - **GEO engine** (`rules/geo`, `src/rules/geo`, `/api/geo/check`) measures llms.txt, AI-crawler rules, citability and drift.
-- **Visibility tracker** (`src/core/visibility`, `/api/visibility`) asks BYOK provider adapters a fixed buyer-prompt set and records mentions/citations over time.
+- **Visibility tracker** (`src/core/visibility`, `/api/visibility`) runs a fixed buyer-prompt set through the self-hosted deterministic/custom-model adapters and records mentions/citations over time. The browser workspace's Prompt Explorer uses the zero-key native on-page coverage analyzer (`/api/native-analyze`) instead of any provider LLM.
 - **RAG** (`src/core/brain`, `ai/rag`) indexes `docs/`, `templates/`, `rules/`, `data/`, `schemas/`, `shared/` plus curated seed + GEO knowledge chunks.
 - **LLM interpretation** (`src/core/claude.ts`) is optional; when no provider is configured, or a provider fails, the brain returns a deterministic, measured-only summary.
 - **Hard constraint**: the system prompt forbids inventing rankings, volumes, citations, competitor names, fees, or revenue. Unavailable dimensions are reported as unavailable.
