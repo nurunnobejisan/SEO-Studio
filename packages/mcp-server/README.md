@@ -2,11 +2,10 @@
 
 This stdio MCP server keeps project context and saved keywords in the gitignored `.seo-studio/local-mcp.json` file at the repository root by default. It does not use a shared database. Set `SEO_STUDIO_MCP_STATE` to choose another path.
 
-## Setup
+**Zero API keys are required.** Every data tool calls the local SEO-Studio server's built-in native engines over loopback (`SEO_STUDIO_API_BASE`, default `http://localhost:3000`): keyword discovery crawls pages with the self-hosted discovery engine, domain/link/prompt analysis uses the native on-page analyzer, and audits use the deterministic full-audit route. Start the web app first (`npm run dev` at the repo root), then start this server:
 
-1. Copy the root `.env.example` to `.env` and set `DATAFORSEO_API_KEY` and, when using AI visibility, `OPENROUTER_API_KEY`.
-2. From `packages/mcp-server`, run `npm install` and `npm run dev` to start it directly, or `npm run build` and `npm start` for the compiled server.
-3. Add an MCP entry to Claude Code, Cursor, or Antigravity. Replace the path with the absolute path to this checkout:
+1. From `packages/mcp-server`, run `npm install` and `npm run dev` to start it directly, or `npm run build` and `npm start` for the compiled server.
+2. Add an MCP entry to Claude Code, Cursor, or Antigravity. Replace the path with the absolute path to this checkout:
 
 ```json
 {
@@ -22,6 +21,17 @@ This stdio MCP server keeps project context and saved keywords in the gitignored
 }
 ```
 
-The first run creates a local `Default` project. Provider keys are read from the local `.env` and are not written to the MCP workspace file. Provider calls use a fixed upstream host and a short endpoint allowlist. `run_site_audit` calls only an SEO-Studio server on localhost.
+The first run creates a local `Default` project. The MCP workspace file and browser IndexedDB are separate local stores; use the browser workspace's projects-only backup export (Project Context → Workspace backup) to move browser data as JSON.
 
-The MCP workspace file and browser IndexedDB are separate local stores. To move browser workspace data, use Settings → Keys & workspace backup; import the data into the MCP file only through an explicit future sync tool.
+## Tools
+
+| Tool | What it does | Keys needed |
+|---|---|---|
+| `list_projects`, `get_project_context`, `update_project_context`, `save_keywords` | Local project state file | None |
+| `research_keywords` | Native crawl keyword discovery for a domain, saved to the project | None |
+| `analyze_domain`, `get_link_graph` | Live homepage signals / link graph via `/api/native-analyze` | None |
+| `run_site_audit` | Deterministic full audit via `/api/full-audit` | None |
+| `analyze_prompt_coverage` | Deterministic prompt-vs-page coverage via `/api/native-analyze` (no LLM) | None |
+| `generate_seo_report` | JSON summary from local project data | None |
+
+External SERP/backlink indexes and LLM comparisons are deliberately not offered: they require provider APIs, and SEO-Studio never fabricates those metrics.

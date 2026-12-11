@@ -1,13 +1,12 @@
 ---
 name: keyword-research
-description: Discover keyword ideas and refresh provider metrics in a local SEO-Studio project.
+description: Discover keyword ideas from live on-page content in a local SEO-Studio project. Zero API keys.
 ---
 
 # Keyword research
 
 1. Call `list_projects` and `get_project_context` to confirm the project and its domain.
-2. Ask the user for a seed topic and target market if they are not already specified.
-3. Call `research_keywords` once for the seed. Review suggestions before saving more.
-4. Use `get_keyword_metrics` for batches of at most 700 saved terms. Do not send repeated single-keyword requests when a batch will work.
-5. Keep provider-returned values distinct from estimates and do not fill missing volume or difficulty with invented numbers.
-6. Summarize the saved keywords and note that DataForSEO usage may consume the user's account credits.
+2. Ask the user for a seed topic or target domain if not already specified.
+3. Call `research_keywords` with the project domain/URL (and the seed to filter). Review suggestions before saving more.
+4. Saved terms come from native crawl discovery: report them as on-page opportunities. Search volume and difficulty are NOT measured — never invent them.
+5. Summarize the saved keywords with the crawl date. No provider account or credits are involved.
