@@ -135,5 +135,9 @@ data/daily-session/
 .vercel
 .env*
 
+# Agent skills installed via `npx skills add` (see CLAUDE.md / skills-lock.json)
+# Regenerate with: npx skills experimental_install — never commit (41MB+)
+.agents/skills/
+
 # Generated audit output
 output/
