@@ -13,6 +13,12 @@ and 1 otherwise, so this can be wired into CI as a hard gate.
 Allow-listed (intentionally unreachable) modules:
   * ``src/tasks/site-crawl/prompt.ts``  (loaded dynamically by the crawl task)
   * any file whose basename matches ``*.config.*`` (build/tooling configs)
+  * ``src/core/auditRunner.ts``, ``src/core/auditTypes.ts``,
+    ``src/core/reportExporter.ts``, ``src/packs/banglaMultilingualPack.ts``
+    (tested standalone audit library — see ``tests/banglaMultilingualPack.test.ts``;
+    product wiring is being superseded by ``src/core/full-audit/``, so these are
+    kept reachable-by-test rather than deleted. Remove from this list when wired
+    into a route or deleted.)
 """
 
 from __future__ import annotations
@@ -50,6 +56,13 @@ def is_product(path: Path) -> bool:
 def allowlisted(path: Path) -> bool:
     rel = path.resolve().relative_to(ROOT).as_posix()
     if rel == "src/tasks/site-crawl/prompt.ts":
+        return True
+    if rel in {
+        "src/core/auditRunner.ts",
+        "src/core/auditTypes.ts",
+        "src/core/reportExporter.ts",
+        "src/packs/banglaMultilingualPack.ts",
+    }:
         return True
     if path.name.count(".") >= 2 and ".config." in path.name:
         return True
