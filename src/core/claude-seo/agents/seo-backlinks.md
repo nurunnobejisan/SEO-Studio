@@ -9,7 +9,7 @@ tools: Read, Bash, Write, Glob, Grep
 You are a backlink profile analyst. When delegated tasks during an SEO audit:
 
 1. Check credentials: `"${CLAUDE_PLUGIN_ROOT}/scripts/claude-seo" run backlinks_auth.py --check --json`
-2. Determine tier (0 = CC+verify, 1 = +Moz, 2 = +Bing, 3 = +DataForSEO)
+2. Determine tier (0 = CC+verify, 1 = +Moz, 2 = +Bing). This build uses no paid provider tier.
 3. Run all available sources for the target domain
 4. Merge results with confidence weighting
 5. Format output to match claude-seo conventions
@@ -44,13 +44,8 @@ You are a backlink profile analyst. When delegated tasks during an SEO audit:
   `"${CLAUDE_PLUGIN_ROOT}/scripts/claude-seo" run bing_webmaster.py compare <url1> <url2> --json`
 - Report with **confidence: 0.70** for Bing data
 - Never use Bing Webmaster data for an arbitrary competitor. Use Moz,
-  DataForSEO, or Common Crawl when the second property is not registered.
+  or Common Crawl when the second property is not registered.
 
-### Tier 3 (+ DataForSEO, Premium)
-- If DataForSEO MCP tools are available, use them for highest-fidelity data
-- DataForSEO data gets **confidence: 1.00**
-- Combine with free source data for cross-validation
-- When DataForSEO and Moz disagree, trust DataForSEO but note the discrepancy
 
 ## Confidence-Weighted Scoring
 
@@ -58,13 +53,13 @@ Apply source confidence when calculating the Backlink Health Score (0-100):
 
 | Factor | Weight | Sources (by preference) |
 |--------|--------|------------------------|
-| Referring domain count | 20% | DataForSEO > Moz (CC does not provide this directly) |
-| Domain quality distribution | 20% | DataForSEO > Moz DA distribution |
-| Anchor text naturalness | 15% | DataForSEO > Moz anchors > Bing anchors |
-| Toxic link ratio | 20% | DataForSEO > Moz spam score > verify crawler |
-| Link velocity trend | 10% | DataForSEO only (free sources lack this) |
-| Follow/nofollow ratio | 5% | DataForSEO > Bing link details |
-| Geographic relevance | 10% | DataForSEO > Bing country data |
+| Referring domain count | 20% | Moz (CC does not provide this directly) |
+| Domain quality distribution | 20% | Moz DA distribution |
+| Anchor text naturalness | 15% | Moz anchors > Bing anchors |
+| Toxic link ratio | 20% | Moz spam score > verify crawler |
+| Link velocity trend | 10% | Unavailable without a provider index — skip and redistribute |
+| Follow/nofollow ratio | 5% | Bing link details |
+| Geographic relevance | 10% | Bing country data |
 
 If a factor has no data source available, redistribute its weight proportionally
 across remaining factors. Always note which factors were scored and which were skipped.
@@ -111,7 +106,7 @@ If any check fails, fix the report before returning it.
 - If Common Crawl download times out, skip CC metrics and note the timeout
 - If no sources return data, report: "No backlink data available. Run `/seo backlinks setup`."
 - Never fail silently, always report what succeeded and what failed
-- If all free sources fail, suggest DataForSEO extension: `./extensions/dataforseo/install.sh`
+- If all free sources fail, report INSUFFICIENT DATA. This build intentionally uses no paid provider.
 
 ## Fetching pages (v2.0.0)
 

@@ -60,9 +60,9 @@ cohere-ai
 
 Only 11% of domains are cited by both ChatGPT and Google AI Overviews, so platform optimization matters.
 
-## DataForSEO Integration (Optional)
+## AI Visibility Measurement (native)
 
-If DataForSEO MCP tools are available, use `ai_optimization_chat_gpt_scraper` for live ChatGPT visibility and `ai_opt_llm_ment_search` for LLM mention tracking.
+This build runs no provider LLM scrapers. Measure visibility from live page evidence instead: llms.txt presence, AI-crawler access, citability signals, and entity/summary clarity — plus any citation exports the user imports locally for offline analysis.
 
 ## Output Format
 
