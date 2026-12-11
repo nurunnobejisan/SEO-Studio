@@ -1,6 +1,5 @@
 import { z } from "zod";
 import { workspaceDb, type WorkspaceProject } from "./workspace-db";
-import { readByokSettings, saveByokSettings, type ByokSettings } from "./key-vault";
 
 const recordArray = z.array(z.record(z.string(), z.unknown()));
 const backupSchema = z.object({
@@ -23,20 +22,16 @@ const backupSchema = z.object({
   siteAudits: recordArray,
   gscSnapshots: z.array(z.object({ projectId: z.string(), id: z.string() }).passthrough()),
   reports: recordArray,
-  byokSettings: z.object({
-    dataForSeoKey: z.string(),
-    openRouterKey: z.string(),
-    ollamaBaseUrl: z.string(),
-    gscClientId: z.string(),
-    shareProjectContextWithAi: z.boolean().optional(),
-    serpLiveTaskPriceUsd: z.string().optional(),
-  }).optional(),
 });
 
 export type WorkspaceBackup = z.infer<typeof backupSchema>;
-export type WorkspaceTableName = Exclude<keyof WorkspaceBackup, "format" | "version" | "exportedAt" | "activeProjectId" | "byokSettings">;
+export type WorkspaceTableName = Exclude<keyof WorkspaceBackup, "format" | "version" | "exportedAt" | "activeProjectId">;
 
-export async function createWorkspaceBackup(includeKeys = false): Promise<WorkspaceBackup> {
+/**
+ * Projects-only backup. SEO-Studio needs no API keys, so backup files never
+ * contain credential fields; unknown legacy fields are stripped on import.
+ */
+export async function createWorkspaceBackup(): Promise<WorkspaceBackup> {
   const projects = await workspaceDb.projects.toArray();
   const backup = {
     format: "seo-studio-workspace",
@@ -56,11 +51,10 @@ export async function createWorkspaceBackup(includeKeys = false): Promise<Worksp
     gscSnapshots: await workspaceDb.gscSnapshots.toArray(),
     reports: await workspaceDb.reports.toArray(),
   } as unknown as WorkspaceBackup;
-  if (includeKeys) backup.byokSettings = readByokSettings();
   return backup;
 }
 
-export async function importWorkspaceBackup(raw: string, options: { importKeys?: boolean } = {}): Promise<number> {
+export async function importWorkspaceBackup(raw: string): Promise<number> {
   if (raw.length > 25_000_000) throw new Error("Workspace file is too large to import (25 MB maximum).");
   let json: unknown;
   try {
@@ -96,12 +90,11 @@ export async function importWorkspaceBackup(raw: string, options: { importKeys?:
 
   const active = projectIds.has(backup.activeProjectId ?? "") ? backup.activeProjectId! : backup.projects[0]?.id;
   if (active && typeof window !== "undefined") window.localStorage.setItem("seo_studio_active_project_v1", active);
-  if (options.importKeys && backup.byokSettings) saveByokSettings({ ...readByokSettings(), ...(backup.byokSettings as Partial<ByokSettings>) });
   return backup.projects.length;
 }
 
-export async function downloadWorkspaceBackup(includeKeys = false): Promise<void> {
-  const backup = await createWorkspaceBackup(includeKeys);
+export async function downloadWorkspaceBackup(): Promise<void> {
+  const backup = await createWorkspaceBackup();
   const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
