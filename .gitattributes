@@ -90,3 +90,7 @@ tsconfig.tsbuildinfo export-ignore
 # ------------------------------------------------------------------------------
 *.go linguist-detectable=false
 *.sql linguist-detectable=false
+tests/** linguist-detectable=false
+scripts/** linguist-detectable=false
+chrome-extension/** linguist-detectable=false
+*.d.ts linguist-detectable=false
