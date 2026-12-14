@@ -1,6 +1,14 @@
 import type { Metadata } from "next";
 import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
+import { Noto_Sans_Bengali } from "next/font/google";
+
+const notoSansBengali = Noto_Sans_Bengali({
+  subsets: ["bengali", "latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-bengali",
+  display: "swap",
+});
 import { DownloadFeedbackModal } from "@/components/DownloadFeedbackModal";
 import { MotionProvider } from "@/components/motion";
 import { Toaster } from "@/components/ui/toast";
@@ -34,7 +42,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html
       lang="en"
-      className={`${GeistSans.variable} ${GeistMono.variable}`}
+      className={`${GeistSans.variable} ${GeistMono.variable} ${notoSansBengali.variable}`}
       suppressHydrationWarning
     >
       <head>

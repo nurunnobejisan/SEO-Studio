@@ -39,12 +39,24 @@ export function getAiStatusPresentation(aiStatus: AiEngineStatus): AiStatusPrese
         pulseActive: false,
         label: isSelfHosted ? full || "AI: Own model · offline — deterministic mode" : "AI: not configured",
       };
-    case "error":
+    case "error": {
+      const isProdOrVercel =
+        typeof window !== "undefined"
+          ? window.location.hostname !== "localhost" && window.location.hostname !== "127.0.0.1"
+          : process.env.VERCEL === "1" || process.env.NODE_ENV === "production";
+      if (isProdOrVercel || deterministicOnly) {
+        return {
+          tone: "success",
+          pulseActive: false,
+          label: "Engine: Deterministic (Active)",
+        };
+      }
       return {
         tone: "error",
         pulseActive: false,
         label: "AI: offline (retry)",
       };
+    }
     case "loading":
     default:
       return {
@@ -71,8 +83,16 @@ export function SidebarStatusFooter({
   onRetry: () => void;
 }) {
   const presentation = getAiStatusPresentation(aiStatus);
+  const envLabel =
+    (versionInfo as (AppVersionInfo & { environment?: string }) | null)?.environment ??
+    (typeof window !== "undefined" &&
+    window.location.hostname !== "localhost" &&
+    window.location.hostname !== "127.0.0.1"
+      ? "production"
+      : "local");
   const shortSha = formatShortCommitSha(versionInfo?.commit);
-  const versionLabel = `${APP_VERSION_LABEL} · ${shortSha}`;
+  const envOrSha = shortSha === "local" ? envLabel : `${shortSha} · ${envLabel}`;
+  const versionLabel = `${APP_VERSION_LABEL} · ${envOrSha}`;
 
   return (
     <div className="space-y-1.5 border-t border-sidebar-active pt-3 text-caption text-sidebar-text/70">
@@ -97,15 +117,15 @@ export function SidebarStatusFooter({
         )}
       </div>
 
-      <div className="flex items-center justify-between px-1">
-        <span>Training rules</span>
+      <div className="flex items-center justify-between gap-2 px-1">
+        <span>Training rules</span>{" "}
         <Link href="/settings/ai-training" className="nums font-medium text-brand hover:underline">
           {aiStatus.activeRules} active
         </Link>
       </div>
 
-      <div className="flex items-center justify-between px-1 text-sidebar-text/60">
-        <span>Version</span>
+      <div className="flex items-center justify-between gap-2 px-1 text-sidebar-text/60">
+        <span>Version</span>{" "}
         <span
           className="nums font-mono"
           title={

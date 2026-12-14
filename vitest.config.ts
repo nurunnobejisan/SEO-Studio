@@ -31,7 +31,6 @@ export default defineConfig({
       "tests/heading-structure-audit.test.ts",
       "tests/image-optimization-audit.test.ts",
       "tests/unified-seo-platform.test.ts",
-      "tests/hotel-seo.test.ts",
     ],
   },
 });

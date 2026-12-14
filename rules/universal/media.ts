@@ -111,6 +111,7 @@ export const imageOversizeRule: AuditRule = {
   description: `Flag assets wider than ${OVERSIZE_RATIO}x their rendered size.`,
   evaluate({ snapshot }) {
     const issues: AuditIssue[] = [];
+    let missingLiveDom = false;
     for (const image of snapshot.images) {
       if (
         image.width === null ||
@@ -118,6 +119,7 @@ export const imageOversizeRule: AuditRule = {
         image.renderedWidth === undefined ||
         image.renderedWidth <= 0
       ) {
+        missingLiveDom = true;
         continue;
       }
       if (image.width <= image.renderedWidth * OVERSIZE_RATIO) {
@@ -134,6 +136,20 @@ export const imageOversizeRule: AuditRule = {
           imageSrc: image.src,
           recommendedAction: `Serve a variant at ~${image.renderedWidth}px or generate a responsive srcset.`,
           provenance: "measured",
+        })
+      );
+    }
+    if (issues.length === 0 && missingLiveDom && snapshot.images.length > 0) {
+      issues.push(
+        makeIssue({
+          issueId: "iss_img_oversized",
+          category: "media",
+          severity: "low",
+          cmsTargetField: "image_url",
+          currentValue: "Requires live DOM / Browser Extension",
+          selector: "img",
+          recommendedAction:
+            "Run the audit in the Chrome Extension or a live browser DOM to measure renderedWidth vs intrinsic image width.",
         })
       );
     }

@@ -10,6 +10,7 @@ export async function GET() {
     {
       version: APP_VERSION,
       commit: process.env.VERCEL_GIT_COMMIT_SHA ?? "local",
+      environment: process.env.VERCEL_ENV ?? (process.env.NODE_ENV === "production" ? "production" : "local"),
       builtAt: process.env.BUILD_TIMESTAMP ?? FALLBACK_BUILT_AT,
     },
     {
