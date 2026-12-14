@@ -46,7 +46,7 @@ export const NAV_SECTIONS: NavSection[] = [
       {
         label: "Workspace",
         items: [
-          { label: "OpenSEO Dashboard", href: "/" },
+          { label: "Overview Dashboard", href: "/" },
           { label: "SEO Studio Dashboard", href: "/overview" },
           { label: "Daily Session", href: "/daily-session" },
         ],
@@ -69,7 +69,7 @@ export const NAV_SECTIONS: NavSection[] = [
     href: "/research/keywords",
     groups: [
       {
-        label: "OpenSEO Research",
+        label: "Keyword & Market Research",
         items: [
           { label: "Keyword Research", href: "/research/keywords" },
           { label: "Domain Overview", href: "/research/domain-overview" },
@@ -94,7 +94,7 @@ export const NAV_SECTIONS: NavSection[] = [
     href: "/ai-visibility/prompt-research",
     groups: [
       {
-        label: "OpenSEO AI Search",
+        label: "AI Search & GEO",
         items: [
           { label: "Prompt Research", href: "/ai-visibility/prompt-research" },
           { label: "Prompt Explorer", href: "/ai-visibility/prompt-explorer" },
@@ -119,7 +119,7 @@ export const NAV_SECTIONS: NavSection[] = [
     href: "/my-site/site-audit",
     groups: [
       {
-        label: "OpenSEO Search Performance",
+        label: "Search Performance",
         items: [
           { label: "Search Console (CSV)", href: "/my-site/gsc-insights" },
           { label: "Local SEO", href: "/my-site/local-seo" },
@@ -149,9 +149,9 @@ export const NAV_SECTIONS: NavSection[] = [
     href: "/ai-tools/reports",
     groups: [
       {
-        label: "OpenSEO Workspace",
+        label: "Workspace",
         items: [
-          { label: "OpenSEO Reports", href: "/ai-tools/reports" },
+          { label: "Agency Reports", href: "/ai-tools/reports" },
           { label: "Context", href: "/ai-tools/context" },
           { label: "Agent Setup", href: "/ai-tools/agent-setup" },
         ],
