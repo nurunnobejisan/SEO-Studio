@@ -6,7 +6,6 @@ import json
 import re
 import urllib.error
 import urllib.request
-from dataclasses import dataclass
 from typing import Any
 
 AI_CRAWLERS = (
