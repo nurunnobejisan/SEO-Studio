@@ -84,3 +84,9 @@ tests export-ignore
 .gitignore export-ignore
 vitest.config.ts export-ignore
 tsconfig.tsbuildinfo export-ignore
+
+# ------------------------------------------------------------------------------
+# GitHub Linguist (Exclude auxiliary/migration languages from language stats)
+# ------------------------------------------------------------------------------
+*.go linguist-detectable=false
+*.sql linguist-detectable=false
