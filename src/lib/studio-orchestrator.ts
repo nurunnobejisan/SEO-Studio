@@ -69,20 +69,31 @@ function optimizeTitle(current: string, hostname: string, h1: string): string {
   return `${base} | ${brand}`;
 }
 
+function trimToPixelBudget(text: string, maxPx: number): string {
+  if (estimatePixelWidth(text) <= maxPx) return text;
+  const words = text.split(/\s+/);
+  let out = "";
+  for (const w of words) {
+    const candidate = out ? `${out} ${w}` : w;
+    if (estimatePixelWidth(`${candidate}…`) > maxPx) break;
+    out = candidate;
+  }
+  if (!out) {
+    out = text;
+    while (estimatePixelWidth(`${out}…`) > maxPx && out.length > 10) {
+      out = out.slice(0, -1).trim();
+    }
+  }
+  return `${out}…`;
+}
+
 function optimizeDescription(current: string, hostname: string, h1: string): string {
   const base = current || h1 || hostname;
   const px = estimatePixelWidth(base);
-  if (px >= 700 && px <= 910 && current) return current;
-  if (px > 910) {
-    let trimmed = base;
-    while (estimatePixelWidth(`${trimmed}…`) > 910 && trimmed.length > 20) {
-      trimmed = trimmed.slice(0, -1).trim();
-    }
-    return `${trimmed}…`;
-  }
+  if (px >= 700 && px <= 905 && current) return current;
+  if (px > 905) return trimToPixelBudget(base, 905);
   const expanded = `${base}. Explore verified information, structured resources, and direct booking or service details on ${hostname}.`;
-  if (estimatePixelWidth(expanded) <= 910) return expanded;
-  return expanded.slice(0, 150).trim();
+  return trimToPixelBudget(expanded, 905);
 }
 
 function extractTopKeywords(text: string): Array<{ term: string; count: number; densityPct: number }> {
@@ -207,11 +218,17 @@ export async function runOrchestratedStudioAudit(
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ url: normalizedUrl }),
     });
-    const json = (await res.json()) as StudioCrawlResponse;
-    if (!res.ok) {
-      crawlError = json.error ?? `HTTP ${res.status}`;
+    const ct = res.headers.get("content-type") ?? "";
+    if (!ct.includes("application/json")) {
+      const text = await res.text();
+      crawlError = `HTTP ${res.status} from /api/studio-crawl (non-JSON: ${text.slice(0, 80)})`;
     } else {
-      crawl = json;
+      const json = (await res.json()) as StudioCrawlResponse;
+      if (!res.ok) {
+        crawlError = json.error ?? `HTTP ${res.status}`;
+      } else {
+        crawl = json;
+      }
     }
   } catch (err) {
     crawlError = err instanceof Error ? err.message : "Network error";
