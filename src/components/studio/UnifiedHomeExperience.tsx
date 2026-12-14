@@ -1,0 +1,397 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import {
+  CheckCircle2,
+  Download,
+  FileText,
+  Globe,
+  Loader2,
+  Play,
+  RotateCcw,
+  Sparkles,
+} from "lucide-react";
+import {
+  clearActiveUnifiedAuditId,
+  getActiveUnifiedAudit,
+  listUnifiedAudits,
+  type UnifiedAuditSnapshot,
+  type UnifiedAuditStageStatus,
+} from "@/lib/unified-audit-store";
+import {
+  normalizeTargetUrl,
+  runOrchestratedStudioAudit,
+} from "@/lib/studio-orchestrator";
+import { triggerExecutivePdfDownload } from "@/lib/studio-pdf-report";
+
+const SAMPLE_URLS = [
+  { label: "Boutique Hotel", url: "https://panpacific.com" },
+  { label: "Bangla News Portal", url: "https://prothomalo.com" },
+  { label: "SaaS Product", url: "https://vercel.com" },
+];
+
+export function UnifiedHomeExperience() {
+  const [urlInput, setUrlInput] = React.useState("");
+  const [autoPdf, setAutoPdf] = React.useState(false);
+  const [running, setRunning] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+  const [stages, setStages] = React.useState<UnifiedAuditStageStatus[]>([]);
+  const [logs, setLogs] = React.useState<string[]>([]);
+  const [elapsedSec, setElapsedSec] = React.useState(0);
+  const [activeSnapshot, setActiveSnapshot] = React.useState<UnifiedAuditSnapshot | null>(null);
+  const [recentAudits, setRecentAudits] = React.useState<UnifiedAuditSnapshot[]>([]);
+  const [issueFilter, setIssueFilter] = React.useState<"all" | "critical" | "warning" | "passed" | "unavailable">("all");
+
+  React.useEffect(() => {
+    void (async () => {
+      const [active, recent] = await Promise.all([
+        getActiveUnifiedAudit(),
+        listUnifiedAudits(),
+      ]);
+      if (active) setActiveSnapshot(active);
+      setRecentAudits(recent);
+    })();
+  }, []);
+
+  React.useEffect(() => {
+    if (!running) return;
+    const start = Date.now();
+    const timer = window.setInterval(() => {
+      setElapsedSec(Math.floor((Date.now() - start) / 1000));
+    }, 250);
+    return () => window.clearInterval(timer);
+  }, [running]);
+
+  const handleRun = async (target?: string) => {
+    const raw = target ?? urlInput;
+    const normalized = normalizeTargetUrl(raw);
+    if (!normalized) {
+      setError("Enter a valid domain or URL (e.g. https://example.com).");
+      return;
+    }
+    setError(null);
+    setUrlInput(normalized);
+    setRunning(true);
+    setElapsedSec(0);
+    setLogs([]);
+    try {
+      const result = await runOrchestratedStudioAudit(normalized, {
+        onStageUpdate: (next) => setStages(next),
+        onLog: (line) => setLogs((prev) => [...prev.slice(-14), line]),
+      });
+      setActiveSnapshot(result);
+      setRecentAudits(await listUnifiedAudits());
+      if (autoPdf) {
+        triggerExecutivePdfDownload(result);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Audit failed.");
+    } finally {
+      setRunning(false);
+    }
+  };
+
+  const handleReset = () => {
+    clearActiveUnifiedAuditId();
+    setActiveSnapshot(null);
+    setStages([]);
+    setLogs([]);
+    setError(null);
+  };
+
+  const completedCount = stages.filter((s) => s.status === "completed").length;
+  const progressPct = stages.length > 0 ? Math.round((completedCount / stages.length) * 100) : 0;
+
+  if (!activeSnapshot && !running) {
+    return (
+      <div className="mx-auto max-w-4xl space-y-8 py-6">
+        <div className="rounded-2xl border border-border bg-surface p-8 shadow-sm">
+          <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-border bg-canvas px-3 py-1 text-caption text-text/75">
+            <Sparkles className="h-3.5 w-3.5 text-brand" />
+            <span>Zero-Friction Studio Pipeline · Saved locally in browser</span>
+          </div>
+          <h1 className="text-2xl font-semibold tracking-tight text-text sm:text-3xl">
+            Paste any URL to run a complete SEO &amp; GEO Studio audit
+          </h1>
+          <p className="mt-2 max-w-2xl text-sm text-text/70">
+            Runs discovery crawl, 580px/920px SERP pixel budgeting (English &amp; Bangla), JSON-LD intelligence, AI crawler &amp;{" "}
+            <code className="font-mono text-xs">/llms.txt</code> readiness, and compiles an executive PDF report.
+          </p>
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void handleRun();
+            }}
+            className="mt-6 space-y-3"
+          >
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <div className="relative flex-1">
+                <Globe className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-text/50" />
+                <input
+                  type="text"
+                  value={urlInput}
+                  onChange={(e) => setUrlInput(e.target.value)}
+                  placeholder="https://your-website.com"
+                  aria-label="Website URL"
+                  className="w-full rounded-xl border border-border bg-canvas py-3 pl-10 pr-4 text-sm text-text outline-none transition focus:border-brand"
+                />
+              </div>
+              <button
+                type="submit"
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand px-5 py-3 text-sm font-medium text-brand-fg transition hover:opacity-90"
+              >
+                <Play className="h-4 w-4" />
+                <span>Run Complete Studio Audit</span>
+              </button>
+            </div>
+
+            <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-text/70">
+              <input
+                type="checkbox"
+                checked={autoPdf}
+                onChange={(e) => setAutoPdf(e.target.checked)}
+                className="rounded border-border"
+              />
+              <span>Auto-generate &amp; download Detailed PDF when finished</span>
+            </label>
+
+            {error ? <p className="text-xs font-medium text-error">{error}</p> : null}
+          </form>
+
+          <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-border pt-5">
+            <span className="text-xs font-medium text-text/60">Quick-try samples:</span>
+            {SAMPLE_URLS.map((sample) => (
+              <button
+                key={sample.url}
+                type="button"
+                onClick={() => void handleRun(sample.url)}
+                className="rounded-lg border border-border bg-canvas px-3 py-1.5 text-xs font-medium text-text/85 transition hover:border-brand hover:text-brand"
+              >
+                {sample.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {recentAudits.length > 0 ? (
+          <div className="rounded-2xl border border-border bg-surface p-6">
+            <h2 className="text-sm font-semibold text-text">Recent Local Audits</h2>
+            <div className="mt-3 grid gap-3 sm:grid-cols-3">
+              {recentAudits.slice(0, 3).map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setActiveSnapshot(item)}
+                  className="rounded-xl border border-border bg-canvas p-3.5 text-left transition hover:border-brand"
+                >
+                  <div className="truncate text-sm font-medium text-text">{item.hostname}</div>
+                  <div className="mt-1 text-xs text-text/60">
+                    SEO {item.scores.seo} · GEO {item.scores.geo}
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : null}
+
+        <div className="grid gap-3 sm:grid-cols-3">
+          <Link href="/strategy-matrix" className="rounded-xl border border-border bg-surface p-4 transition hover:border-brand">
+            <div className="text-sm font-semibold text-text">Strategy Matrix (78)</div>
+            <div className="mt-1 text-xs text-text/65">Interactive keyword &amp; entity templates</div>
+          </Link>
+          <Link href="/labs" className="rounded-xl border border-border bg-surface p-4 transition hover:border-brand">
+            <div className="text-sm font-semibold text-text">Free SEO Tools</div>
+            <div className="mt-1 text-xs text-text/65">Meta tags, keyword counter, schema builder</div>
+          </Link>
+          <Link href="/extension" className="rounded-xl border border-border bg-surface p-4 transition hover:border-brand">
+            <div className="text-sm font-semibold text-text">Chrome Extension</div>
+            <div className="mt-1 text-xs text-text/65">Live DOM layout &amp; oversized image audit</div>
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mx-auto max-w-6xl space-y-6 py-4">
+      {running ? (
+        <div className="rounded-2xl border border-border bg-surface p-6 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-sm font-semibold text-text">
+              <Loader2 className="h-4 w-4 animate-spin text-brand" />
+              <span>Orchestrating Studio Audit for {urlInput}</span>
+            </div>
+            <span className="font-mono text-xs text-text/60">
+              {progressPct}% · {elapsedSec}s
+            </span>
+          </div>
+          <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-canvas">
+            <div
+              className="h-full bg-brand transition-all duration-300 ease-out"
+              style={{ width: `${progressPct}%` }}
+            />
+          </div>
+          <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+            {stages.map((st) => (
+              <div key={st.id} className="rounded-xl border border-border bg-canvas p-3 text-xs">
+                <div className="flex items-center justify-between gap-2 font-medium text-text">
+                  <span className="truncate">{st.label}</span>
+                  {st.status === "completed" ? (
+                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-500" />
+                  ) : st.status === "running" ? (
+                    <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-brand" />
+                  ) : null}
+                </div>
+                {st.summary ? <div className="mt-1 text-text/60">{st.summary}</div> : null}
+              </div>
+            ))}
+          </div>
+          {logs.length > 0 ? (
+            <div className="mt-3 rounded-xl border border-border bg-canvas p-3 font-mono text-[11px] text-text/75">
+              {logs[logs.length - 1]}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+
+      {activeSnapshot ? (
+        <>
+          <div className="rounded-2xl border border-border bg-surface p-6">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <div className="text-xs font-medium text-text/60">
+                  Unified Master Dashboard · {activeSnapshot.hostname} · {activeSnapshot.latencyMs}ms
+                </div>
+                <h1 className="mt-1 text-xl font-semibold text-text">{activeSnapshot.url}</h1>
+                <div className="mt-1 text-xs text-text/65">
+                  Provenance: {activeSnapshot.provenanceCounts.measured} Measured ·{" "}
+                  {activeSnapshot.provenanceCounts.estimated} Estimated ·{" "}
+                  {activeSnapshot.provenanceCounts.unavailable} Unavailable
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => triggerExecutivePdfDownload(activeSnapshot)}
+                  className="inline-flex items-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-xs font-medium text-brand-fg transition hover:opacity-90"
+                >
+                  <Download className="h-4 w-4" />
+                  <span>Download Detailed PDF Report</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleReset}
+                  className="inline-flex items-center gap-2 rounded-xl border border-border bg-canvas px-4 py-2.5 text-xs font-medium text-text transition hover:border-brand"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  <span>Run New URL</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="mt-5 grid gap-3 sm:grid-cols-4">
+              <div className="rounded-xl border border-border bg-canvas p-4">
+                <div className="text-xs text-text/60">SEO Score</div>
+                <div className="mt-1 text-2xl font-semibold text-text">{activeSnapshot.scores.seo}/100</div>
+              </div>
+              <div className="rounded-xl border border-border bg-canvas p-4">
+                <div className="text-xs text-text/60">GEO / AI Citability</div>
+                <div className="mt-1 text-2xl font-semibold text-text">{activeSnapshot.scores.geo}/100</div>
+              </div>
+              <div className="rounded-xl border border-border bg-canvas p-4">
+                <div className="text-xs text-text/60">Technical Health</div>
+                <div className="mt-1 text-2xl font-semibold text-text">{activeSnapshot.scores.technical}/100</div>
+              </div>
+              <div className="rounded-xl border border-border bg-canvas p-4">
+                <div className="text-xs text-text/60">Schema Coverage</div>
+                <div className="mt-1 text-2xl font-semibold text-text">{activeSnapshot.scores.schema}/100</div>
+              </div>
+            </div>
+          </div>
+
+          <div className="grid gap-6 lg:grid-cols-2">
+            <div className="rounded-2xl border border-border bg-surface p-6">
+              <h2 className="text-sm font-semibold text-text">Google SERP Preview (580px / 920px)</h2>
+              <div
+                className={`mt-4 rounded-xl border border-border bg-canvas p-4 ${
+                  activeSnapshot.serp.isBangla ? "font-[var(--font-bengali)] leading-relaxed" : ""
+                }`}
+              >
+                <div className="text-xs text-text/60">{activeSnapshot.serp.canonical}</div>
+                <div className="mt-1 text-base font-medium text-blue-600 dark:text-blue-400">
+                  {activeSnapshot.serp.title}
+                </div>
+                <div className="mt-1 text-xs text-text/80">{activeSnapshot.serp.description}</div>
+              </div>
+              <div className="mt-3 flex flex-wrap gap-3 text-xs text-text/65">
+                <span>Title: {activeSnapshot.serp.titlePx}px / 580px</span>
+                <span>Description: {activeSnapshot.serp.descriptionPx}px / 920px</span>
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-border bg-surface p-6">
+              <h2 className="text-sm font-semibold text-text">GEO &amp; AI Crawler Readiness</h2>
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                {activeSnapshot.geo.crawlers.map((c) => (
+                  <div key={c.bot} className="flex items-center justify-between rounded-lg border border-border bg-canvas px-3 py-2 text-xs">
+                    <span className="font-mono text-text">{c.bot}</span>
+                    <span className="text-emerald-600 dark:text-emerald-400">{c.status}</span>
+                  </div>
+                ))}
+              </div>
+              <div className="mt-4">
+                <div className="mb-1 flex items-center gap-1.5 text-xs font-medium text-text/75">
+                  <FileText className="h-3.5 w-3.5" />
+                  <span>Auto-Generated /llms.txt Blueprint</span>
+                </div>
+                <pre className="max-h-32 overflow-auto rounded-xl border border-border bg-canvas p-3 font-mono text-[11px] text-text/80">
+                  {activeSnapshot.geo.llmsTxtDraft}
+                </pre>
+              </div>
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-border bg-surface p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-sm font-semibold text-text">Prioritized Issues &amp; Fix Explorer</h2>
+              <div className="flex flex-wrap gap-1.5">
+                {(["all", "critical", "warning", "passed", "unavailable"] as const).map((f) => (
+                  <button
+                    key={f}
+                    type="button"
+                    onClick={() => setIssueFilter(f)}
+                    className={`rounded-lg px-2.5 py-1 text-xs font-medium capitalize ${
+                      issueFilter === f
+                        ? "bg-brand text-brand-fg"
+                        : "border border-border bg-canvas text-text/75"
+                    }`}
+                  >
+                    {f}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="mt-4 space-y-2.5">
+              {activeSnapshot.issues
+                .filter((i) => issueFilter === "all" || i.severity === issueFilter)
+                .map((issue) => (
+                  <div key={issue.id} className="rounded-xl border border-border bg-canvas p-4 text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-semibold text-text">{issue.title}</span>
+                      <span className="rounded-full border border-border px-2 py-0.5 text-[11px] capitalize text-text/75">
+                        {issue.category} · {issue.provenance}
+                      </span>
+                    </div>
+                    <div className="mt-1 text-text/70">Measured: {issue.measured}</div>
+                    <div className="mt-1 text-text/85">Fix: {issue.fix}</div>
+                  </div>
+                ))}
+            </div>
+          </div>
+        </>
+      ) : null}
+    </div>
+  );
+}
