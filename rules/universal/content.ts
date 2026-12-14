@@ -1,3 +1,4 @@
+import { bengaliReadabilityRule } from "./bengali-readability.ts";
 /**
  * Universal Rule Engine — Pillar 2: Content & Semantic Depth
  *
@@ -162,6 +163,7 @@ export const keywordDensityRule: AuditRule = {
 };
 
 export const CONTENT_RULES: AuditRule[] = [
+  bengaliReadabilityRule,
   thinContentRule,
   readabilityRule,
   keywordDensityRule,
