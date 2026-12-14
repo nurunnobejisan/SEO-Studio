@@ -52,7 +52,9 @@ interface StoreShape {
   auditDiffs: AuditDiffRecord[];
 }
 
-const DEFAULT_STORE_PATH = path.join(process.cwd(), ".seo-studio-data", "crawl-store.json");
+const DEFAULT_STORE_PATH = process.env.VERCEL
+  ? path.join("/tmp", ".seo-studio-data", "crawl-store.json")
+  : path.join(process.cwd(), ".seo-studio-data", "crawl-store.json");
 
 function readStore(storePath = DEFAULT_STORE_PATH): StoreShape {
   try {
@@ -62,12 +64,19 @@ function readStore(storePath = DEFAULT_STORE_PATH): StoreShape {
   } catch {
     // ignore corrupt store and reinitialize
   }
-  return { properties: [], crawlRuns: [], pageAudits: [], auditDiffs: [] };
+  return memoryStore ?? { properties: [], crawlRuns: [], pageAudits: [], auditDiffs: [] };
 }
 
+let memoryStore: StoreShape | null = null;
+
 function writeStore(data: StoreShape, storePath = DEFAULT_STORE_PATH): void {
-  fs.mkdirSync(path.dirname(storePath), { recursive: true });
-  fs.writeFileSync(storePath, JSON.stringify(data, null, 2), "utf8");
+  memoryStore = data;
+  try {
+    fs.mkdirSync(path.dirname(storePath), { recursive: true });
+    fs.writeFileSync(storePath, JSON.stringify(data, null, 2), "utf8");
+  } catch {
+    // Read-only filesystem fallback: keep in-memory store
+  }
 }
 
 export function upsertProperty(
