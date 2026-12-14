@@ -1,5 +1,6 @@
-import { V4CommandCenter } from "./V4CommandCenter";
 "use client";
+
+import { V4CommandCenter } from "./V4CommandCenter";
 
 import * as React from "react";
 import Link from "next/link";
