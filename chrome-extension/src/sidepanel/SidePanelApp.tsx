@@ -44,6 +44,12 @@ import { CopyFixedCodeDrawer } from "../components/CopyFixedCodeDrawer";
 import { ExportAuditDropdown } from "../components/ExportAuditDropdown";
 import { UniversalImageAuditCard } from "../components/UniversalImageAuditCard";
 import { UniversalHeadingAuditCard } from "../components/UniversalHeadingAuditCard";
+import {
+  getModeOverride,
+  setModeOverride,
+  resolveEffectiveMode,
+  type ExtensionAuditMode,
+} from "../utils/modeOverrideStore";
 import { LivePageAuditCard } from "../components/LivePageAuditCard";
 import { GeoVisibilityCard } from "../components/GeoVisibilityCard";
 import { CompetitorCompareTab } from "../components/CompetitorCompareTab";
@@ -173,6 +179,30 @@ export function SidePanelApp() {
     ogDescription: "",
     ogImage: "",
   });
+
+  const [modeOverride, setModeOverrideState] = useState<ExtensionAuditMode>("auto");
+
+  useEffect(() => {
+    try {
+      const host = new URL(pageData.url).hostname;
+      getModeOverride(host).then(setModeOverrideState);
+    } catch {
+      setModeOverrideState("auto");
+    }
+  }, [pageData.url]);
+
+  const handleModeChange = async (nextMode: ExtensionAuditMode) => {
+    setModeOverrideState(nextMode);
+    try {
+      const host = new URL(pageData.url).hostname;
+      await setModeOverride(host, nextMode);
+    } catch {
+      // ignore invalid URL
+    }
+  };
+
+  const autoDetectedMode = pageData.siteCategory === "hospitality" ? "hotel" : "universal";
+  const effectiveModeInfo = resolveEffectiveMode(modeOverride, autoDetectedMode);
 
   // State for "Copy Fixed Code" Drawer
   const [fixedDrawer, setFixedDrawer] = useState<{
@@ -692,8 +722,34 @@ export function SidePanelApp() {
                 <div className="flex items-center gap-1.5 truncate">
                   <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
                   <span className="font-semibold text-emerald-300 truncate">
-                    {pageData.siteCategoryLabel || "Universal Site"}
+                    {effectiveModeInfo.mode === "hotel" ? "Hotel Mode" : (pageData.siteCategoryLabel || "Universal Site")}
                   </span>
+                  <span
+                    className={`rounded px-1 py-0.5 text-[8px] font-semibold uppercase tracking-wide ${
+                      effectiveModeInfo.source === "operator-overridden"
+                        ? "bg-amber-500/20 text-amber-300 border border-amber-500/40"
+                        : "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
+                    }`}
+                    title={effectiveModeInfo.source}
+                  >
+                    {effectiveModeInfo.source === "operator-overridden" ? "Overridden" : "Auto"}
+                  </span>
+                </div>
+                <div className="flex items-center gap-1 rounded bg-[#141416] p-0.5 border border-[#27272A]">
+                  {(["auto", "universal", "hotel"] as const).map((m) => (
+                    <button
+                      key={m}
+                      type="button"
+                      onClick={() => handleModeChange(m)}
+                      className={`px-1.5 py-0.5 rounded text-[9px] font-medium capitalize transition ${
+                        modeOverride === m
+                          ? "bg-emerald-600 text-white"
+                          : "text-[#A1A1AA] hover:text-white"
+                      }`}
+                    >
+                      {m}
+                    </button>
+                  ))}
                 </div>
                 <div className="flex items-center gap-2 text-[10px] text-[#A1A1AA]">
                   <span>H1: <strong className="text-white font-mono">{pageData.h1Elements.length}</strong></span>

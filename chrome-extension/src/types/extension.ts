@@ -30,7 +30,13 @@ export interface DetailedImageItem {
   isDecorative: boolean;
   width?: number | null;
   height?: number | null;
+  naturalWidth?: number | null;
+  naturalHeight?: number | null;
+  renderedWidth?: number | null;
+  renderedHeight?: number | null;
   loading?: string;
+  fetchpriority?: string | null;
+  srcset?: string | null;
   format: string;
   issues: string[];
   priority: "High" | "Medium" | "Good";

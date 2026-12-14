@@ -20,6 +20,7 @@ export interface IssueInput {
   selector: string;
   imageSrc?: string;
   recommendedAction: string;
+  provenance?: "measured" | "estimated" | "unavailable";
 }
 
 /** Build a normalized issue, applying safe defaults for CMS patches. */
@@ -38,6 +39,9 @@ export function makeIssue(input: IssueInput): AuditIssue {
   };
   if (input.imageSrc !== undefined) {
     issue.context.imageSrc = input.imageSrc;
+  }
+  if (input.provenance !== undefined) {
+    issue.provenance = input.provenance;
   }
   return issue;
 }

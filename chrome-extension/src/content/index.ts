@@ -321,6 +321,12 @@ function extractComprehensiveImages(category: string, pageTitle: string) {
     let loading = "eager";
     let width: number | null = null;
     let height: number | null = null;
+    let naturalWidth: number | null = null;
+    let naturalHeight: number | null = null;
+    let renderedWidth: number | null = null;
+    let renderedHeight: number | null = null;
+    let fetchpriority: string | null = null;
+    let srcset: string | null = null;
     let isDecorative = false;
 
     if (el.tagName.toLowerCase() === "img") {
@@ -335,8 +341,15 @@ function extractComprehensiveImages(category: string, pageTitle: string) {
       loading = img.getAttribute("loading") || "eager";
       const wAttr = img.getAttribute("width");
       const hAttr = img.getAttribute("height");
-      width = wAttr ? parseInt(wAttr, 10) : img.naturalWidth || null;
-      height = hAttr ? parseInt(hAttr, 10) : img.naturalHeight || null;
+      naturalWidth = img.naturalWidth || null;
+      naturalHeight = img.naturalHeight || null;
+      width = wAttr ? parseInt(wAttr, 10) : naturalWidth;
+      height = hAttr ? parseInt(hAttr, 10) : naturalHeight;
+      const rect = img.getBoundingClientRect();
+      renderedWidth = rect.width > 0 ? Math.round(rect.width) : null;
+      renderedHeight = rect.height > 0 ? Math.round(rect.height) : null;
+      fetchpriority = img.getAttribute("fetchpriority");
+      srcset = img.getAttribute("srcset");
 
       const role = img.getAttribute("role");
       const ariaHidden = img.getAttribute("aria-hidden");
@@ -372,9 +385,17 @@ function extractComprehensiveImages(category: string, pageTitle: string) {
       imagesWithoutAlt++;
       issues.push("Missing Alt Attribute (Fails WCAG 2.2 AA)");
     }
-    if ((width && width > 2000) || (height && height > 2000)) {
+    if (
+      (naturalWidth && renderedWidth && renderedWidth > 0 && naturalWidth > renderedWidth * 1.5) ||
+      (width && width > 2000) ||
+      (height && height > 2000)
+    ) {
       oversizedImages++;
-      issues.push("Oversized Image (>2000px)");
+      issues.push(
+        naturalWidth && renderedWidth && renderedWidth > 0 && naturalWidth > renderedWidth * 1.5
+          ? `Oversized Image (${naturalWidth}px intrinsic vs ${renderedWidth}px rendered)`
+          : "Oversized Image (>2000px)"
+      );
     }
     if (!width || !height) {
       clsRiskCount++;
@@ -410,7 +431,13 @@ function extractComprehensiveImages(category: string, pageTitle: string) {
         isDecorative,
         width,
         height,
+        naturalWidth,
+        naturalHeight,
+        renderedWidth,
+        renderedHeight,
         loading,
+        fetchpriority,
+        srcset,
         format,
         issues,
         priority,

@@ -41,6 +41,7 @@ export interface AuditIssue {
   fixable: boolean;
   /** CMS field the patch should target, or null when no direct field exists. */
   cmsTargetField: string | null;
+  provenance?: "measured" | "estimated" | "unavailable";
   context: AuditIssueContext;
 }
 

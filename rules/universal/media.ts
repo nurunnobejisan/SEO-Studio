@@ -133,6 +133,7 @@ export const imageOversizeRule: AuditRule = {
           selector: `img[src="${shorten(image.src)}"]`,
           imageSrc: image.src,
           recommendedAction: `Serve a variant at ~${image.renderedWidth}px or generate a responsive srcset.`,
+          provenance: "measured",
         })
       );
     }
