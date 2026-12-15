@@ -89,6 +89,6 @@ describe("issue #29 — illustrative example pricing page", () => {
     const dashboardHtml = renderToStaticMarkup(
       createElement(WorkspaceProvider, null, createElement(Home))
     );
-    expect(dashboardHtml).toContain(">Dashboard</h1>");
+    expect(dashboardHtml).toContain("Run Complete Studio Audit");
   });
 });
