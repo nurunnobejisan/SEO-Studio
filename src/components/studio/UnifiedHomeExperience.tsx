@@ -543,6 +543,36 @@ export function UnifiedHomeExperience() {
             </div>
           </div>
 
+          {/* Complete Studio Tool Suite */}
+          <div className="rounded-2xl border border-border bg-surface p-6">
+            <h2 className="text-sm font-semibold text-text">Complete Studio Tool Suite</h2>
+            <div className="mt-3 grid gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
+              {[
+                { href: "/audit", name: "Technical Audit", desc: "Full on-page & header diagnostics" },
+                { href: "/keywords", name: "Keyword Research", desc: "Search intent & entity terms" },
+                { href: "/content", name: "Content & Readability", desc: "Word count, headings & n-grams" },
+                { href: "/geo", name: "GEO & /llms.txt", desc: "AI crawler & citability checks" },
+                { href: "/ai-visibility", name: "AI Visibility", desc: "LLM citation & mention tracking" },
+                { href: "/search-console", name: "Search Console", desc: "GSC CSV performance analysis" },
+                { href: "/crawl", name: "Site Crawler", desc: "Multi-page internal link graph" },
+                { href: "/strategy-matrix", name: "Strategy Matrix (78)", desc: "Vertical keyword templates" },
+                { href: "/labs", name: "Free SEO Tools", desc: "Meta, schema & keyword counter" },
+                { href: "/reports", name: "Executive Reports", desc: "PDF, HTML, CSV & PPTX exports" },
+                { href: "/extension", name: "Chrome Extension", desc: "Live DOM & layout audits" },
+                { href: "/operator", name: "Operator Console", desc: "Workspace & task runs" },
+              ].map((tool) => (
+                <Link
+                  key={tool.href}
+                  href={tool.href}
+                  className="rounded-xl border border-border bg-canvas p-3 text-xs transition hover:border-brand"
+                >
+                  <div className="font-semibold text-text">{tool.name}</div>
+                  <div className="mt-0.5 text-text/65">{tool.desc}</div>
+                </Link>
+              ))}
+            </div>
+          </div>
+
           {/* Multi-Page Crawl Snapshot Table */}
           <div className="rounded-2xl border border-border bg-surface p-6">
             <div className="flex items-center justify-between gap-2">
