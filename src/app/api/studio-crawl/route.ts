@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import { JSDOM } from "jsdom";
 
 export const dynamic = "force-dynamic";
 
@@ -67,73 +66,105 @@ async function fetchWithRedirects(startUrl: string, maxHops = 6) {
   return { finalRes, finalUrl: currentUrl, hops, totalLatencyMs };
 }
 
+function decodeHtmlEntities(str: string): string {
+  return str
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&nbsp;/gi, " ");
+}
+
+function stripTags(html: string): string {
+  return decodeHtmlEntities(html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim());
+}
+
+function getAttr(tag: string, attr: string): string {
+  const re = new RegExp(`\\b${attr}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, "i");
+  const m = tag.match(re);
+  return decodeHtmlEntities((m?.[1] ?? m?.[2] ?? m?.[3] ?? "").trim());
+}
+
 function parsePageHtml(html: string, pageUrl: string) {
-  const dom = new JSDOM(html, { url: pageUrl });
-  const doc = dom.window.document;
+  const titleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+  const title = titleMatch ? stripTags(titleMatch[1]) : "";
 
-  const title = doc.querySelector("title")?.textContent?.trim() ?? "";
-  const description =
-    doc.querySelector('meta[name="description"]')?.getAttribute("content")?.trim() ?? "";
-  const canonical =
-    doc.querySelector('link[rel="canonical"]')?.getAttribute("href")?.trim() ?? "";
-  const robotsMeta =
-    doc.querySelector('meta[name="robots"]')?.getAttribute("content")?.trim() ?? "";
-  const viewport =
-    doc.querySelector('meta[name="viewport"]')?.getAttribute("content")?.trim() ?? "";
-  const lang = doc.documentElement.getAttribute("lang")?.trim() ?? "";
-  const charset =
-    doc.querySelector("meta[charset]")?.getAttribute("charset")?.trim() ??
-    (html.toLowerCase().includes("utf-8") ? "UTF-8" : "");
-  const favicon =
-    doc.querySelector('link[rel="icon"], link[rel="shortcut icon"]')?.getAttribute("href")?.trim() ?? "";
-
-  const headings: Array<{ level: number; text: string; length: number }> = [];
-  doc.querySelectorAll("h1, h2, h3, h4, h5, h6").forEach((el) => {
-    const level = Number(el.tagName.slice(1));
-    const text = el.textContent?.replace(/\s+/g, " ").trim() ?? "";
-    if (text) headings.push({ level, text, length: text.length });
-  });
-
+  let description = "";
+  let robotsMeta = "";
+  let viewport = "";
+  let charset = html.toLowerCase().includes("utf-8") ? "UTF-8" : "";
   const og: Record<string, string> = {};
   const twitter: Record<string, string> = {};
-  doc.querySelectorAll("meta").forEach((m) => {
-    const prop = m.getAttribute("property") ?? "";
-    const name = m.getAttribute("name") ?? "";
-    const content = m.getAttribute("content")?.trim() ?? "";
+
+  const metaTags = html.match(/<meta\b[^>]*>/gi) ?? [];
+  for (const tag of metaTags) {
+    const name = getAttr(tag, "name").toLowerCase();
+    const prop = getAttr(tag, "property").toLowerCase();
+    const content = getAttr(tag, "content");
+    const cs = getAttr(tag, "charset");
+    if (cs) charset = cs;
+    if (name === "description" && content && !description) description = content;
+    if (name === "robots" && content) robotsMeta = content;
+    if (name === "viewport" && content) viewport = content;
     if (prop.startsWith("og:") && content) og[prop] = content;
     if (name.startsWith("twitter:") && content) twitter[name] = content;
-  });
+  }
 
+  let canonical = "";
+  let favicon = "";
   const hreflangs: Array<{ lang: string; href: string }> = [];
-  doc.querySelectorAll('link[rel="alternate"][hreflang]').forEach((el) => {
-    const hl = el.getAttribute("hreflang")?.trim() ?? "";
-    const href = el.getAttribute("href")?.trim() ?? "";
-    if (hl && href) hreflangs.push({ lang: hl, href });
-  });
+  let externalStylesheets = 0;
+
+  const linkTags = html.match(/<link\b[^>]*>/gi) ?? [];
+  for (const tag of linkTags) {
+    const rel = getAttr(tag, "rel").toLowerCase();
+    const href = getAttr(tag, "href");
+    if (rel.includes("canonical") && href && !canonical) canonical = href;
+    if ((rel === "icon" || rel === "shortcut icon") && href && !favicon) favicon = href;
+    if (rel.includes("stylesheet")) externalStylesheets++;
+    const hl = getAttr(tag, "hreflang");
+    if (rel.includes("alternate") && hl && href) hreflangs.push({ lang: hl, href });
+  }
+
+  const htmlTagMatch = html.match(/<html\b[^>]*>/i);
+  const lang = htmlTagMatch ? getAttr(htmlTagMatch[0], "lang") : "";
+
+  const headings: Array<{ level: number; text: string; length: number }> = [];
+  const headingRe = /<h([1-6])\b[^>]*>([\s\S]*?)<\/h\1>/gi;
+  let hm: RegExpExecArray | null;
+  while ((hm = headingRe.exec(html)) !== null) {
+    const text = stripTags(hm[2]);
+    if (text) headings.push({ level: Number(hm[1]), text, length: text.length });
+  }
 
   const jsonLdRaw: string[] = [];
-  doc.querySelectorAll('script[type="application/ld+json"]').forEach((el) => {
-    const txt = el.textContent?.trim();
+  const jsonLdRe = /<script\b[^>]*type\s*=\s*["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi;
+  let jm: RegExpExecArray | null;
+  while ((jm = jsonLdRe.exec(html)) !== null) {
+    const txt = jm[1].trim();
     if (txt) jsonLdRaw.push(txt);
-  });
+  }
 
   const origin = new URL(pageUrl).origin;
   const links: Array<{ href: string; text: string; isInternal: boolean; rel: string }> = [];
-  doc.querySelectorAll("a[href]").forEach((a) => {
-    const rawHref = a.getAttribute("href")?.trim() ?? "";
-    if (!rawHref || rawHref.startsWith("#") || rawHref.startsWith("javascript:")) return;
+  const aRe = /<a\b([^>]*)>([\s\S]*?)<\/a>/gi;
+  let am: RegExpExecArray | null;
+  while ((am = aRe.exec(html)) !== null) {
+    const rawHref = getAttr(am[1], "href");
+    if (!rawHref || rawHref.startsWith("#") || rawHref.startsWith("javascript:")) continue;
     try {
       const abs = new URL(rawHref, pageUrl).toString();
       links.push({
         href: abs,
-        text: a.textContent?.replace(/\s+/g, " ").trim() ?? "",
+        text: stripTags(am[2]),
         isInternal: abs.startsWith(origin),
-        rel: a.getAttribute("rel") ?? "",
+        rel: getAttr(am[1], "rel"),
       });
     } catch {
       // ignore invalid URLs
     }
-  });
+  }
 
   const images: Array<{
     src: string;
@@ -142,41 +173,53 @@ function parsePageHtml(html: string, pageUrl: string) {
     height: string | null;
     loading: string | null;
   }> = [];
-  doc.querySelectorAll("img").forEach((img) => {
-    const src = img.getAttribute("src")?.trim() ?? "";
-    if (!src) return;
+  const imgTags = html.match(/<img\b[^>]*>/gi) ?? [];
+  for (const tag of imgTags) {
+    const src = getAttr(tag, "src");
+    if (!src) continue;
+    let absSrc = src;
+    try {
+      absSrc = new URL(src, pageUrl).toString();
+    } catch {
+      // keep raw
+    }
+    const hasAlt = /\balt\s*=/i.test(tag);
     images.push({
-      src: (() => {
-        try {
-          return new URL(src, pageUrl).toString();
-        } catch {
-          return src;
-        }
-      })(),
-      alt: img.getAttribute("alt"),
-      width: img.getAttribute("width"),
-      height: img.getAttribute("height"),
-      loading: img.getAttribute("loading"),
+      src: absSrc,
+      alt: hasAlt ? getAttr(tag, "alt") : null,
+      width: getAttr(tag, "width") || null,
+      height: getAttr(tag, "height") || null,
+      loading: getAttr(tag, "loading") || null,
     });
-  });
+  }
 
-  const headScripts = doc.querySelectorAll("head script[src]:not([async]):not([defer])").length;
-  const externalStylesheets = doc.querySelectorAll('link[rel="stylesheet"]').length;
+  const headMatch = html.match(/<head\b[^>]*>([\s\S]*?)<\/head>/i);
+  const headHtml = headMatch?.[1] ?? "";
+  const headBlockingScripts = (headHtml.match(/<script\b[^>]*\bsrc\s*=/gi) ?? []).filter(
+    (t) => !/\b(async|defer)\b/i.test(t)
+  ).length;
+
   const thirdPartyDomains = new Set<string>();
-  doc.querySelectorAll("script[src], link[href]").forEach((el) => {
-    const u = el.getAttribute("src") ?? el.getAttribute("href") ?? "";
+  const srcOrHref = html.match(/<(?:script|link)\b[^>]*>/gi) ?? [];
+  for (const tag of srcOrHref) {
+    const u = getAttr(tag, "src") || getAttr(tag, "href");
+    if (!u) continue;
     try {
       const parsed = new URL(u, pageUrl);
       if (parsed.origin !== origin) thirdPartyDomains.add(parsed.hostname);
     } catch {
       // ignore
     }
-  });
+  }
 
-  doc.querySelectorAll("script, style, noscript, svg").forEach((el) => el.remove());
-  const fullText = doc.body?.textContent?.replace(/\s+/g, " ").trim() ?? "";
-  const mainEl = doc.querySelector("main, article") ?? doc.body;
-  const mainText = mainEl?.textContent?.replace(/\s+/g, " ").trim() ?? "";
+  const bodyMatch = html.match(/<body\b[^>]*>([\s\S]*?)<\/body>/i);
+  const bodyHtml = bodyMatch?.[1] ?? html;
+  const cleanedBody = bodyHtml
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, " ")
+    .replace(/<noscript\b[^>]*>[\s\S]*?<\/noscript>/gi, " ")
+    .replace(/<svg\b[^>]*>[\s\S]*?<\/svg>/gi, " ");
+  const fullText = stripTags(cleanedBody);
 
   return {
     title,
@@ -195,12 +238,12 @@ function parsePageHtml(html: string, pageUrl: string) {
     links,
     images,
     perf: {
-      headBlockingScripts: headScripts,
+      headBlockingScripts,
       externalStylesheets,
       thirdPartyDomainCount: thirdPartyDomains.size,
     },
     fullText,
-    mainText,
+    mainText: fullText,
   };
 }
 
