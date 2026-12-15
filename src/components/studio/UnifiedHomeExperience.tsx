@@ -390,6 +390,84 @@ export function UnifiedHomeExperience() {
                 ))}
             </div>
           </div>
+
+          {/* Structured Data (JSON-LD) & Content / Keywords */}
+          <div className="grid gap-6 lg:grid-cols-2">
+            <div className="rounded-2xl border border-border bg-surface p-6">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-sm font-semibold text-text">Structured Data (JSON-LD)</h2>
+                <span className="rounded-full border border-border px-2 py-0.5 text-[11px] text-text/75">
+                  {activeSnapshot.schema.detectedTypes.length > 0
+                    ? activeSnapshot.schema.detectedTypes.join(", ")
+                    : "None detected"}
+                </span>
+              </div>
+              <pre className="mt-3 max-h-56 overflow-auto rounded-xl border border-border bg-canvas p-3 font-mono text-[11px] text-text/80">
+                {activeSnapshot.schema.recommendedJsonLd}
+              </pre>
+            </div>
+
+            <div className="rounded-2xl border border-border bg-surface p-6">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-sm font-semibold text-text">Content &amp; Top Keywords</h2>
+                <span className="text-xs text-text/65">
+                  {activeSnapshot.content.wordCount} words · ~{activeSnapshot.content.readingTimeMin} min read
+                </span>
+              </div>
+              <div className="mt-3 max-h-56 overflow-auto rounded-xl border border-border bg-canvas">
+                <table className="w-full text-left text-xs">
+                  <thead className="border-b border-border bg-surface/60 text-text/70">
+                    <tr>
+                      <th className="px-3 py-2 font-medium">Keyword</th>
+                      <th className="px-3 py-2 font-medium">Count</th>
+                      <th className="px-3 py-2 font-medium">Density</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {activeSnapshot.content.topKeywords.slice(0, 10).map((kw) => (
+                      <tr key={kw.term}>
+                        <td className="px-3 py-1.5 font-medium text-text">{kw.term}</td>
+                        <td className="px-3 py-1.5 font-mono text-text/75">{kw.count}</td>
+                        <td className="px-3 py-1.5 font-mono text-text/75">{kw.densityPct.toFixed(2)}%</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          {/* Multi-Page Crawl Snapshot Table */}
+          <div className="rounded-2xl border border-border bg-surface p-6">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-sm font-semibold text-text">Multi-Page Crawl Snapshot</h2>
+              <span className="text-xs text-text/65">{activeSnapshot.crawlRows.length} pages crawled</span>
+            </div>
+            <div className="mt-3 overflow-x-auto rounded-xl border border-border bg-canvas">
+              <table className="w-full text-left text-xs">
+                <thead className="border-b border-border bg-surface/60 text-text/70">
+                  <tr>
+                    <th className="px-3 py-2 font-medium">URL</th>
+                    <th className="px-3 py-2 font-medium">Status</th>
+                    <th className="px-3 py-2 font-medium">Title</th>
+                    <th className="px-3 py-2 font-medium">Words</th>
+                    <th className="px-3 py-2 font-medium">Issues</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {activeSnapshot.crawlRows.map((row) => (
+                    <tr key={row.url}>
+                      <td className="max-w-[220px] truncate px-3 py-2 font-mono text-text/85">{row.url}</td>
+                      <td className="px-3 py-2 font-mono text-text">{row.status}</td>
+                      <td className="max-w-[240px] truncate px-3 py-2 text-text/80">{row.title}</td>
+                      <td className="px-3 py-2 font-mono text-text/75">{row.wordCount}</td>
+                      <td className="px-3 py-2 font-mono text-text/75">{row.issueCount}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
         </>
       ) : null}
     </div>
