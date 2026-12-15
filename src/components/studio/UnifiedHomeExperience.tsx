@@ -23,7 +23,7 @@ import {
   normalizeTargetUrl,
   runOrchestratedStudioAudit,
 } from "@/lib/studio-orchestrator";
-import { triggerExecutivePdfDownload } from "@/lib/studio-pdf-report";
+import { buildExecutivePdfHtml, triggerExecutivePdfDownload } from "@/lib/studio-pdf-report";
 
 const SAMPLE_URLS = [
   { label: "Boutique Hotel", url: "https://panpacific.com" },
@@ -279,6 +279,37 @@ export function UnifiedHomeExperience() {
                 >
                   <Download className="h-4 w-4" />
                   <span>Download Detailed PDF Report</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const html = buildExecutivePdfHtml(activeSnapshot);
+                    const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement("a");
+                    a.href = url;
+                    a.download = `${activeSnapshot.hostname}-seo-geo-report.html`;
+                    a.click();
+                    URL.revokeObjectURL(url);
+                  }}
+                  className="inline-flex items-center gap-2 rounded-xl border border-border bg-canvas px-3.5 py-2.5 text-xs font-medium text-text transition hover:border-brand"
+                >
+                  <span>HTML Report</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const blob = new Blob([JSON.stringify(activeSnapshot, null, 2)], { type: "application/json" });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement("a");
+                    a.href = url;
+                    a.download = `${activeSnapshot.hostname}-audit-data.json`;
+                    a.click();
+                    URL.revokeObjectURL(url);
+                  }}
+                  className="inline-flex items-center gap-2 rounded-xl border border-border bg-canvas px-3.5 py-2.5 text-xs font-medium text-text transition hover:border-brand"
+                >
+                  <span>Raw JSON</span>
                 </button>
                 <button
                   type="button"
