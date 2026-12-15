@@ -323,22 +323,42 @@ export function UnifiedHomeExperience() {
             </div>
 
             <div className="mt-5 grid gap-3 sm:grid-cols-4">
-              <div className="rounded-xl border border-border bg-canvas p-4">
-                <div className="text-xs text-text/60">SEO Score</div>
-                <div className="mt-1 text-2xl font-semibold text-text">{activeSnapshot.scores.seo}/100</div>
-              </div>
-              <div className="rounded-xl border border-border bg-canvas p-4">
-                <div className="text-xs text-text/60">GEO / AI Citability</div>
-                <div className="mt-1 text-2xl font-semibold text-text">{activeSnapshot.scores.geo}/100</div>
-              </div>
-              <div className="rounded-xl border border-border bg-canvas p-4">
-                <div className="text-xs text-text/60">Technical Health</div>
-                <div className="mt-1 text-2xl font-semibold text-text">{activeSnapshot.scores.technical}/100</div>
-              </div>
-              <div className="rounded-xl border border-border bg-canvas p-4">
-                <div className="text-xs text-text/60">Schema Coverage</div>
-                <div className="mt-1 text-2xl font-semibold text-text">{activeSnapshot.scores.schema}/100</div>
-              </div>
+              {[
+                { label: "SEO Score", val: activeSnapshot.scores.seo },
+                { label: "GEO / AI Citability", val: activeSnapshot.scores.geo },
+                { label: "Technical Health", val: activeSnapshot.scores.technical },
+                { label: "Schema Coverage", val: activeSnapshot.scores.schema },
+              ].map((sc) => {
+                const r = 18;
+                const circ = 2 * Math.PI * r;
+                const offset = circ - (Math.max(0, Math.min(100, sc.val)) / 100) * circ;
+                return (
+                  <div
+                    key={sc.label}
+                    className="flex items-center justify-between rounded-xl border border-border bg-canvas p-4 transition-all duration-300 ease-out hover:-translate-y-0.5 hover:border-brand/50 hover:shadow-md"
+                  >
+                    <div>
+                      <div className="text-xs text-text/60">{sc.label}</div>
+                      <div className="mt-1 text-2xl font-semibold text-text">{sc.val}/100</div>
+                    </div>
+                    <svg className="h-12 w-12 -rotate-90" viewBox="0 0 44 44" aria-hidden="true">
+                      <circle cx="22" cy="22" r={r} fill="none" stroke="currentColor" strokeWidth="4" className="text-border" />
+                      <circle
+                        cx="22"
+                        cy="22"
+                        r={r}
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="4"
+                        strokeLinecap="round"
+                        strokeDasharray={circ}
+                        strokeDashoffset={offset}
+                        className="text-brand transition-all duration-700 ease-out"
+                      />
+                    </svg>
+                  </div>
+                );
+              })}
             </div>
           </div>
 
@@ -401,12 +421,21 @@ export function UnifiedHomeExperience() {
                   items: ["Search intent match", "Latency & CWV signals", "Scannable content", "Agent-friendly UX"],
                 },
               ].map((pillar) => (
-                <div key={pillar.code} className="rounded-xl border border-border bg-canvas p-4">
+                <div
+                  key={pillar.code}
+                  className="rounded-xl border border-border bg-canvas p-4 transition-all duration-300 ease-out hover:-translate-y-0.5 hover:border-brand/50 hover:shadow-md"
+                >
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold tracking-wide text-brand">{pillar.code}</span>
                     <span className="font-mono text-xs font-semibold text-text">{pillar.score}/100</span>
                   </div>
-                  <div className="mt-1 text-[11px] font-medium text-text/80">{pillar.q}</div>
+                  <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-surface">
+                    <div
+                      className="h-full rounded-full bg-brand transition-all duration-700 ease-out"
+                      style={{ width: `${Math.max(0, Math.min(100, pillar.score))}%` }}
+                    />
+                  </div>
+                  <div className="mt-2 text-[11px] font-medium text-text/80">{pillar.q}</div>
                   <ul className="mt-2 space-y-1 text-[11px] text-text/65">
                     {pillar.items.map((it) => (
                       <li key={it}>• {it}</li>
