@@ -311,6 +311,81 @@ export function UnifiedHomeExperience() {
             </div>
           </div>
 
+          {/* Search Everywhere Ecosystem (SEO · AEO · GEO · AIO · SXO) */}
+          <div className="rounded-2xl border border-border bg-surface p-6">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-semibold text-text">
+                  Search Everywhere Ecosystem (SEO · AEO · GEO · AIO · SXO)
+                </h2>
+                <p className="mt-0.5 text-xs text-text/65">
+                  All 5 search &amp; AI discovery pillars mapped from {activeSnapshot.hostname}
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2 text-xs">
+                <Link href="/labs" className="rounded-lg border border-border bg-canvas px-2.5 py-1 hover:border-brand">
+                  Free Tools
+                </Link>
+                <Link href="/strategy-matrix" className="rounded-lg border border-border bg-canvas px-2.5 py-1 hover:border-brand">
+                  Strategy Matrix
+                </Link>
+                <Link href="/ai-visibility" className="rounded-lg border border-border bg-canvas px-2.5 py-1 hover:border-brand">
+                  AI Visibility
+                </Link>
+                <Link href="/crawl" className="rounded-lg border border-border bg-canvas px-2.5 py-1 hover:border-brand">
+                  Deep Crawl
+                </Link>
+              </div>
+            </div>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+              {[
+                {
+                  code: "SEO",
+                  q: "Can people find you?",
+                  score: activeSnapshot.scores.seo,
+                  items: ["Technical health", "On-page optimization", "Topical authority", "Canonical & links"],
+                },
+                {
+                  code: "AEO",
+                  q: "Can your content answer?",
+                  score: Math.round((activeSnapshot.scores.seo + activeSnapshot.scores.geo) / 2),
+                  items: ["Direct answers", "Conversational queries", "Featured snippets", "Question-led content"],
+                },
+                {
+                  code: "GEO",
+                  q: "Does AI recommend you?",
+                  score: activeSnapshot.scores.geo,
+                  items: ["AI citations", "Brand facts", "/llms.txt readiness", "Entity clarity"],
+                },
+                {
+                  code: "AIO",
+                  q: "Can AI read your content?",
+                  score: activeSnapshot.scores.schema,
+                  items: ["AI crawler access", "Machine-readable data", "JSON-LD schema", "Content hierarchy"],
+                },
+                {
+                  code: "SXO",
+                  q: "Can users complete goals?",
+                  score: activeSnapshot.scores.technical,
+                  items: ["Search intent match", "Latency & CWV signals", "Scannable content", "Agent-friendly UX"],
+                },
+              ].map((pillar) => (
+                <div key={pillar.code} className="rounded-xl border border-border bg-canvas p-4">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold tracking-wide text-brand">{pillar.code}</span>
+                    <span className="font-mono text-xs font-semibold text-text">{pillar.score}/100</span>
+                  </div>
+                  <div className="mt-1 text-[11px] font-medium text-text/80">{pillar.q}</div>
+                  <ul className="mt-2 space-y-1 text-[11px] text-text/65">
+                    {pillar.items.map((it) => (
+                      <li key={it}>• {it}</li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          </div>
+
           <div className="grid gap-6 lg:grid-cols-2">
             <div className="rounded-2xl border border-border bg-surface p-6">
               <h2 className="text-sm font-semibold text-text">Google SERP Preview (580px / 920px)</h2>
