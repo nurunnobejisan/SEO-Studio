@@ -23,7 +23,7 @@ SKIP_DIRS = {
     "build",
     "coverage",
     "dist",
-    "node_modules",
+    "node_modules", "synced-modules",
     "output",
     "vendor",
 }
