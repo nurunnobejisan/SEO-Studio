@@ -46,6 +46,7 @@ export function UnifiedHomeExperience() {
   const [compLoading, setCompLoading] = React.useState(false);
   const [selectedPillar, setSelectedPillar] = React.useState<string | null>(null);
   const [psiLoading, setPsiLoading] = React.useState(false);
+  const [agencyName, setAgencyName] = React.useState("SEO & GEO Studio");
   const [compResult, setCompResult] = React.useState<{ url: string; seo: number; geo: number; words: number; titlePx: number } | null>(null);
 
   React.useEffect(() => {
@@ -277,6 +278,14 @@ export function UnifiedHomeExperience() {
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-2">
+                <input
+                  type="text"
+                  value={agencyName}
+                  onChange={(e) => setAgencyName(e.target.value)}
+                  placeholder="Agency Brand Name"
+                  aria-label="Agency Brand Name"
+                  className="rounded-xl border border-border bg-canvas px-3 py-2 text-xs text-text outline-none focus:border-brand"
+                />
                 <button
                   type="button"
                   onClick={() => triggerExecutivePdfDownload(activeSnapshot)}
@@ -1167,7 +1176,7 @@ export function UnifiedHomeExperience() {
               <div>
                 <h2 className="text-sm font-semibold text-text">Reporting &amp; Exports</h2>
                 <p className="mt-0.5 text-xs text-text/65">
-                  Export complete audit findings for {activeSnapshot.hostname} in PDF, standalone HTML, or JSON.
+                  White-label agency brand &amp; export complete audit findings for {activeSnapshot.hostname}.
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
