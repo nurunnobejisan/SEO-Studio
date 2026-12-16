@@ -993,6 +993,20 @@ export function SidePanelApp() {
                   <span className="text-[10px] font-bold uppercase tracking-wider text-[#A1A1AA]">
                     KPI Metrics &amp; Micro-Gauges
                   </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      chrome.tabs?.query({ active: true, currentWindow: true }, (tabs) => {
+                        const tabId = tabs[0]?.id;
+                        if (tabId) {
+                          chrome.tabs.sendMessage(tabId, { type: "TOGGLE_DOM_OVERLAY" });
+                        }
+                      });
+                    }}
+                    className="rounded-md border border-emerald-500/40 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-300 hover:bg-emerald-500/20"
+                  >
+                    Highlight Page
+                  </span>
                   <span
                     className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[10px] font-semibold tracking-wide uppercase ${
                       scores.overall >= 90

@@ -1615,3 +1615,55 @@ if (isTopLevelWindow() && !(window as any).__SEO_STUDIO_SPA_HOOKS__) {
   })();
 }
 
+
+// --- Live DOM Issue Overlay & Scan Animation ---
+let seoOverlayActive = false;
+
+chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+  if (msg?.type === "TOGGLE_DOM_OVERLAY") {
+    seoOverlayActive = !seoOverlayActive;
+    const styleId = "seo-studio-dom-overlay-style";
+    document.getElementById(styleId)?.remove();
+    document.querySelectorAll(".seo-studio-issue-badge").forEach((el) => el.remove());
+
+    if (seoOverlayActive) {
+      const style = document.createElement("style");
+      style.id = styleId;
+      style.textContent = `
+        @keyframes seoStudioShake {
+          0%, 100% { transform: translateX(0); }
+          20% { transform: translateX(-4px); }
+          40% { transform: translateX(4px); }
+          60% { transform: translateX(-3px); }
+          80% { transform: translateX(3px); }
+        }
+        body.seo-studio-scanning { animation: seoStudioShake 0.45s ease-in-out; }
+        .seo-studio-issue-missing-alt { outline: 3px solid #ef4444 !important; outline-offset: 2px; }
+        .seo-studio-issue-empty-link { outline: 2px dashed #f59e0b !important; outline-offset: 2px; }
+        .seo-studio-issue-h1 { outline: 2px solid #10b981 !important; outline-offset: 2px; }
+      `;
+      document.head.appendChild(style);
+      document.body.classList.add("seo-studio-scanning");
+      setTimeout(() => document.body.classList.remove("seo-studio-scanning"), 500);
+
+      document.querySelectorAll("img").forEach((img) => {
+        if (!img.getAttribute("alt")?.trim()) {
+          img.classList.add("seo-studio-issue-missing-alt");
+        }
+      });
+      document.querySelectorAll("a").forEach((a) => {
+        if (!a.textContent?.trim() && !a.getAttribute("aria-label")?.trim()) {
+          a.classList.add("seo-studio-issue-empty-link");
+        }
+      });
+      document.querySelectorAll("h1").forEach((h1) => {
+        h1.classList.add("seo-studio-issue-h1");
+      });
+    } else {
+      document.querySelectorAll(".seo-studio-issue-missing-alt, .seo-studio-issue-empty-link, .seo-studio-issue-h1").forEach((el) => {
+        el.classList.remove("seo-studio-issue-missing-alt", "seo-studio-issue-empty-link", "seo-studio-issue-h1");
+      });
+    }
+    sendResponse({ active: seoOverlayActive });
+  }
+});
