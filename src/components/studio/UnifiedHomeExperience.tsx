@@ -42,6 +42,9 @@ export function UnifiedHomeExperience() {
   const [activeSnapshot, setActiveSnapshot] = React.useState<UnifiedAuditSnapshot | null>(null);
   const [recentAudits, setRecentAudits] = React.useState<UnifiedAuditSnapshot[]>([]);
   const [issueFilter, setIssueFilter] = React.useState<"all" | "critical" | "warning" | "passed" | "unavailable">("all");
+  const [compUrl, setCompUrl] = React.useState("");
+  const [compLoading, setCompLoading] = React.useState(false);
+  const [compResult, setCompResult] = React.useState<{ url: string; seo: number; geo: number; words: number; titlePx: number } | null>(null);
 
   React.useEffect(() => {
     void (async () => {
@@ -700,7 +703,90 @@ export function UnifiedHomeExperience() {
               </table>
             </div>
           </div>
-          {/* Upcoming Next-Gen SEO & GEO Capabilities */}
+          {/* Competitor Comparison & Rank Intelligence */}
+          <div className="rounded-2xl border border-border bg-surface p-6">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-semibold text-text">Competitor Gap &amp; Rank Intelligence</h2>
+                <p className="mt-0.5 text-xs text-text/65">
+                  Compare {activeSnapshot.hostname} side-by-side against any live competitor URL
+                </p>
+              </div>
+              <Link
+                href="/search-console"
+                className="rounded-lg border border-border bg-canvas px-3 py-1.5 text-xs font-medium text-text hover:border-brand"
+              >
+                Open Rank Tracker (GSC)
+              </Link>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const norm = normalizeTargetUrl(compUrl);
+                if (!norm) return;
+                setCompLoading(true);
+                try {
+                  const res = await fetch("/api/studio-crawl", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ url: norm }),
+                  });
+                  if (res.ok && (res.headers.get("content-type") ?? "").includes("application/json")) {
+                    const d = (await res.json()) as {
+                      finalUrl?: string;
+                      llmsTxtFound?: boolean;
+                      parsed?: { title?: string; fullText?: string };
+                    };
+                    const wc = d.parsed?.fullText ? d.parsed.fullText.trim().split(/\s+/).length : 0;
+                    const tLen = (d.parsed?.title ?? "").length * 8;
+                    setCompResult({
+                      url: d.finalUrl ?? norm,
+                      seo: d.parsed?.title ? (wc >= 300 ? 90 : 72) : 50,
+                      geo: d.llmsTxtFound ? 88 : 68,
+                      words: wc,
+                      titlePx: tLen,
+                    });
+                  }
+                } finally {
+                  setCompLoading(false);
+                }
+              }}
+              className="mt-4 flex flex-col gap-2 sm:flex-row"
+            >
+              <input
+                type="text"
+                value={compUrl}
+                onChange={(e) => setCompUrl(e.target.value)}
+                placeholder="https://competitor.com"
+                className="flex-1 rounded-xl border border-border bg-canvas px-3.5 py-2 text-xs text-text outline-none focus:border-brand"
+              />
+              <button
+                type="submit"
+                disabled={compLoading}
+                className="rounded-xl bg-brand px-4 py-2 text-xs font-medium text-brand-fg transition hover:opacity-90 disabled:opacity-50"
+              >
+                {compLoading ? "Crawling Competitor..." : "Compare Live"}
+              </button>
+            </form>
+            {compResult ? (
+              <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                <div className="rounded-xl border border-border bg-canvas p-3.5 text-xs">
+                  <div className="font-semibold text-text">Your Site: {activeSnapshot.hostname}</div>
+                  <div className="mt-1 text-text/75">
+                    SEO {activeSnapshot.scores.seo}/100 · GEO {activeSnapshot.scores.geo}/100 · {activeSnapshot.content.wordCount} words
+                  </div>
+                </div>
+                <div className="rounded-xl border border-border bg-canvas p-3.5 text-xs">
+                  <div className="truncate font-semibold text-brand">Competitor: {compResult.url}</div>
+                  <div className="mt-1 text-text/75">
+                    SEO {compResult.seo}/100 · GEO {compResult.geo}/100 · {compResult.words} words
+                  </div>
+                </div>
+              </div>
+            ) : null}
+          </div>
+
+                    {/* Upcoming Next-Gen SEO & GEO Capabilities */}
           <div className="rounded-xl border border-border bg-surface p-6">
             <div className="flex items-center justify-between gap-2">
               <div>
