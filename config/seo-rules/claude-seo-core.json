@@ -1,0 +1,16 @@
+{
+  "id": "claude-seo-core",
+  "name": "Technical & On-Page SEO Core",
+  "version": "1.0.0",
+  "enabledByDefault": true,
+  "rules": [
+    { "id": "robots-txt", "category": "crawlability", "description": "Verify robots.txt presence and sitemap directives" },
+    { "id": "xml-sitemap", "category": "crawlability", "description": "Discover XML sitemap and URL coverage" },
+    { "id": "canonical-parity", "category": "indexability", "description": "Validate rel=canonical parity against final URL" },
+    { "id": "title-budget", "category": "on-page", "description": "Title length 50-60 chars / <= 580px" },
+    { "id": "meta-description", "category": "on-page", "description": "Meta description 140-160 chars / <= 920px" },
+    { "id": "heading-hierarchy", "category": "on-page", "description": "Single H1 and valid H2-H6 hierarchy" },
+    { "id": "image-alt-coverage", "category": "media", "description": "Check all informative images for alt attributes" },
+    { "id": "json-ld-schema", "category": "structured-data", "description": "Validate Organization, WebSite, Article, FAQPage, LocalBusiness, Hotel, BreadcrumbList" }
+  ]
+}

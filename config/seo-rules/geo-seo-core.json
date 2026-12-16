@@ -1,0 +1,13 @@
+{
+  "id": "geo-seo-core",
+  "name": "GEO & AI Search Readiness Core",
+  "version": "1.0.0",
+  "enabledByDefault": true,
+  "rules": [
+    { "id": "llms-txt", "category": "geo", "description": "Check /llms.txt and /llms-full.txt at domain root" },
+    { "id": "ai-crawlers", "category": "geo", "description": "Check robots.txt for GPTBot, OAI-SearchBot, ClaudeBot, PerplexityBot, Google-Extended, CCBot" },
+    { "id": "direct-answer-blocks", "category": "citation", "description": "Score concise 40-60 word direct-answer lead blocks" },
+    { "id": "factual-density", "category": "citation", "description": "Measure factual/statistical density and entity clarity" },
+    { "id": "faq-structure", "category": "citation", "description": "Detect FAQPage / Q&A structure for AI extraction" }
+  ]
+}
