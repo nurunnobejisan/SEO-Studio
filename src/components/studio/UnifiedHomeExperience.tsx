@@ -45,6 +45,7 @@ export function UnifiedHomeExperience() {
   const [compUrl, setCompUrl] = React.useState("");
   const [compLoading, setCompLoading] = React.useState(false);
   const [selectedPillar, setSelectedPillar] = React.useState<string | null>(null);
+  const [psiLoading, setPsiLoading] = React.useState(false);
   const [compResult, setCompResult] = React.useState<{ url: string; seo: number; geo: number; words: number; titlePx: number } | null>(null);
 
   React.useEffect(() => {
@@ -782,7 +783,69 @@ export function UnifiedHomeExperience() {
             </div>
           </div>
 
-          {/* Security & HTTP Headers Audit */}
+          {/* Live Core Web Vitals (Google PageSpeed Insights v5) */}
+          <div className="rounded-2xl border border-border bg-surface p-6">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-semibold text-text">Live Core Web Vitals (PageSpeed Insights)</h2>
+                <p className="mt-0.5 text-xs text-text/65">
+                  Real Mobile &amp; Desktop LCP, CLS, FCP, and TTFB from Google PSI v5
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={psiLoading}
+                onClick={async () => {
+                  setPsiLoading(true);
+                  try {
+                    const res = await fetch("/api/audit/live", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({ url: activeSnapshot.url, includePsi: true }),
+                    });
+                    if (res.ok) {
+                      const data = (await res.json()) as { psi?: UnifiedAuditSnapshot["psi"] };
+                      if (data.psi) {
+                        setActiveSnapshot({ ...activeSnapshot, psi: data.psi });
+                      }
+                    }
+                  } finally {
+                    setPsiLoading(false);
+                  }
+                }}
+                className="rounded-xl bg-brand px-3.5 py-2 text-xs font-medium text-brand-fg transition hover:opacity-90 disabled:opacity-50"
+              >
+                {psiLoading ? "Measuring CWV..." : "Fetch Live CWV (PSI)"}
+              </button>
+            </div>
+            {activeSnapshot.psi ? (
+              <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                {(["mobile", "desktop"] as const).map((strat) => {
+                  const m = activeSnapshot.psi?.[strat];
+                  return (
+                    <div key={strat} className="rounded-xl border border-border bg-canvas p-4 text-xs">
+                      <div className="flex items-center justify-between font-semibold capitalize text-text">
+                        <span>{strat}</span>
+                        <span className="font-mono text-brand">
+                          {m?.available ? `${m.performanceScore ?? 0}/100` : "Unavailable"}
+                        </span>
+                      </div>
+                      {m?.available ? (
+                        <div className="mt-2 grid grid-cols-2 gap-1.5 text-[11px] text-text/75">
+                          <span>LCP: {m.lcp}</span>
+                          <span>CLS: {m.cls}</span>
+                          <span>FCP: {m.fcp}</span>
+                          <span>TTFB: {m.ttfb}</span>
+                        </div>
+                      ) : null}
+                    </div>
+                  );
+                })}
+              </div>
+            ) : null}
+          </div>
+
+                    {/* Security & HTTP Headers Audit */}
           {activeSnapshot.securityHeaders && activeSnapshot.securityHeaders.length > 0 ? (
             <div className="rounded-2xl border border-border bg-surface p-6">
               <div className="flex items-center justify-between gap-2">

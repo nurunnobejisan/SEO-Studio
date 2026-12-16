@@ -81,6 +81,10 @@ export interface UnifiedAuditSnapshot {
   headings?: Array<{ level: number; text: string; length: number }>;
   verifiedLinks?: Array<{ href: string; text: string; isInternal: boolean; status: number }>;
   social?: { ogTitle: string; ogDescription: string; ogImage: string; twitterCard: string };
+  psi?: {
+    mobile?: { available: boolean; performanceScore?: number; lcp?: string; cls?: string; fcp?: string; ttfb?: string };
+    desktop?: { available: boolean; performanceScore?: number; lcp?: string; cls?: string; fcp?: string; ttfb?: string };
+  };
   issues: UnifiedAuditIssue[];
 }
 
