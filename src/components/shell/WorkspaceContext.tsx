@@ -1,5 +1,7 @@
 "use client";
 
+import { getActiveUnifiedAudit } from "@/lib/unified-audit-store";
+
 import * as React from "react";
 import { apiErrorMessage } from "@/lib/api";
 import type { FullWebsiteAuditReport } from "@/core/full-audit/types";
@@ -334,7 +336,11 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
 
   const runFullWebsiteAudit = React.useCallback(
     async (urlOverride?: string) => {
-      const targetUrl = (urlOverride ?? activeProperty.url).trim();
+      let targetUrl = (urlOverride ?? activeProperty.url).trim();
+      if (!targetUrl) {
+        const latest = await getActiveUnifiedAudit();
+        if (latest?.url) targetUrl = latest.url;
+      }
       if (!targetUrl) {
         setAuditError("Enter or select a property URL before running a full audit.");
         return null;
