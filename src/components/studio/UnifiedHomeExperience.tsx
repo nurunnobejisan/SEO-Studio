@@ -894,25 +894,33 @@ export function UnifiedHomeExperience() {
                   title: "AI Citation Share-of-Voice",
                   desc: "Track how often ChatGPT, Perplexity, and Claude cite your domain vs. competitors.",
                   tag: "GEO",
+                  href: "/ai-visibility",
                 },
                 {
                   title: "Auto-Schema GitHub PR Bot",
                   desc: "Open ready-to-merge PRs with validated JSON-LD and /llms.txt directly to your repo.",
                   tag: "AIO",
+                  href: "/operator",
                 },
                 {
                   title: "Live CrUX & CWV Field Stream",
                   desc: "Continuous LCP, INP, and CLS field telemetry paired with DOM element attribution.",
                   tag: "SXO",
+                  href: "/extension",
                 },
               ].map((item) => (
-                <div key={item.title} className="rounded-lg border border-border bg-canvas p-4 text-xs">
+                <Link
+                  key={item.title}
+                  href={item.href}
+                  className="rounded-lg border border-border bg-canvas p-4 text-xs transition hover:border-brand"
+                >
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-semibold text-text">{item.title}</span>
                     <span className="font-mono text-[10px] text-brand">{item.tag}</span>
                   </div>
                   <p className="mt-1.5 text-text/70">{item.desc}</p>
-                </div>
+                  <div className="mt-2 text-[10px] font-medium text-brand">Open module →</div>
+                </Link>
               ))}
             </div>
           </div>
