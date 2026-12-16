@@ -782,6 +782,32 @@ export function UnifiedHomeExperience() {
             </div>
           </div>
 
+          {/* Security & HTTP Headers Audit */}
+          {activeSnapshot.securityHeaders && activeSnapshot.securityHeaders.length > 0 ? (
+            <div className="rounded-2xl border border-border bg-surface p-6">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-sm font-semibold text-text">Security &amp; HTTP Headers</h2>
+                <span className="text-xs text-text/65">
+                  {activeSnapshot.securityHeaders.filter((h) => h.present).length}/
+                  {activeSnapshot.securityHeaders.length} headers present
+                </span>
+              </div>
+              <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                {activeSnapshot.securityHeaders.map((h) => (
+                  <div key={h.name} className="rounded-xl border border-border bg-canvas p-3 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono font-medium text-text">{h.name}</span>
+                      <span className={h.present ? "text-emerald-600 dark:text-emerald-400" : "text-amber-600 dark:text-amber-400"}>
+                        {h.present ? "Present" : "Missing"}
+                      </span>
+                    </div>
+                    <div className="mt-1 truncate font-mono text-[11px] text-text/65">{h.value}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : null}
+
           {/* Multi-Page Crawl Snapshot Table */}
           <div className="rounded-2xl border border-border bg-surface p-6">
             <div className="flex items-center justify-between gap-2">

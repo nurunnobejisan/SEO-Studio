@@ -77,6 +77,7 @@ export interface UnifiedAuditSnapshot {
     };
   };
   crawlRows: UnifiedCrawlRow[];
+  securityHeaders?: Array<{ name: string; value: string; present: boolean }>;
   issues: UnifiedAuditIssue[];
 }
 

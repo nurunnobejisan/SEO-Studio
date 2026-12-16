@@ -550,6 +550,20 @@ export async function runOrchestratedStudioAudit(
       },
     },
     crawlRows,
+    securityHeaders: crawl
+      ? [
+          "strict-transport-security",
+          "content-security-policy",
+          "x-content-type-options",
+          "x-frame-options",
+          "referrer-policy",
+          "server",
+        ].map((h) => ({
+          name: h,
+          value: crawl.headers[h] ?? "Missing",
+          present: Boolean(crawl.headers[h]),
+        }))
+      : [],
     issues,
   };
 
