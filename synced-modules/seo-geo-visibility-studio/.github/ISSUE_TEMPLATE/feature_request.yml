@@ -1,0 +1,38 @@
+name: Feature request
+description: Suggest an improvement to the pipeline, the report, or the studio
+labels: [enhancement]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Pipeline step (export cleaning / metrics)
+        - Brand-safety crawler
+        - Report & deck output
+        - Studio operator UI
+        - Docs
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does this solve?
+      description: Describe the operator or client pain, not just the feature.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+  - type: checkboxes
+    id: honesty
+    attributes:
+      label: Data honesty
+      options:
+        - label: This feature keeps the "no fabricated metrics" rule — unavailable values stay labelled unavailable.
+          required: true

@@ -1,0 +1,37 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: '/'
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: chore(deps)
+    groups:
+      next-and-react:
+        patterns:
+          - next
+          - react
+          - react-dom
+          - eslint-config-next
+      tooling:
+        patterns:
+          - typescript
+          - eslint
+          - vitest
+          - tailwindcss
+          - postcss
+          - autoprefixer
+    ignore:
+      # This app pins Next 14 + React 18 APIs (app router handlers, `next lint`).
+      # Major upgrades are migrations, not grouped bumps, so they get their own branch.
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
+
+  - package-ecosystem: github-actions
+    directory: '/'
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: chore(ci)

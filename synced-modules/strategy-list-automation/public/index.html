@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Strategy List Automation — Directory & Citation Auditor</title>
+  <style>
+    :root {
+      --bg-canvas: #f5f6f8;
+      --bg-surface: #ffffff;
+      --bg-elevated: #f9fafb;
+      --border-subtle: #e4e7ec;
+      --border-strong: #d0d5dd;
+      --text-primary: #101828;
+      --text-secondary: #5d6b82;
+      --text-muted: #98a2b3;
+      --accent-primary: #a3d11b;
+      --accent-hover: #82ab12;
+      --on-primary: #1a2300;
+      --status-success: #16a34a;
+      --status-warning: #f5a524;
+      --status-info: #3b82f6;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      font-size: 0.875rem;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    .container { max-width: 1240px; margin: 0 auto; padding: 32px 20px 72px; }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      display: grid;
+      place-items: center;
+      color: var(--text-primary);
+      flex-shrink: 0;
+    }
+    h1 { margin: 0; font-size: 1.5rem; font-weight: 600; letter-spacing: -0.02em; color: var(--text-primary); }
+    .subtitle { color: var(--text-secondary); margin: 4px 0 0; font-size: 0.875rem; }
+    .pill-meta {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      font-size: 0.78rem;
+    }
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-top: 10px; }
+    input[type="text"], input[type="url"] {
+      width: 100%;
+      min-height: 40px;
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      font-size: 0.875rem;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+    input:focus { border-color: var(--accent-primary); }
+    .url-input { flex: 1; min-width: 260px; }
+    button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 40px;
+      min-width: 40px;
+      padding: 0 16px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: var(--accent-primary);
+      color: var(--on-primary);
+      font-weight: 600;
+      font-size: 0.875rem;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+      white-space: nowrap;
+    }
+    button:hover:not(:disabled) { background: var(--accent-hover); }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    button.secondary {
+      background: var(--bg-elevated);
+      border-color: var(--border-subtle);
+      color: var(--text-primary);
+    }
+    button.secondary:hover:not(:disabled) { border-color: var(--border-strong); background: #f2f4f7; }
+    .spinner {
+      width: 15px;
+      height: 15px;
+      animation: spin 0.8s linear infinite;
+      display: none;
+    }
+    button.loading .spinner { display: inline-block; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes spinRev { to { transform: rotate(-360deg); } }
+    @keyframes wave { 0%, 100% { transform: scaleY(0.35); } 50% { transform: scaleY(1); } }
+    @keyframes pulseRing { 0% { transform: scale(0.8); opacity: 0.9; } 100% { transform: scale(1.9); opacity: 0; } }
+    .fun-loader {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 12px;
+      padding: 14px 16px;
+      border-radius: 10px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      font-size: 0.85rem;
+      color: var(--text-primary);
+    }
+    .fun-loader.active { display: flex; }
+    .loader-top { display: flex; align-items: center; gap: 14px; }
+    .orbit-box { position: relative; width: 36px; height: 36px; flex-shrink: 0; }
+    .orbit-ring { position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--border-strong); border-top-color: var(--accent-primary); animation: spin 1s linear infinite; }
+    .orbit-ring-inner { position: absolute; inset: 6px; border-radius: 50%; border: 2px solid transparent; border-bottom-color: var(--status-info); animation: spinRev 1.4s linear infinite; }
+    .orbit-core { position: absolute; inset: 13px; border-radius: 50%; background: var(--accent-primary); animation: pulseRing 1.4s ease-out infinite; }
+    .eq-bars { display: flex; align-items: center; gap: 3px; height: 22px; margin-left: auto; }
+    .eq-bars span { width: 4px; height: 100%; border-radius: 2px; background: var(--accent-primary); animation: wave 0.9s ease-in-out infinite; }
+    .eq-bars span:nth-child(2) { animation-delay: 0.12s; background: var(--status-info); }
+    .eq-bars span:nth-child(3) { animation-delay: 0.24s; background: var(--status-success); }
+    .eq-bars span:nth-child(4) { animation-delay: 0.36s; background: var(--status-warning); }
+    .eq-bars span:nth-child(5) { animation-delay: 0.48s; }
+    .progress-track { width: 100%; height: 6px; border-radius: 99px; background: var(--border-subtle); overflow: hidden; }
+    .progress-fill { height: 100%; width: 12%; border-radius: 99px; background: linear-gradient(90deg, var(--accent-primary), var(--status-info)); transition: width 0.25s ease; }
+
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .stat { background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 14px 16px; }
+    .stat .label { color: var(--text-muted); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; }
+    .stat .val { font-size: 1.5rem; font-weight: 600; margin-top: 4px; letter-spacing: -0.02em; }
+
+    .toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 14px; }
+    .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .tab {
+      min-height: 34px;
+      padding: 0 12px;
+      border-radius: 8px;
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-subtle);
+      font-size: 0.8125rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .tab.active { background: var(--text-primary); color: var(--bg-canvas); border-color: var(--text-primary); }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    th, td { text-align: left; padding: 11px 10px; border-bottom: 1px solid var(--border-subtle); vertical-align: top; }
+    th { color: var(--text-muted); font-weight: 500; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    tr:hover td { background: #f9fafb; }
+    a { color: #2563eb; text-decoration: none; word-break: break-all; }
+    a:hover { text-decoration: underline; }
+    .badge { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 6px; font-size: 0.75rem; font-weight: 500; white-space: nowrap; }
+    .b-exist { background: rgba(16, 185, 129, 0.14); color: var(--status-success); }
+    .b-error { background: rgba(245, 158, 11, 0.14); color: var(--status-warning); }
+    .b-opp { background: rgba(14, 165, 233, 0.14); color: var(--status-info); }
+    .status-msg { color: var(--text-secondary); font-size: 0.84rem; margin-top: 10px; min-height: 20px; }
+
+    @media print {
+      body { background: #fff !important; }
+      .card:first-of-type, .toolbar, button, details, .fun-loader { display: none !important; }
+      #summaryModal { position: static !important; display: block !important; background: #fff !important; }
+    }
+    @media (max-width: 640px) {
+      button, .tab, input[type="text"], input[type="url"] { min-height: 44px; }
+    }
+  </style>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        </div>
+        <div>
+          <h1>Strategy List Automation</h1>
+          <p class="subtitle">Deep website crawler, 156-directory citation auditor, and Google Sheets exporter.</p>
+        </div>
+      </div>
+      <div class="pill-meta">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+        156 Directories Loaded
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row">
+        <input id="websiteUrl" class="url-input" type="url" placeholder="https://www.example-hotel.com/" aria-label="Target Website URL" />
+        <button id="extractBtn" class="secondary">
+          <svg class="spinner" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
+          <span>Extract Info</span>
+        </button>
+        <button id="auditBtn">
+          <svg class="spinner" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
+          <span>Run Full Audit</span>
+        </button>
+        <button id="copyNapBtn" class="secondary" title="Copy Name, Address, Phone, Website">Copy NAP</button>
+        <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.82rem;color:var(--text-secondary);cursor:pointer;">
+          <input id="forceRefresh" type="checkbox" style="width:16px;height:16px;accent-color:var(--accent-primary);" />
+          Force Refresh
+        </label>
+        <select id="targetVertical" style="min-height:36px;padding:0 10px;border-radius:8px;border:1px solid var(--border-subtle);background:var(--bg-elevated);color:var(--text-primary);font-size:0.82rem;" aria-label="Business Vertical">
+          <option value="auto">Vertical: Auto-Detect</option>
+          <option value="hotels">Hotels &amp; Hospitality</option>
+          <option value="events">Events &amp; Catering</option>
+          <option value="local">Local Business</option>
+        </select>
+      </div>
+      <div class="grid-3">
+        <input id="bizName" type="text" placeholder="Business Name (auto-detected)" aria-label="Business Name" />
+        <input id="bizPhone" type="text" placeholder="Phone Number (auto-detected)" aria-label="Phone Number" />
+        <input id="bizAddress" type="text" placeholder="Address / City (auto-detected)" aria-label="Address" />
+      </div>
+      <details style="margin-top:12px;">
+        <summary style="cursor:pointer;font-size:0.82rem;color:var(--text-secondary);font-weight:500;">Compare Competitor Citations (Optional, up to 2 URLs)</summary>
+        <div class="grid-3" style="margin-top:8px;">
+          <input id="comp1" type="url" placeholder="https://competitor-1.com/" aria-label="Competitor 1 URL" />
+          <input id="comp2" type="url" placeholder="https://competitor-2.com/" aria-label="Competitor 2 URL" />
+        </div>
+      </details>
+      <details id="kitPanel" style="margin-top:8px;">
+        <summary style="cursor:pointer;font-size:0.82rem;color:var(--text-secondary);font-weight:500;">Citation Submission Kit (1-Click Copy)</summary>
+        <div id="kitBody" style="margin-top:8px;padding:10px;background:var(--bg-elevated);border:1px solid var(--border-subtle);border-radius:8px;font-size:0.82rem;color:var(--text-secondary);">
+          Run Extract Info or Audit to populate your submission kit.
+        </div>
+      </details>
+      <details id="batchPanel" style="margin-top:8px;">
+        <summary style="cursor:pointer;font-size:0.82rem;color:var(--text-secondary);font-weight:500;">Batch Mode (Multi-URL Queue — up to 25 sites)</summary>
+        <div style="margin-top:8px;">
+          <textarea id="batchUrls" rows="4" placeholder="Paste 1 URL per line (or Label, URL)" style="width:100%;padding:10px;border-radius:8px;border:1px solid var(--border-subtle);background:var(--bg-canvas);color:var(--text-primary);font-size:0.84rem;"></textarea>
+          <div class="row" style="margin-top:8px;">
+            <input id="batchFile" type="file" accept=".csv,.txt" style="font-size:0.8rem;" />
+            <button id="startBatchBtn">Start Batch</button>
+            <button id="pauseBatchBtn" class="secondary">Pause</button>
+            <button id="exportMasterXlsxBtn" class="secondary">Export Master (.xlsx)</button>
+          </div>
+          <div id="batchStatus" style="margin-top:8px;font-size:0.82rem;color:var(--text-secondary);"></div>
+        </div>
+      </details>
+      <div id="statusMsg" class="status-msg" role="status" aria-live="polite"></div>
+      <div id="funLoader" class="fun-loader" aria-live="polite">
+        <div class="loader-top">
+          <div class="orbit-box"><div class="orbit-ring"></div><div class="orbit-ring-inner"></div><div class="orbit-core"></div></div>
+          <span id="funText" style="font-weight:500;">Warming up the crawlers...</span>
+          <div class="eq-bars"><span></span><span></span><span></span><span></span><span></span></div>
+        </div>
+        <div class="progress-track"><div id="progressFill" class="progress-fill"></div></div>
+      </div>
+    </div>
+
+    <div id="napCard" class="card" style="display:none;margin-bottom:16px;">
+      <div class="row" style="justify-content:space-between;">
+        <div>
+          <div style="font-size:0.75rem;text-transform:uppercase;color:var(--text-muted);letter-spacing:.05em;">NAP Consistency Score</div>
+          <div style="font-size:1.75rem;font-weight:700;" id="napScoreVal">—</div>
+        </div>
+        <div id="napBreakdown" style="display:flex;gap:16px;flex-wrap:wrap;font-size:0.82rem;color:var(--text-secondary);"></div>
+      </div>
+    </div>
+    <div id="statsGrid" class="stats" style="display:none;">
+      <div class="stat"><div class="label">Total Checked</div><div id="sTotal" class="val">0</div></div>
+      <div class="stat"><div class="label">Already Exist</div><div id="sExist" class="val" style="color:var(--status-success)">0</div></div>
+      <div class="stat"><div class="label">Exist with Error</div><div id="sError" class="val" style="color:var(--status-warning)">0</div></div>
+      <div class="stat"><div class="label">AM Approved / Paid</div><div id="sOpp" class="val" style="color:var(--status-info)">0</div></div>
+    </div>
+
+    <div id="resultsCard" class="card" style="display:none;">
+      <div class="toolbar">
+        <div class="tabs" role="tablist">
+          <button class="tab active" data-filter="ALL">All</button>
+          <button class="tab" data-filter="Already Exist">Already Exist</button>
+          <button class="tab" data-filter="Exist with Error">Exist with Error</button>
+          <button class="tab" data-filter="AM Approved">AM Approved</button>
+          <button class="tab" data-filter="Paid listing">Paid listing</button>
+          <button class="tab" data-filter="COMPETITOR_GAP">Competitor Gaps</button>
+          <button class="tab" data-filter="BUCKET:critical_nap_fix">Critical NAP Fixes</button>
+          <button class="tab" data-filter="BUCKET:quick_win_opportunity">Quick Wins</button>
+        </div>
+        <input id="searchBox" type="text" placeholder="Filter by site or notes..." style="max-width:220px;min-height:34px;" aria-label="Filter results" />
+        <div class="row">
+        <div class="row">
+          <select id="quickFilterExport" style="min-height:40px;padding:0 10px;border-radius:8px;border:1px solid var(--border-subtle);background:var(--bg-elevated);color:var(--text-primary);font-size:0.84rem;">
+            <option value="">Quick Export Filtered...</option>
+            <option value="ERROR">Copy Errors Only (TSV)</option>
+            <option value="OPP">Copy Opportunities Only (TSV)</option>
+            <option value="GAP">Copy Competitor Gaps (TSV)</option>
+            <option value="ACTIONABLE">Copy All Actionable (TSV)</option>
+          </select>
+          <button id="copyTsvBtn" class="secondary">Copy for Google Sheets</button>
+          <button id="exportCsvBtn" class="secondary">Export CSV</button>
+          <button id="exportXlsxBtn">Export Excel (.xlsx)</button>
+          <button id="summaryBtn" class="secondary">Shareable Summary</button>
+        </div>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Priority</th>
+              <th>Site Name</th>
+              <th>Site URL</th>
+              <th>Domain Authority</th>
+              <th>Preview URL</th>
+              <th>AM Review Status</th>
+              <th>Outreach Status</th>
+              <th>Outreach Notes</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="resultsBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let allRows = [];
+    let currentFilter = 'ALL';
+    const $ = (id) => document.getElementById(id);
+
+    const FUN_MESSAGES = [
+      'Teaching 12 hamsters to crawl 166 directories...',
+      'Bribing search bots with virtual espresso...',
+      'Checking if your hotel is secretly listed on Mars...',
+      'Dusting off Yellow Pages with a digital feather duster...',
+      'Hunting down broken links like a caffeinated detective...',
+      'Asking DuckDuckGo nicely for all the citations...',
+      'Polishing your Strategy List until it sparkles...'
+    ];
+    let funTimer = null;
+
+    function startFunLoader() {
+      const anims = [
+        '<div class="anim-dots"><span></span><span></span><span></span></div>',
+        '<div class="anim-radar"></div>',
+        '<div class="anim-bar"></div>'
+      ];
+      $('progressFill').style.width = '10%';
+      let idx = Math.floor(Math.random() * FUN_MESSAGES.length);
+      $('funText').textContent = FUN_MESSAGES[idx];
+      $('funLoader').classList.add('active');
+      clearInterval(funTimer);
+      funTimer = setInterval(() => {
+        idx = (idx + 1) % FUN_MESSAGES.length;
+        $('funText').textContent = FUN_MESSAGES[idx];
+      }, 2200);
+    }
+
+    function stopFunLoader() {
+      clearInterval(funTimer);
+      $('funLoader').classList.remove('active');
+    }
+
+    function setLoading(btn, isLoading) {
+      btn.disabled = isLoading;
+      btn.classList.toggle('loading', isLoading);
+      if (isLoading) startFunLoader(); else stopFunLoader();
+    }
+
+    $('extractBtn').onclick = async () => {
+      const url = $('websiteUrl').value.trim();
+      if (!url) return alert('Please enter a website URL.');
+      setLoading($('extractBtn'), true);
+      $('statusMsg').textContent = 'Crawling website, Schema.org JSON-LD, and contact pages...';
+      try {
+        const res = await fetch('/api/extract', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ website_url: url })
+        });
+        const data = await res.json();
+        $('bizName').value = data.business_name || '';
+        $('bizPhone').value = data.phone || '';
+        $('bizAddress').value = data.address || data.city || '';
+        $('statusMsg').textContent = data.error
+          ? `Extracted with warning: ${data.error}`
+          : `Detected: ${data.business_name} (${data.domain})`;
+      } catch (e) {
+        $('statusMsg').textContent = 'Error extracting website info.';
+      } finally {
+        setLoading($('extractBtn'), false);
+      }
+    };
+
+    async function runStreamAudit(url, bizName, phone, forceRefresh) {
+      allRows = [];
+      let counts = { total: 0, already_exist: 0, exist_with_error: 0, opportunity: 0, cache_hits: 0 };
+      $('statsGrid').style.display = 'grid';
+      $('resultsCard').style.display = 'block';
+      renderTable();
+
+      const compUrls = [$('comp1').value.trim(), $('comp2').value.trim()].filter(Boolean);
+      const res = await fetch('/api/audit/stream', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          website_url: url,
+          business_name: bizName || null,
+          phone: phone || null,
+          force_refresh: forceRefresh,
+          offset: window._auditOffset || 0,
+          competitor_urls: compUrls,
+          target_vertical: $('targetVertical').value
+        })
+      });
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buf = '';
+
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += decoder.decode(value, { stream: true });
+        const lines = buf.split('\n');
+        buf = lines.pop() || '';
+        for (const line of lines) {
+          if (!line.trim()) continue;
+          const ev = JSON.parse(line);
+          if (ev.type === 'ground_truth') {
+            const gt = ev.data;
+            $('bizName').value = gt.business_name || '';
+            $('bizPhone').value = gt.phone || '';
+            $('bizAddress').value = gt.address || gt.city || '';
+            $('kitBody').innerHTML = `
+              <div><strong>Name:</strong> ${gt.business_name || '—'} | <strong>Phone:</strong> ${gt.phone || '—'}</div>
+              <div><strong>Address:</strong> ${gt.address || gt.city || '—'} | <strong>Email:</strong> ${gt.email || '—'}</div>
+              <div><strong>150-char Summary:</strong> ${(gt.description || '').slice(0, 150) || '—'}</div>
+            `;
+          } else if (ev.type === 'directory_result') {
+            const r = ev.row;
+            allRows.push(r);
+            counts.total++;
+            if (ev.source === 'cache') counts.cache_hits++;
+            if (r.outreach_status === 'Already Exist') counts.already_exist++;
+            else if (r.outreach_status === 'Exist with Error') counts.exist_with_error++;
+            else counts.opportunity++;
+
+            $('sTotal').textContent = counts.total;
+            $('sExist').textContent = counts.already_exist;
+            $('sError').textContent = counts.exist_with_error;
+            $('sOpp').textContent = counts.opportunity;
+            $('progressFill').style.width = Math.min(100, Math.round((counts.total / 166) * 100)) + '%';
+            $('statusMsg').textContent = `Audited ${counts.total} • ${counts.cache_hits} Cache Hits • ${counts.already_exist} Already Exist • ${counts.exist_with_error} Errors • ${counts.opportunity} Opportunities`;
+            renderTable();
+          } else if (ev.type === 'complete') {
+            const s = ev.summary;
+            if (ev.nap_score) {
+              const ns = ev.nap_score;
+              $('napCard').style.display = 'block';
+              $('napScoreVal').textContent = ns.score !== null ? `${ns.score}/100 (Grade ${ns.grade})` : 'N/A';
+              const fa = ns.field_accuracy || {};
+              $('napBreakdown').innerHTML = `<span>Domain: <strong>${fa.domain_pct ?? 0}%</strong></span><span>Name: <strong>${fa.name_pct ?? 0}%</strong></span><span>Phone: <strong>${fa.phone_pct ?? 0}%</strong></span><span>Address: <strong>${fa.address_pct ?? 0}%</strong></span>`;
+            }
+            saveSnapshot({ website_url: $('websiteUrl').value.trim(), domain: $('websiteUrl').value.trim(), business_name: $('bizName').value.trim() }, allRows, ev.nap_score);
+            $('statusMsg').textContent = `Complete: ${s.total} audited in ${(s.elapsed_ms / 1000).toFixed(1)}s (${s.cache_hits} cache hits).`;
+          }
+        }
+      }
+    }
+
+    $('auditBtn').onclick = async () => {
+      const url = $('websiteUrl').value.trim();
+      if (!url) return alert('Please enter a website URL.');
+      setLoading($('auditBtn'), true);
+      $('statusMsg').textContent = 'Starting real-time streaming audit across 166 directories...';
+      try {
+        await runStreamAudit(url, $('bizName').value.trim(), $('bizPhone').value.trim(), $('forceRefresh').checked);
+      } catch (e) {
+        $('statusMsg').textContent = 'Audit failed. Please check the server logs.';
+      } finally {
+        setLoading($('auditBtn'), false);
+      }
+    };
+
+    function badgeClass(status) {
+      if (status === 'Already Exist') return 'b-exist';
+      if (status === 'Exist with Error') return 'b-error';
+      return 'b-opp';
+    }
+
+    function renderTable() {
+      const q = ($('searchBox')?.value || '').trim().toLowerCase();
+      const filtered = allRows.filter(r => {
+        const matchTab = currentFilter === 'ALL' || (currentFilter === 'COMPETITOR_GAP' ? Boolean(r.competitor_gap) : currentFilter.startsWith('BUCKET:') ? r.action_bucket === currentFilter.slice(7) : r.outreach_status === currentFilter);
+        const matchQ = !q || r.site_name.toLowerCase().includes(q) || (r.outreach_notes || '').toLowerCase().includes(q);
+        return matchTab && matchQ;
+      });
+      filtered.sort((a, b) => (b.priority_score || 0) - (a.priority_score || 0));
+      $('resultsBody').innerHTML = filtered.map(r => `
+        <tr>
+          <td title="${r.priority_reason || ''}"><span class="badge b-opp">${r.priority_score ?? 0} • ${(r.priority_tier || 'P4').split(' ')[0]}</span></td>
+          <td><strong>${r.site_name}</strong></td>
+          <td><a href="${r.site_url}" target="_blank" rel="noopener">${r.site_url}</a></td>
+          <td>${r.domain_authority || '—'}</td>
+          <td>${r.preview_url ? `<a href="${r.preview_url}" target="_blank" rel="noopener">${r.preview_url}</a>` : '—'}</td>
+          <td contenteditable="true" onblur="allRows[${allRows.indexOf(r)}].am_review_status=this.innerText.trim()">${r.am_review_status}</td>
+          <td><span class="badge ${badgeClass(r.outreach_status)}" contenteditable="true" onblur="allRows[${allRows.indexOf(r)}].outreach_status=this.innerText.trim()">${r.outreach_status}</span></td>
+          <td contenteditable="true" onblur="allRows[${allRows.indexOf(r)}].outreach_notes=this.innerText.trim()">${r.outreach_notes}</td>
+          <td>${r.signup_url ? `<a href="${r.signup_url}" target="_blank" rel="noopener" style="white-space:nowrap;">Submit →</a>` : '—'}</td>
+        </tr>
+      `).join('');
+    }
+
+    document.querySelectorAll('.tab').forEach(tab => {
+      tab.onclick = () => {
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        currentFilter = tab.dataset.filter;
+        renderTable();
+      };
+    });
+
+    $('exportCsvBtn').onclick = () => {
+      const headers = ['Site Name', 'Site URL', 'Domain Authority', 'Preview URL', 'AM Review Status', 'Outreach Status', 'Outreach Notes'];
+      const esc = (v) => `"${String(v || '').replace(/"/g, '""')}"`;
+      const csv = [headers.join(','), ...allRows.map(r =>
+        [r.site_name, r.site_url, r.domain_authority || '', r.preview_url, r.am_review_status, r.outreach_status, r.outreach_notes].map(esc).join(',')
+      )].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'strategy-list-audit.csv';
+      a.click();
+    };
+
+    $('copyTsvBtn').onclick = async () => {
+      const headers = ['Site Name', 'Site URL', 'Domain Authority', 'Preview URL', 'AM Review Status', 'Outreach Status', 'Outreach Notes'];
+      const tsv = [headers.join('\t'), ...allRows.map(r =>
+        [r.site_name, r.site_url, r.domain_authority || '', r.preview_url, r.am_review_status, r.outreach_status, r.outreach_notes]
+          .map(v => String(v || '').replace(/[\t\n\r]+/g, ' ')).join('\t')
+      )].join('\n');
+      await navigator.clipboard.writeText(tsv);
+      $('statusMsg').textContent = 'Copied TSV to clipboard — paste directly into Google Sheets.';
+    };
+
+    $('searchBox').oninput = () => renderTable();
+    $('copyNapBtn').onclick = async () => {
+      const nap = [
+        `Name: ${$('bizName').value.trim()}`,
+        `Phone: ${$('bizPhone').value.trim()}`,
+        `Address: ${$('bizAddress').value.trim()}`,
+        `Website: ${$('websiteUrl').value.trim()}`
+      ].join('\n');
+      await navigator.clipboard.writeText(nap);
+      $('statusMsg').textContent = 'Copied Business Profile (NAP) to clipboard.';
+    };
+
+    $('exportXlsxBtn').onclick = () => {
+      if (typeof XLSX === 'undefined') return alert('Excel library still loading, please try again.');
+      const headers = ['Site Name', 'Site URL', 'Domain Authority', 'Preview URL', 'AM Review Status', 'Outreach Status', 'Outreach Notes'];
+      const data = [
+        headers,
+        ...allRows.map(r => [
+          r.site_name, r.site_url, r.domain_authority || '', r.preview_url,
+          r.am_review_status, r.outreach_status, r.outreach_notes
+        ])
+      ];
+      const ws = XLSX.utils.aoa_to_sheet(data);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Strategy List');
+      XLSX.writeFile(wb, 'strategy-list-audit.xlsx');
+    };
+
+    $('quickFilterExport').onchange = async (e) => {
+      const mode = e.target.value;
+      if (!mode) return;
+      let subset = allRows;
+      if (mode === 'ERROR') subset = allRows.filter(r => r.outreach_status === 'Exist with Error');
+      else if (mode === 'OPP') subset = allRows.filter(r => r.outreach_status === 'AM Approved' || r.outreach_status === 'Paid listing');
+      else if (mode === 'GAP') subset = allRows.filter(r => Boolean(r.competitor_gap));
+      else if (mode === 'ACTIONABLE') subset = allRows.filter(r => r.outreach_status !== 'Already Exist');
+      const headers = ['Site Name', 'Site URL', 'Domain Authority', 'Preview URL', 'AM Review Status', 'Outreach Status', 'Outreach Notes'];
+      const tsv = [headers.join('\t'), ...subset.map(r =>
+        [r.site_name, r.site_url, r.domain_authority || '', r.preview_url, r.am_review_status, r.outreach_status, r.outreach_notes]
+          .map(v => String(v || '').replace(/[\t\n\r]+/g, ' ')).join('\t')
+      )].join('\n');
+      await navigator.clipboard.writeText(tsv);
+      $('statusMsg').textContent = `Copied ${subset.length} filtered rows (${mode}) to clipboard.`;
+      e.target.value = '';
+    };
+
+    let batchPaused = false;
+    let batchResults = JSON.parse(localStorage.getItem('sla_batch_results') || '[]');
+
+    $('batchFile').onchange = async (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      $('batchUrls').value = await f.text();
+    };
+
+    $('pauseBatchBtn').onclick = () => {
+      batchPaused = !batchPaused;
+      $('pauseBatchBtn').textContent = batchPaused ? 'Resume' : 'Pause';
+    };
+
+    $('startBatchBtn').onclick = async () => {
+      const lines = $('batchUrls').value.split('\n').map(l => l.trim()).filter(Boolean).slice(0, 25);
+      if (!lines.length) return alert('Paste at least 1 URL in Batch Mode.');
+      batchPaused = false;
+      batchResults = [];
+      for (let i = 0; i < lines.length; i++) {
+        while (batchPaused) await new Promise(r => setTimeout(r, 400));
+        const parts = lines[i].split(',').map(s => s.trim());
+        const url = parts.length > 1 ? parts[1] : parts[0];
+        $('batchStatus').textContent = `Running ${i + 1}/${lines.length}: ${url}`;
+        await runStreamAudit(url, '', '', $('forceRefresh').checked);
+        batchResults.push({ clientName: $('bizName').value || url, clientUrl: url, rows: [...allRows] });
+        localStorage.setItem('sla_batch_results', JSON.stringify(batchResults));
+      }
+      $('batchStatus').textContent = `Batch complete: ${batchResults.length} properties audited.`;
+    };
+
+    $('exportMasterXlsxBtn').onclick = () => {
+      if (typeof XLSX === 'undefined') return alert('Excel library loading...');
+      if (!batchResults.length) return alert('No batch results yet.');
+      const wb = XLSX.utils.book_new();
+      const masterHeaders = ['Client Name', 'Client URL', 'Site Name', 'Site URL', 'Domain Authority', 'Preview URL', 'AM Review Status', 'Outreach Status', 'Outreach Notes'];
+      const masterRows = [masterHeaders];
+      batchResults.forEach(b => {
+        b.rows.forEach(r => masterRows.push([b.clientName, b.clientUrl, r.site_name, r.site_url, r.domain_authority || '', r.preview_url, r.am_review_status, r.outreach_status, r.outreach_notes]));
+      });
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(masterRows), 'Master Combined');
+      XLSX.writeFile(wb, 'master-strategy-list.xlsx');
+    };
+
+    function saveSnapshot(gt, rows, napScore) {
+      const snaps = JSON.parse(localStorage.getItem('sla_snapshots') || '[]');
+      snaps.unshift({
+        snapshot_id: 'snap_' + Date.now(),
+        created_at: new Date().toISOString(),
+        label: `${gt.business_name || gt.domain} — ${new Date().toLocaleDateString()}`,
+        target_url: gt.website_url,
+        canonical_domain: gt.domain,
+        ground_truth: gt,
+        nap_score: napScore,
+        results: rows
+      });
+      localStorage.setItem('sla_snapshots', JSON.stringify(snaps.slice(0, 20)));
+    }
+
+    $('summaryBtn').onclick = () => {
+      const exist = allRows.filter(r => r.outreach_status === 'Already Exist');
+      const errs = allRows.filter(r => r.outreach_status === 'Exist with Error').slice(0, 5);
+      const opps = allRows.filter(r => r.outreach_status !== 'Already Exist' && r.outreach_status !== 'Exist with Error').slice(0, 5);
+      $('summaryContent').innerHTML = `
+        <p><strong>Client:</strong> ${$('bizName').value || '—'} | <strong>Phone:</strong> ${$('bizPhone').value || '—'} | <strong>Address:</strong> ${$('bizAddress').value || '—'}</p>
+        <p><strong>Scorecard:</strong> ${allRows.length} Audited • ${exist.length} Already Exist • ${errs.length} Errors • ${opps.length} Opportunities • <strong>NAP Score:</strong> ${$('napScoreVal').textContent}</p>
+        <h3 style="margin:12px 0 6px;font-size:0.95rem;">Top Priority Cleanup Items</h3>
+        <ul>${errs.map(r => `<li><strong>${r.site_name}</strong>: ${r.outreach_notes}</li>`).join('') || '<li>None</li>'}</ul>
+        <h3 style="margin:12px 0 6px;font-size:0.95rem;">Top New Opportunities</h3>
+        <ul>${opps.map(r => `<li><strong>${r.site_name}</strong> (${r.site_url})</li>`).join('') || '<li>None</li>'}</ul>
+      `;
+      $('summaryModal').style.display = 'block';
+    };
+
+    $('closeSummaryBtn').onclick = () => { $('summaryModal').style.display = 'none'; };
+    $('printSummaryBtn').onclick = () => window.print();
+    $('copySummaryMdBtn').onclick = async () => {
+      await navigator.clipboard.writeText($('summaryContent').innerText);
+      $('statusMsg').textContent = 'Copied Executive Summary to clipboard.';
+    };
+  </script>
+  <div id="summaryModal" style="display:none;position:fixed;inset:0;background:rgba(16,24,40,0.6);z-index:50;padding:24px;overflow:auto;">
+    <div class="card" style="max-width:760px;margin:20px auto;position:relative;">
+      <div class="row" style="justify-content:space-between;margin-bottom:12px;">
+        <h2 style="margin:0;font-size:1.15rem;">Executive Citation Summary</h2>
+        <div class="row">
+          <button id="copySummaryMdBtn" class="secondary">Copy Markdown</button>
+          <button id="printSummaryBtn">Print / Save PDF</button>
+          <button id="closeSummaryBtn" class="secondary">Close</button>
+        </div>
+      </div>
+      <div id="summaryContent" style="font-size:0.86rem;line-height:1.6;"></div>
+    </div>
+  </div>
+</body>
+</html>

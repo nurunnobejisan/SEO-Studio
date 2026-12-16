@@ -1,0 +1,77 @@
+name: Sync SEO Studio Tasks
+
+on:
+  repository_dispatch:
+    types:
+      - sync-seo-geo-visibility-studio
+      - sync-schemacraft-ai
+      - sync-strategy-list-automation
+      - sync-seo-visibility-report
+      - sync-all
+  workflow_dispatch:
+    inputs:
+      repo:
+        description: Repository to sync
+        required: true
+        default: all
+        type: choice
+        options:
+          - all
+          - seo-geo-visibility-studio
+          - schemacraft-ai
+          - strategy-list-automation
+          - seo-visibility-report
+  schedule:
+    - cron: "0 */6 * * *"
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout SEO-Studio
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Determine target repo
+        id: target
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "repo=${{ inputs.repo }}" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event_name }}" = "repository_dispatch" ]; then
+            EVENT_TYPE="${{ github.event.action }}"
+            REPO_NAME="${EVENT_TYPE#sync-}"
+            echo "repo=${REPO_NAME}" >> "$GITHUB_OUTPUT"
+          else
+            echo "repo=all" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Sync SEO Studio modules
+        run: node scripts/sync-modules.mjs --repo=${{ steps.target.outputs.repo }}
+
+      - name: Build Gate
+        run: npm run build
+
+      - name: Commit and push synced changes
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            git config user.name "SEO-Studio Auto-Sync"
+            git config user.email "actions@github.com"
+            git add -A
+            git commit -m "chore(auto-sync): update synced SEO Studio tasks"
+            git push origin main
+          else
+            echo "No changes to commit."
+          fi

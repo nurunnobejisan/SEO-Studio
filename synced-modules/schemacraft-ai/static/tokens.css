@@ -1,0 +1,156 @@
+/* ==========================================================================
+   SchemaCraft AI — Color & Motion System (Inspired by SEO-Studio)
+   Midnight Obsidian + Electric Lime (#a8db22) + Cyber Sky Cyan (#38bdf8)
+   ========================================================================== */
+
+:root {
+  /* Slate / Obsidian scale */
+  --stone-50: #f7f9fc;
+  --stone-100: #f4f6fa;
+  --stone-200: #e0e5ee;
+  --stone-300: #c4ccda;
+  --stone-400: #768399;
+  --stone-500: #4e5c73;
+  --stone-600: #334155;
+  --stone-700: #242d42;
+  --stone-800: #161d2e;
+  --stone-900: #101522;
+  --stone-950: #090c14;
+
+  /* SEO-Studio Electric Lime + Emerald + Cyber Cyan + Indigo */
+  --brand-lime: #a8db22;
+  --brand-lime-deep: #8ec612;
+  --brand-emerald: #10b981;
+  --brand-cyan: #38bdf8;
+  --brand-sky: #0ea5e9;
+  --brand-indigo: #6366f1;
+  --brand-amber: #f7b955;
+  --brand-coral: #f45c68;
+
+  --accent-gradient: linear-gradient(135deg, #a8db22 0%, #10b981 48%, #38bdf8 100%);
+  --accent-gradient-vivid: linear-gradient(135deg, #a8db22 0%, #22d3ee 52%, #6366f1 100%);
+
+  /* Typography */
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --text-xs: 11px;
+  --text-sm: 12px;
+  --text-base: 13px;
+  --text-md: 14px;
+  --text-lg: 16px;
+  --text-xl: 20px;
+
+  --tracking-tight: -0.018em;
+  --tracking-normal: -0.005em;
+
+  /* 4px Spacing Scale */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+
+  /* Radii */
+  --radius-sm: 5px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 140ms;
+  --dur-base: 220ms;
+
+  /* Layout Dimensions */
+  --topbar-h: 46px;
+  --sidebar-w: 264px;
+  --inspector-w: 324px;
+}
+
+/* Light Theme */
+[data-theme="light"], :root {
+  --bg-canvas: #f4f6fa;
+  --bg-surface: rgba(255, 255, 255, 0.9);
+  --bg-elevated: #ffffff;
+  --bg-subtle: #edf1f7;
+  --bg-hover: #e4eaf3;
+  --bg-active: rgba(14, 165, 233, 0.12);
+  --bg-code: #f0f4f9;
+
+  --border-hairline: #dce3ee;
+  --border-strong: #bcc7d8;
+
+  --text-primary: #0e1422;
+  --text-secondary: #415069;
+  --text-muted: #64748b;
+
+  --accent: #0ea5e9;
+  --accent-hover: #0284c7;
+  --accent-fg: #ffffff;
+  --accent-ring: rgba(14, 165, 233, 0.32);
+
+  --brand: #4d7c0f;
+  --brand-text: #3f6212;
+  --brand-soft: rgba(101, 163, 13, 0.12);
+  --accent-text: #0369a1;
+  --tele-bg: #f8fafc;
+  --tele-pill-bg: rgba(255, 255, 255, 0.92);
+  --tele-pill-text: #0f172a;
+
+  --dot-grid: rgba(100, 116, 139, 0.24);
+  --shadow-sm: 0 2px 8px rgba(14, 20, 34, 0.05);
+  --shadow-md: 0 12px 32px -8px rgba(14, 20, 34, 0.14);
+  --shadow-glow: 0 0 0 2px rgba(142, 198, 18, 0.28), 0 10px 28px -8px rgba(14, 165, 233, 0.28);
+
+  --diff-added-bg: rgba(16, 185, 129, 0.12);
+  --diff-added-border: #10b981;
+  --diff-removed-bg: rgba(220, 53, 69, 0.1);
+  --diff-removed-border: #dc3545;
+  --diff-changed-bg: rgba(217, 140, 16, 0.12);
+  --diff-changed-border: #d98c10;
+}
+
+/* Dark Theme — Deep Midnight Obsidian */
+[data-theme="dark"] {
+  --bg-canvas: #090c14;
+  --bg-surface: rgba(16, 21, 34, 0.88);
+  --bg-elevated: #161d2e;
+  --bg-subtle: #1c2438;
+  --bg-hover: #232d45;
+  --bg-active: rgba(56, 189, 248, 0.16);
+  --bg-code: #0d121f;
+
+  --border-hairline: #242d42;
+  --border-strong: #384664;
+
+  --text-primary: #f3f6fc;
+  --text-secondary: #a0acc2;
+  --text-muted: #707c94;
+
+  --accent: #38bdf8;
+  --accent-hover: #7dd3fc;
+  --accent-fg: #071018;
+  --accent-ring: rgba(56, 189, 248, 0.36);
+
+  --brand: #a8db22;
+  --brand-text: #a8db22;
+  --brand-soft: rgba(168, 219, 34, 0.16);
+  --accent-text: #38bdf8;
+  --tele-bg: #090c14;
+  --tele-pill-bg: rgba(9, 12, 20, 0.88);
+  --tele-pill-text: #a8db22;
+
+  --dot-grid: rgba(118, 131, 153, 0.22);
+  --shadow-sm: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 4px 12px rgba(0, 0, 0, 0.38);
+  --shadow-md: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 16px 40px -10px rgba(0, 0, 0, 0.72);
+  --shadow-glow: 0 0 0 2px rgba(168, 219, 34, 0.26), 0 0 30px -4px rgba(56, 189, 248, 0.35);
+
+  --diff-added-bg: rgba(52, 211, 109, 0.14);
+  --diff-added-border: #34d36d;
+  --diff-removed-bg: rgba(244, 92, 104, 0.14);
+  --diff-removed-border: #f45c68;
+  --diff-changed-bg: rgba(247, 185, 85, 0.14);
+  --diff-changed-border: #f7b955;
+}

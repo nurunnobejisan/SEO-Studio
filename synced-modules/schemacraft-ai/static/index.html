@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SchemaCraft AI — Schema Modeling &amp; Structured Data Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/tokens.css" />
+  <link rel="stylesheet" href="/static/components.css" />
+  <link rel="stylesheet" href="/static/styles.css" />
+  <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+</head>
+<body>
+  <div class="ide-shell" id="ideShell">
+    <!-- TOP BAR (44px) -->
+    <header class="topbar">
+      <div class="topbar-group">
+        <button id="toggleSidebarBtn" class="sc-btn sc-btn-ghost sc-btn-icon" type="button" data-tooltip="Toggle Sidebar (⌘B)" aria-label="Toggle Sidebar">
+          <i data-lucide="panel-left" class="icon"></i>
+        </button>
+        <a href="/" class="brand-link" title="SchemaCraft AI Home">
+          <i data-lucide="database" class="icon"></i>
+          <span class="brand-title">SchemaCraft</span>
+        </a>
+        <span class="sep">/</span>
+        <span id="projectNameDisplay" class="project-name mono">commerce-core</span>
+
+        <select id="versionSelect" class="sc-select top-select" aria-label="Schema Version">
+          <option value="v1.1">v1.1 (Current)</option>
+          <option value="v1.0">v1.0 (Baseline)</option>
+        </select>
+
+        <div class="btn-group">
+          <button id="undoBtn" class="sc-btn sc-btn-ghost sc-btn-icon" type="button" data-tooltip="Undo (⌘Z)" aria-label="Undo" disabled>
+            <i data-lucide="undo-2" class="icon"></i>
+          </button>
+          <button id="redoBtn" class="sc-btn sc-btn-ghost sc-btn-icon" type="button" data-tooltip="Redo (⌘⇧Z)" aria-label="Redo" disabled>
+            <i data-lucide="redo-2" class="icon"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="topbar-group center-group">
+        <button id="cmdPaletteTrigger" class="cmd-trigger" type="button">
+          <i data-lucide="search" class="icon icon-sm"></i>
+          <span>Search tables, columns, actions...</span>
+          <span class="sc-kbd">⌘K</span>
+        </button>
+      </div>
+
+      <div class="topbar-group">
+        <select id="dialectSelect" class="sc-select top-select" aria-label="SQL Dialect">
+          <option value="postgresql">PostgreSQL</option>
+          <option value="mysql">MySQL</option>
+          <option value="sqlite">SQLite</option>
+        </select>
+
+        <button id="themeToggleBtn" class="sc-btn sc-btn-ghost sc-btn-icon" type="button" data-tooltip="Toggle Theme" aria-label="Toggle Light/Dark Theme">
+          <i data-lucide="sun-moon" class="icon"></i>
+        </button>
+
+        <button id="toggleDockBtn" class="sc-btn sc-btn-ghost sc-btn-icon" type="button" data-tooltip="Toggle Dock (⌘J)" aria-label="Toggle Bottom Dock">
+          <i data-lucide="panel-bottom" class="icon"></i>
+        </button>
+
+        <button id="toggleInspectorBtn" class="sc-btn sc-btn-ghost sc-btn-icon" type="button" data-tooltip="Toggle Inspector (⌘I)" aria-label="Toggle Inspector">
+          <i data-lucide="panel-right" class="icon"></i>
+        </button>
+
+        <button id="shareBtn" class="sc-btn" type="button">
+          <i data-lucide="share-2" class="icon icon-sm"></i>
+          <span>Share</span>
+        </button>
+
+        <button id="exportBtn" class="sc-btn sc-btn-primary" type="button">
+          <i data-lucide="download" class="icon icon-sm"></i>
+          <span>Export</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- MAIN 3-COLUMN WORKSPACE + BOTTOM DOCK -->
+    <div class="workspace-body">
+      <div class="drawer-backdrop hidden" id="drawerBackdrop"></div>
+
+      <!-- 1. LEFT SIDEBAR (260px) -->
+      <aside class="left-sidebar" id="leftSidebar" aria-label="Schema Explorer">
+        <div class="sidebar-section">
+          <div class="section-label">Projects</div>
+          <div class="project-list" id="projectList">
+            <button class="project-item active" data-proj="ecommerce" type="button">
+              <i data-lucide="shopping-cart" class="icon icon-sm"></i>
+              <span class="truncate">commerce-core</span>
+              <span class="sc-badge">5</span>
+            </button>
+            <button class="project-item" data-proj="web" type="button">
+              <i data-lucide="globe" class="icon icon-sm"></i>
+              <span class="truncate" id="webProjectLabel">website-@graph</span>
+              <span class="sc-badge" id="webProjectCount">0</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="sidebar-section">
+          <div class="section-label">Schema Versions</div>
+          <div class="version-list" id="sidebarVersionList">
+            <button class="version-item active" data-ver="v1.1" type="button">
+              <span class="mono">v1.1</span>
+              <span class="ver-note">phone + status</span>
+            </button>
+            <button class="version-item" data-ver="v1.0" type="button">
+              <span class="mono">v1.0</span>
+              <span class="ver-note">baseline</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="sidebar-section grow-section">
+          <div class="section-label-row">
+            <span class="section-label">Tables</span>
+            <button id="addTableBtn" class="sc-btn sc-btn-ghost sc-btn-sm" type="button" data-tooltip="New Table">
+              <i data-lucide="plus" class="icon icon-sm"></i>
+              <span>New</span>
+            </button>
+          </div>
+
+          <div class="search-wrap">
+            <i data-lucide="search" class="icon icon-sm search-ic"></i>
+            <input id="treeSearchInput" class="sc-input search-input" type="text" placeholder="Filter tables..." />
+          </div>
+
+          <div class="tag-filter-row" id="tagFilterRow"></div>
+
+          <div class="table-tree" id="tableTree"></div>
+        </div>
+      </aside>
+
+      <!-- CENTER COLUMN: CANVAS + RESIZABLE BOTTOM DOCK -->
+      <div class="center-column">
+        <!-- 2. CENTER ER DIAGRAM CANVAS -->
+        <main class="canvas-pane" id="canvasPane">
+          <div class="canvas-viewport" id="canvasViewport">
+            <div class="canvas-world" id="canvasWorld">
+              <svg class="edges-layer" id="edgesSvg"></svg>
+              <div class="nodes-layer" id="nodesLayer"></div>
+            </div>
+            <div class="marquee-box hidden" id="marqueeBox"></div>
+          </div>
+
+          <!-- Top-left canvas status / selection -->
+          <div class="canvas-hud-tl">
+            <span class="sc-badge sc-badge-accent" id="canvasStatsBadge">5 tables • 5 relations</span>
+            <span class="sc-badge hidden" id="multiSelectBadge">0 selected</span>
+          </div>
+
+          <!-- Laser scan sweep (active during website crawl) -->
+          <div class="canvas-scan-beam" id="canvasScanBeam" aria-hidden="true"></div>
+
+          <!-- Bottom-left Live Telemetry Radar HUD -->
+          <div class="studio-telemetry-hud" aria-hidden="true">
+            <img src="/static/assets/radar-sweep.gif" alt="" class="studio-radar-gif gif-dark" />
+            <img src="/static/assets/radar-sweep-light.gif" alt="" class="studio-radar-gif gif-light" />
+            <div class="studio-hud-info">
+              <span class="mono studio-hud-title">TELEMETRY ACTIVE</span>
+              <span class="studio-eq"><i></i><i></i><i></i><i></i><i></i></span>
+            </div>
+          </div>
+
+          <!-- Top-right canvas controls -->
+          <div class="canvas-toolbar">
+            <button id="autoLayoutBtn" class="sc-btn sc-btn-sm" type="button" data-tooltip="Auto-Layout Grid">
+              <i data-lucide="layout-grid" class="icon icon-sm"></i>
+              <span>Auto-Layout</span>
+            </button>
+            <button id="zoomOutBtn" class="sc-btn sc-btn-icon sc-btn-sm" type="button" data-tooltip="Zoom Out">
+              <i data-lucide="minus" class="icon icon-sm"></i>
+            </button>
+            <span class="zoom-readout mono" id="zoomReadout">100%</span>
+            <button id="zoomInBtn" class="sc-btn sc-btn-icon sc-btn-sm" type="button" data-tooltip="Zoom In">
+              <i data-lucide="plus" class="icon icon-sm"></i>
+            </button>
+            <button id="zoomFitBtn" class="sc-btn sc-btn-sm" type="button" data-tooltip="Fit View">
+              <i data-lucide="maximize-2" class="icon icon-sm"></i>
+            </button>
+          </div>
+
+          <!-- Minimap -->
+          <div class="minimap" id="minimap" aria-hidden="true">
+            <svg id="minimapSvg" viewBox="0 0 1200 760"></svg>
+            <div class="minimap-viewport" id="minimapViewport"></div>
+          </div>
+        </main>
+
+        <!-- Resize Handle -->
+        <div class="dock-resizer" id="dockResizer" role="separator" aria-orientation="horizontal" tabindex="0"></div>
+
+        <!-- 4. BOTTOM DOCK -->
+        <section class="bottom-dock" id="bottomDock" aria-label="Developer Output Dock">
+          <div class="dock-header">
+            <div class="sc-tabs" role="tablist">
+              <button class="sc-tab active" data-dock="prompt" role="tab">
+                <i data-lucide="sparkles" class="icon icon-sm"></i>
+                <span>AI Prompt</span>
+              </button>
+              <button class="sc-tab" data-dock="sql" role="tab">
+                <i data-lucide="file-code" class="icon icon-sm"></i>
+                <span>Generated SQL</span>
+              </button>
+              <button class="sc-tab" data-dock="prisma" role="tab">
+                <i data-lucide="braces" class="icon icon-sm"></i>
+                <span>Prisma</span>
+              </button>
+              <button class="sc-tab" data-dock="jsonschema" role="tab">
+                <i data-lucide="file-json" class="icon icon-sm"></i>
+                <span>JSON Schema</span>
+              </button>
+              <button class="sc-tab" data-dock="diff" role="tab">
+                <i data-lucide="git-compare" class="icon icon-sm"></i>
+                <span>Diff</span>
+                <span class="sc-badge" id="diffCountBadge">0</span>
+              </button>
+              <button class="sc-tab" data-dock="validation" role="tab">
+                <i data-lucide="shield-check" class="icon icon-sm"></i>
+                <span>Validation</span>
+                <span class="sc-badge" id="valCountBadge">0</span>
+              </button>
+              <button class="sc-tab" data-dock="pages" role="tab">
+                <i data-lucide="layers" class="icon icon-sm"></i>
+                <span>Pages &amp; Audit</span>
+                <span class="sc-badge" id="pagesCountBadge">0</span>
+              </button>
+              <button class="sc-tab" data-dock="logs" role="tab">
+                <i data-lucide="terminal" class="icon icon-sm"></i>
+                <span>Logs</span>
+              </button>
+            </div>
+
+            <div class="dock-actions" id="dockCodeControls">
+              <button id="dockFormatBtn" class="sc-btn sc-btn-ghost sc-btn-sm" type="button">Format</button>
+              <button id="dockCopyBtn" class="sc-btn sc-btn-ghost sc-btn-sm" type="button">
+                <i data-lucide="copy" class="icon icon-sm"></i>
+                <span>Copy</span>
+              </button>
+              <button id="dockDownloadBtn" class="sc-btn sc-btn-ghost sc-btn-sm" type="button">
+                <i data-lucide="download" class="icon icon-sm"></i>
+                <span>Download</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="dock-body">
+            <!-- Tab: AI Prompt Composer -->
+            <div class="dock-panel active" id="dock-prompt">
+              <div class="prompt-composer">
+                <div class="prompt-left">
+                  <textarea id="aiPromptInput" class="sc-textarea prompt-textarea" rows="3" placeholder="Describe tables/columns (e.g. 'add invoices, subscriptions, audit_logs'), paste JSON, or enter a website URL (e.g. 'https://maisonmetier.com/') to crawl Schema.org @graph..."></textarea>
+                  <div class="prompt-chips">
+                    <span class="chip-lbl">Examples:</span>
+                    <button class="sc-btn sc-btn-sm prompt-chip" data-prompt="Add invoices, subscriptions, and audit_logs tables linked to users and orders" type="button">Add Billing &amp; Audit</button>
+                    <button class="sc-btn sc-btn-sm prompt-chip" data-prompt="Add shipments table with carrier and tracking_code linked to orders" type="button">Add Shipments</button>
+                    <button class="sc-btn sc-btn-sm prompt-chip" data-prompt="https://maisonmetier.com/amenities-experiences/&#10;https://maisonmetier.com/explore/&#10;https://maisonmetier.com/private-events/&#10;https://maisonmetier.com/gallery/" type="button">Crawl Maison Métier</button>
+                    <button class="sc-btn sc-btn-sm prompt-chip" data-prompt="https://hotelteatro.com/" type="button">Crawl Hotel Teatro</button>
+                  </div>
+                </div>
+                <div class="prompt-right">
+                  <label class="field-lbl">Mode / Model</label>
+                  <select id="promptModelSelect" class="sc-select">
+                    <option value="auto">Auto (SQL / URL Crawl)</option>
+                    <option value="relational">Relational DDL Synthesizer</option>
+                    <option value="web">Website @graph Crawler</option>
+                  </select>
+                  <div class="sc-split-btn">
+                    <button id="promptGenerateBtn" class="sc-btn sc-btn-primary" type="button">Generate</button>
+                    <span class="sc-split-sep"></span>
+                    <button id="promptRefineBtn" class="sc-btn sc-btn-primary sc-btn-sm" type="button" data-tooltip="Refine current schema">Refine</button>
+                  </div>
+                  <div id="promptStreamStatus" class="stream-status mono">Idle</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Tab: Generated SQL -->
+            <div class="dock-panel" id="dock-sql">
+              <div class="monaco-frame" id="sqlCodeOutput"></div>
+            </div>
+
+            <!-- Tab: Prisma -->
+            <div class="dock-panel" id="dock-prisma">
+              <div class="monaco-frame" id="prismaCodeOutput"></div>
+            </div>
+
+            <!-- Tab: JSON Schema -->
+            <div class="dock-panel" id="dock-jsonschema">
+              <div class="monaco-frame" id="jsonSchemaCodeOutput"></div>
+            </div>
+
+            <!-- Tab: Diff -->
+            <div class="dock-panel" id="dock-diff">
+              <div class="diff-toolbar">
+                <span class="diff-summary" id="diffSummaryText">Comparing current schema against v1.0 baseline</span>
+              </div>
+              <div class="diff-grid" id="diffRowsContainer"></div>
+            </div>
+
+            <!-- Tab: Validation -->
+            <div class="dock-panel" id="dock-validation">
+              <div id="validationList" class="validation-list"></div>
+            </div>
+
+            <!-- Tab: Pages & Audit (Type Badges, Scores, Manual Override & Diff) -->
+            <div class="dock-panel" id="dock-pages">
+              <div id="pagesAuditPanel" class="pages-audit-panel"></div>
+            </div>
+
+            <!-- Tab: Logs -->
+            <div class="dock-panel" id="dock-logs">
+              <div id="logsList" class="logs-list mono"></div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- 3. RIGHT INSPECTOR (320px) -->
+      <aside class="right-inspector" id="rightInspector" aria-label="Schema Inspector">
+        <div class="sc-tabs" role="tablist">
+          <button class="sc-tab active" data-insp="table" role="tab">Table</button>
+          <button class="sc-tab" data-insp="column" role="tab">Column</button>
+          <button class="sc-tab" data-insp="relation" role="tab">Relation</button>
+          <button class="sc-tab" data-insp="indexes" role="tab">Indexes</button>
+        </div>
+
+        <div class="inspector-body" id="inspectorBody"></div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Command Palette Dialog (Cmd+K) -->
+  <div class="sc-dialog-backdrop hidden" id="cmdPaletteBackdrop">
+    <div class="sc-dialog" role="dialog" aria-modal="true" aria-label="Command Palette">
+      <div class="cmd-input-row">
+        <i data-lucide="search" class="icon icon-sm"></i>
+        <input id="cmdSearchInput" class="cmd-input" type="text" placeholder="Type a table name, column, or action..." />
+        <span class="sc-kbd">ESC</span>
+      </div>
+      <div class="cmd-results" id="cmdResults"></div>
+    </div>
+  </div>
+
+  <!-- Export / Google Docs / Share Dialog -->
+  <div class="sc-dialog-backdrop hidden" id="exportBackdrop">
+    <div class="sc-dialog" role="dialog" aria-modal="true" aria-label="Export &amp; Share">
+      <div class="dialog-head">
+        <strong id="dialogTitle">Export Schema</strong>
+        <button id="closeExportDialogBtn" class="sc-btn sc-btn-ghost sc-btn-icon" type="button" aria-label="Close">
+          <i data-lucide="x" class="icon"></i>
+        </button>
+      </div>
+      <div class="dialog-body" id="exportDialogBody"></div>
+    </div>
+  </div>
+
+  <!-- Bottom-Right Monochrome Toast Stack -->
+  <div class="sc-toast-stack" id="toastStack" aria-live="polite"></div>
+
+  <script type="module" src="/static/app.js"></script>
+</body>
+</html>

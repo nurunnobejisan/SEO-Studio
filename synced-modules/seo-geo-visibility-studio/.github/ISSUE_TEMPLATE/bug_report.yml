@@ -1,0 +1,55 @@
+name: Bug report
+description: Something in the 4-step pipeline or the report viewer is wrong
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. Please redact client data before pasting exports.
+  - type: dropdown
+    id: step
+    attributes:
+      label: Which step is affected?
+      options:
+        - Step 1 — Organic Positions
+        - Step 2 — Referring Domains / brand-safety crawler
+        - Step 3 — AI Visibility metrics
+        - Step 4 — Report & deck builder
+        - Studio UI (/studio)
+        - Build / CI / tooling
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Include the exact output you saw, with client data replaced by placeholders.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect instead?
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Reproduction steps
+      placeholder: |
+        1. npm ci && npm run dev
+        2. Open /studio, upload an export with ...
+        3. Click ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Commit or version
+      placeholder: main @ a1b2c3d
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs
+      render: shell

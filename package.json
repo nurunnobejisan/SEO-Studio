@@ -50,7 +50,8 @@
     "seo:model": "tsx scripts/seo-offline-model.ts",
     "seo:model:check": "tsx scripts/seo-offline-model.ts --url https://example.com --title \"Example Page\" --mode deterministic",
     "prepare": "husky",
-    "geo:drift": "tsx scripts/geo-drift.ts"
+    "geo:drift": "tsx scripts/geo-drift.ts",
+    "sync:tasks": "node scripts/sync-modules.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.39.0",
