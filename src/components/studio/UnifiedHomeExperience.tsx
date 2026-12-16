@@ -1108,7 +1108,60 @@ export function UnifiedHomeExperience() {
             </div>
           </div>
 
-          {/* Reporting & Exports (At the bottom, clickable) */}
+          {/* Audit History & AI Citation Share-of-Voice (v3.5.0) */}
+          <div className="rounded-2xl border border-border bg-surface p-6">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-semibold text-text">
+                  Audit History &amp; AI Citation Share-of-Voice
+                </h2>
+                <p className="mt-0.5 text-xs text-text/65">
+                  Recent local audit snapshots &amp; AI engine eligibility for {activeSnapshot.hostname}
+                </p>
+              </div>
+              <span className="rounded-full border border-border bg-canvas px-2.5 py-1 font-mono text-[11px] text-brand">
+                v3.5.0
+              </span>
+            </div>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              <div className="rounded-xl border border-border bg-canvas p-4 text-xs">
+                <div className="font-semibold text-text">Recent Audit History ({recentAudits.length})</div>
+                <div className="mt-2 space-y-1.5">
+                  {recentAudits.slice(0, 4).map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setActiveSnapshot(item)}
+                      className="flex w-full items-center justify-between rounded-lg border border-border bg-surface px-2.5 py-1.5 text-left hover:border-brand"
+                    >
+                      <span className="truncate font-medium text-text">{item.hostname}</span>
+                      <span className="font-mono text-[11px] text-text/70">
+                        SEO {item.scores.seo} · GEO {item.scores.geo}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="rounded-xl border border-border bg-canvas p-4 text-xs">
+                <div className="font-semibold text-text">AI Citation Eligibility</div>
+                <div className="mt-2 space-y-1.5">
+                  {activeSnapshot.geo.crawlers.map((c) => (
+                    <div
+                      key={c.bot}
+                      className="flex items-center justify-between rounded-lg border border-border bg-surface px-2.5 py-1.5"
+                    >
+                      <span className="font-mono text-text">{c.bot}</span>
+                      <span className="text-[11px] font-medium text-brand">
+                        {c.status} · {activeSnapshot.geo.llmsTxtFound ? "llms.txt ready" : "no llms.txt"}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+
+                    {/* Reporting & Exports (At the bottom, clickable) */}
           <div className="rounded-2xl border border-border bg-surface p-6">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
