@@ -1006,7 +1006,7 @@ export function SidePanelApp() {
                     className="rounded-md border border-emerald-500/40 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-300 hover:bg-emerald-500/20"
                   >
                     Highlight Page
-                  </span>
+                  </button>
                   <span
                     className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[10px] font-semibold tracking-wide uppercase ${
                       scores.overall >= 90
@@ -1080,9 +1080,9 @@ export function SidePanelApp() {
                       {selectedGauge === "overall"
                         ? `Composite score ${scores.overall}/100 across On-Page (${scores.onPage}), Schema (${scores.schemaTechnical}), and GEO (${scores.geoAiReadiness}).`
                         : selectedGauge === "onPage"
-                          ? `Title (${pageData.title ? pageData.title.length : 0} chars), Meta Desc (${pageData.metaDescription ? pageData.metaDescription.length : 0} chars), H1 count: ${pageData.h1Elements?.length ?? 0}.`
+                          ? `Title (${pageData.title ? pageData.title.length : 0} chars), Meta Desc (${pageData.ogDescription ? pageData.ogDescription.length : 0} chars), H1 count: ${pageData.h1Elements?.length ?? 0}.`
                           : selectedGauge === "schema"
-                            ? `JSON-LD blocks detected: ${pageData.jsonLdBlocks?.length ?? 0}. Add missing Organization/WebSite/Hotel schema in <head>.`
+                            ? `Schema & Technical score: ${scores.schemaTechnical}/100. Add missing Organization/WebSite/Hotel JSON-LD schema in <head>.`
                             : `Ensure /llms.txt is published at domain root and AI crawlers (GPTBot, ClaudeBot, PerplexityBot) are allowed in robots.txt.`}
                     </p>
                   </div>

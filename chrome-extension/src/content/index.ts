@@ -1631,13 +1631,14 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
       style.id = styleId;
       style.textContent = `
         @keyframes seoStudioShake {
-          0%, 100% { transform: translateX(0); }
-          20% { transform: translateX(-4px); }
-          40% { transform: translateX(4px); }
-          60% { transform: translateX(-3px); }
-          80% { transform: translateX(3px); }
+          0%, 100% { transform: translate3d(0, 0, 0); }
+          15% { transform: translate3d(-10px, -2px, 0) rotate(-0.4deg); }
+          30% { transform: translate3d(10px, 2px, 0) rotate(0.4deg); }
+          45% { transform: translate3d(-8px, 1px, 0) rotate(-0.3deg); }
+          60% { transform: translate3d(8px, -1px, 0) rotate(0.3deg); }
+          75% { transform: translate3d(-4px, 0, 0); }
         }
-        body.seo-studio-scanning { animation: seoStudioShake 0.45s ease-in-out; }
+        body.seo-studio-scanning { animation: seoStudioShake 0.65s cubic-bezier(0.36, 0.07, 0.19, 0.97); }
         .seo-studio-issue-missing-alt { outline: 3px solid #ef4444 !important; outline-offset: 2px; }
         .seo-studio-issue-empty-link { outline: 2px dashed #f59e0b !important; outline-offset: 2px; }
         .seo-studio-issue-h1 { outline: 2px solid #10b981 !important; outline-offset: 2px; }
