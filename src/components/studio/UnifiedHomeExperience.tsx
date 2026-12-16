@@ -44,6 +44,7 @@ export function UnifiedHomeExperience() {
   const [issueFilter, setIssueFilter] = React.useState<"all" | "critical" | "warning" | "passed" | "unavailable">("all");
   const [compUrl, setCompUrl] = React.useState("");
   const [compLoading, setCompLoading] = React.useState(false);
+  const [selectedPillar, setSelectedPillar] = React.useState<string | null>(null);
   const [compResult, setCompResult] = React.useState<{ url: string; seo: number; geo: number; words: number; titlePx: number } | null>(null);
 
   React.useEffect(() => {
@@ -498,9 +499,15 @@ export function UnifiedHomeExperience() {
                   items: ["Search intent match", "Latency & CWV signals", "Scannable content", "Agent-friendly UX"],
                 },
               ].map((pillar) => (
-                <div
+                <button
                   key={pillar.code}
-                  className="rounded-xl border border-border bg-canvas p-4 transition-all duration-300 ease-out hover:-translate-y-0.5 hover:border-brand/50 hover:shadow-md"
+                  type="button"
+                  onClick={() => setSelectedPillar((prev) => (prev === pillar.code ? null : pillar.code))}
+                  className={`rounded-xl border p-4 text-left transition-all duration-300 ease-out hover:-translate-y-0.5 hover:shadow-md ${
+                    selectedPillar === pillar.code
+                      ? "border-brand bg-canvas ring-1 ring-brand"
+                      : "border-border bg-canvas hover:border-brand/50"
+                  }`}
                 >
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold tracking-wide text-brand">{pillar.code}</span>
@@ -518,9 +525,39 @@ export function UnifiedHomeExperience() {
                       <li key={it}>• {it}</li>
                     ))}
                   </ul>
-                </div>
+                  <div className="mt-2.5 text-[10px] font-medium text-brand">
+                    {selectedPillar === pillar.code ? "Hide fix details ↑" : "Click for why & fix →"}
+                  </div>
+                </button>
               ))}
             </div>
+            {selectedPillar ? (
+              <div className="mt-4 rounded-xl border border-brand/40 bg-canvas p-4 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold text-text">
+                    {selectedPillar} Score Breakdown &amp; Recommended Fix
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedPillar(null)}
+                    className="text-[11px] text-text/60 hover:text-text"
+                  >
+                    Close
+                  </button>
+                </div>
+                <p className="mt-1.5 text-text/80">
+                  {selectedPillar === "SEO"
+                    ? `Title ${activeSnapshot.serp.titlePx}px/580px · Meta ${activeSnapshot.serp.descriptionPx}px/920px · ${activeSnapshot.content.wordCount} words.`
+                    : selectedPillar === "AEO"
+                      ? `Average of SEO (${activeSnapshot.scores.seo}) and GEO (${activeSnapshot.scores.geo}). Improve lead-paragraph direct answers and FAQ schema.`
+                      : selectedPillar === "GEO"
+                        ? `${activeSnapshot.geo.llmsTxtFound ? "/llms.txt detected" : "/llms.txt missing (404)"} · AI crawlers allowed. Publish /llms.txt at root (+20 pts).`
+                        : selectedPillar === "AIO"
+                          ? `${activeSnapshot.schema.detectedTypes.length} JSON-LD schema block(s) detected. Embed structured JSON-LD in <head> (+55 pts).`
+                          : `HTTP 200 · ${activeSnapshot.latencyMs}ms latency. Live DOM renderedWidth & CWV require the Chrome Extension.`}
+                </p>
+              </div>
+            ) : null}
           </div>
 
           <div className="grid gap-6 lg:grid-cols-2">
