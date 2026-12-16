@@ -94,3 +94,7 @@ tests/** linguist-detectable=false
 scripts/** linguist-detectable=false
 chrome-extension/** linguist-detectable=false
 *.d.ts linguist-detectable=false
+src/packs/** linguist-detectable=false
+src/schemas/** linguist-detectable=false
+rules/** linguist-detectable=false
+synced-modules/** linguist-detectable=false
