@@ -147,7 +147,7 @@ export function ExtensionShowcaseClient() {
                         <p className="font-display text-caption font-semibold text-text">
                           Extension Telemetry Preview
                         </p>
-                        <p className="text-[11px] text-text-muted">v3.2.1 · Live Vector Engine</p>
+                        <p className="text-[11px] text-text-muted">v4.5.0 · Live Vector Engine</p>
                       </div>
                     </div>
 
