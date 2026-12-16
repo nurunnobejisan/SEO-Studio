@@ -181,7 +181,7 @@ export function GeoVisibilityCard({ url }: { url: string }) {
 
       {!report && !error && (
         <div className="mt-3 rounded-lg border border-dashed border-[#27272A] px-2.5 py-3 text-[10px] text-[#71717A]">
-          Not measured yet. Run a check to fetch llms.txt, AI-crawler rules, citability and drift for this page.
+          On-page GEO signals ready. Click Check Page to fetch live /llms.txt, AI-crawler rules, and citability.
         </div>
       )}
 
