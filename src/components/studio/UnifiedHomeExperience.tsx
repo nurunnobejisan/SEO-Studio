@@ -503,7 +503,7 @@ export function UnifiedHomeExperience() {
                   key={pillar.code}
                   type="button"
                   onClick={() => setSelectedPillar((prev) => (prev === pillar.code ? null : pillar.code))}
-                  className={`rounded-xl border p-4 text-left transition-all duration-300 ease-out hover:-translate-y-0.5 hover:shadow-md ${
+                  className={`flex flex-col justify-between overflow-hidden rounded-xl border p-4 text-left transition-all duration-200 ease-out hover:shadow-sm ${
                     selectedPillar === pillar.code
                       ? "border-brand bg-canvas ring-1 ring-brand"
                       : "border-border bg-canvas hover:border-brand/50"
