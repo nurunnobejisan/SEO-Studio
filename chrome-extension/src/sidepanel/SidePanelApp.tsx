@@ -72,6 +72,7 @@ import {
 
 export function SidePanelApp() {
   const prefersReduced = useReducedMotion();
+  const [selectedGauge, setSelectedGauge] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<
     "dashboard" | "audit" | "compare" | "studio" | "dataset" | "overlay" | "automation" | "settings"
   >("dashboard");
@@ -1021,27 +1022,57 @@ export function SidePanelApp() {
                 </div>
 
                 <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-                  <ScoreGauge
-                    score={scores.overall}
-                    label="Overall Health"
-                    sublabel="/ 100"
-                  />
-                  <ScoreGauge
-                    score={scores.onPage}
-                    label="On-Page Structure"
-                    sublabel="/ 100"
-                  />
-                  <ScoreGauge
-                    score={scores.schemaTechnical}
-                    label="Schema & Technical"
-                    sublabel="/ 100"
-                  />
-                  <ScoreGauge
-                    score={scores.geoAiReadiness}
-                    label="GEO AI Readiness"
-                    sublabel="/ 100"
-                  />
+                  {[
+                    { key: "overall", score: scores.overall, label: "Overall Health" },
+                    { key: "onPage", score: scores.onPage, label: "On-Page Structure" },
+                    { key: "schema", score: scores.schemaTechnical, label: "Schema & Technical" },
+                    { key: "geo", score: scores.geoAiReadiness, label: "GEO AI Readiness" },
+                  ].map((g) => (
+                    <button
+                      key={g.key}
+                      type="button"
+                      onClick={() => setSelectedGauge((prev) => (prev === g.key ? null : g.key))}
+                      className={`rounded-lg border p-1 text-left transition ${
+                        selectedGauge === g.key
+                          ? "border-emerald-400 bg-emerald-950/30"
+                          : "border-transparent hover:border-[#3F3F46]"
+                      }`}
+                    >
+                      <ScoreGauge score={g.score} label={g.label} sublabel="/ 100" />
+                    </button>
+                  ))}
                 </div>
+                {selectedGauge ? (
+                  <div className="mt-3 rounded-lg border border-emerald-500/30 bg-[#18181B] p-3 text-xs text-[#E4E4E7]">
+                    <div className="flex items-center justify-between font-semibold text-emerald-400">
+                      <span>
+                        {selectedGauge === "overall"
+                          ? "Overall Health Breakdown"
+                          : selectedGauge === "onPage"
+                            ? "On-Page Structure Issues & Fixes"
+                            : selectedGauge === "schema"
+                              ? "Schema & Technical Fixes"
+                              : "GEO AI Readiness Fixes"}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedGauge(null)}
+                        className="text-[10px] text-[#A1A1AA] hover:text-white"
+                      >
+                        Close
+                      </button>
+                    </div>
+                    <p className="mt-1 text-[11px] text-[#A1A1AA]">
+                      {selectedGauge === "overall"
+                        ? `Composite score ${scores.overall}/100 across On-Page (${scores.onPage}), Schema (${scores.schemaTechnical}), and GEO (${scores.geoAiReadiness}).`
+                        : selectedGauge === "onPage"
+                          ? `Title (${pageData.title ? pageData.title.length : 0} chars), Meta Desc (${pageData.metaDescription ? pageData.metaDescription.length : 0} chars), H1 count: ${pageData.h1Elements?.length ?? 0}.`
+                          : selectedGauge === "schema"
+                            ? `JSON-LD blocks detected: ${pageData.jsonLdBlocks?.length ?? 0}. Add missing Organization/WebSite/Hotel schema in <head>.`
+                            : `Ensure /llms.txt is published at domain root and AI crawlers (GPTBot, ClaudeBot, PerplexityBot) are allowed in robots.txt.`}
+                    </p>
+                  </div>
+                ) : null}
               </div>
 
               {/* Universal Site Category & Platform Banner */}
