@@ -594,6 +594,51 @@ export function UnifiedHomeExperience() {
             </div>
           </div>
 
+          {/* Complete Site Audit Sections (Headings, Images, Duplicate Content, Sitemap, Local SEO) */}
+          <div className="rounded-2xl border border-border bg-surface p-6">
+            <h2 className="text-sm font-semibold text-text">
+              SEO Studio Audits — Complete Breakdown
+            </h2>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="rounded-xl border border-border bg-canvas p-4 text-xs">
+                <div className="font-semibold text-text">Headings (H1–H6)</div>
+                <div className="mt-1 text-text/75">
+                  Primary H1: {activeSnapshot.serp.h1 || "(missing)"}
+                </div>
+              </div>
+              <div className="rounded-xl border border-border bg-canvas p-4 text-xs">
+                <div className="font-semibold text-text">Images &amp; Alt Text</div>
+                <div className="mt-1 text-text/75">
+                  {activeSnapshot.issues.find((i) => i.id === "img-alt-missing")?.measured ?? "All checked images have alt text"}
+                </div>
+              </div>
+              <div className="rounded-xl border border-border bg-canvas p-4 text-xs">
+                <div className="font-semibold text-text">Duplicate Content &amp; Thin Pages</div>
+                <div className="mt-1 text-text/75">
+                  {activeSnapshot.crawlRows.filter((r) => r.wordCount < 300).length} thin page(s) across {activeSnapshot.crawlRows.length} crawled
+                </div>
+              </div>
+              <div className="rounded-xl border border-border bg-canvas p-4 text-xs">
+                <div className="font-semibold text-text">XML Sitemap &amp; /llms.txt</div>
+                <div className="mt-1 text-text/75">
+                  /llms.txt: {activeSnapshot.geo.llmsTxtFound ? "Detected" : "Not found (draft ready)"}
+                </div>
+              </div>
+              <div className="rounded-xl border border-border bg-canvas p-4 text-xs">
+                <div className="font-semibold text-text">Local SEO &amp; Entity</div>
+                <div className="mt-1 text-text/75">
+                  Brand: {activeSnapshot.content.variables.brand} · City: {activeSnapshot.content.variables.cityName}
+                </div>
+              </div>
+              <div className="rounded-xl border border-border bg-canvas p-4 text-xs">
+                <div className="font-semibold text-text">Saved Keywords</div>
+                <div className="mt-1 text-text/75">
+                  {activeSnapshot.content.topKeywords.length} top keywords extracted ({activeSnapshot.content.wordCount} total words)
+                </div>
+              </div>
+            </div>
+          </div>
+
           {/* Complete Studio Tool Suite */}
           <div className="rounded-2xl border border-border bg-surface p-6">
             <h2 className="text-sm font-semibold text-text">Complete Studio Tool Suite</h2>
