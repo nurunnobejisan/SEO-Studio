@@ -98,3 +98,5 @@ src/packs/** linguist-detectable=false
 src/schemas/** linguist-detectable=false
 rules/** linguist-detectable=false
 synced-modules/** linguist-detectable=false
+src/tasks/** linguist-detectable=false
+src/core/** linguist-detectable=false
