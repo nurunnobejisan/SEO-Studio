@@ -1653,11 +1653,14 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
       const h1Count = document.querySelectorAll("h1").length;
       const toast = document.createElement("div");
       toast.className = "seo-studio-issue-badge";
-      toast.style.cssText = "position:fixed;bottom:16px;right:16px;z-index:2147483647;max-width:320px;background:#09090b;color:#fafafa;border:1px solid #10b981;border-radius:12px;padding:12px 14px;font-family:system-ui,sans-serif;font-size:12px;line-height:1.5;box-shadow:0 10px 30px rgba(0,0,0,0.45);";
-      toast.innerHTML = `<div style="font-weight:700;color:#34d399;margin-bottom:4px;">SEO Studio Live Scan</div>
-        <div>• Title: ${titleLen === 0 ? "Missing — add 50–60 char title" : titleLen > 60 ? `Too long (${titleLen} chars) — trim <=60` : `OK (${titleLen} chars)`}</div>
-        <div>• Meta Desc: ${!metaDesc ? "Missing — add 140–160 char description" : metaDesc.length > 160 ? `Too long (${metaDesc.length} chars)` : `OK (${metaDesc.length} chars)`}</div>
-        <div>• H1: ${h1Count} · Missing Alt: ${missingAlt} · Empty Links: ${emptyLinks}</div>`;
+      const h1Text = document.querySelector("h1")?.textContent?.trim() || location.hostname;
+      const suggestedTitle = (document.title.trim() || h1Text).slice(0, 56);
+      const suggestedDesc = (metaDesc || `${h1Text} — Official guide, verified details, and resources on ${location.hostname}.`).slice(0, 152);
+      toast.style.cssText = "position:fixed;bottom:16px;right:16px;z-index:2147483647;max-width:380px;background:#09090b;color:#fafafa;border:1px solid #10b981;border-radius:12px;padding:14px 16px;font-family:system-ui,sans-serif;font-size:12px;line-height:1.5;box-shadow:0 12px 36px rgba(0,0,0,0.5);";
+      toast.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><strong style="color:#34d399;">SEO Studio Live Scan &amp; Fixes</strong><span style="font-size:10px;color:#a1a1aa;">${location.hostname}</span></div>
+        <div style="margin-bottom:6px;"><strong>Title (${titleLen} chars):</strong> ${titleLen >= 30 && titleLen <= 60 ? "OK" : "Needs Fix"}<br/><span style="color:#34d399;font-size:11px;">Suggested: ${suggestedTitle}</span></div>
+        <div style="margin-bottom:6px;"><strong>Meta Desc (${metaDesc.length} chars):</strong> ${metaDesc.length >= 110 && metaDesc.length <= 160 ? "OK" : "Needs Fix"}<br/><span style="color:#34d399;font-size:11px;">Suggested: ${suggestedDesc}</span></div>
+        <div style="color:#d4d4d8;font-size:11px;">H1: ${h1Count} · Missing Alt: ${missingAlt} · Empty Links: ${emptyLinks}</div>`;
       document.body.appendChild(toast);
 
       document.querySelectorAll("img").forEach((img) => {
