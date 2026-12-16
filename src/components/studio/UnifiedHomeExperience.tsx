@@ -700,6 +700,64 @@ export function UnifiedHomeExperience() {
               </table>
             </div>
           </div>
+          {/* Reporting & Exports (At the bottom, clickable) */}
+          <div className="rounded-2xl border border-border bg-surface p-6">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <h2 className="text-sm font-semibold text-text">Reporting &amp; Exports</h2>
+                <p className="mt-0.5 text-xs text-text/65">
+                  Export complete audit findings for {activeSnapshot.hostname} in PDF, standalone HTML, or JSON.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => triggerExecutivePdfDownload(activeSnapshot)}
+                  className="inline-flex items-center gap-2 rounded-xl bg-brand px-4 py-2 text-xs font-medium text-brand-fg transition hover:opacity-90"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  <span>Detailed PDF Report</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const html = buildExecutivePdfHtml(activeSnapshot);
+                    const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement("a");
+                    a.href = url;
+                    a.download = `${activeSnapshot.hostname}-seo-geo-report.html`;
+                    a.click();
+                    URL.revokeObjectURL(url);
+                  }}
+                  className="rounded-xl border border-border bg-canvas px-3.5 py-2 text-xs font-medium text-text transition hover:border-brand"
+                >
+                  Standalone HTML
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const blob = new Blob([JSON.stringify(activeSnapshot, null, 2)], { type: "application/json" });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement("a");
+                    a.href = url;
+                    a.download = `${activeSnapshot.hostname}-audit-data.json`;
+                    a.click();
+                    URL.revokeObjectURL(url);
+                  }}
+                  className="rounded-xl border border-border bg-canvas px-3.5 py-2 text-xs font-medium text-text transition hover:border-brand"
+                >
+                  Raw JSON
+                </button>
+                <Link
+                  href="/reports"
+                  className="rounded-xl border border-border bg-canvas px-3.5 py-2 text-xs font-medium text-text transition hover:border-brand"
+                >
+                  All Reports (PPTX / CSV)
+                </Link>
+              </div>
+            </div>
+          </div>
         </>
       ) : null}
     </div>
