@@ -8,6 +8,13 @@ export const metadata: Metadata = {
     "Unified workspace for SEO & GEO Visibility Studio, SchemaCraft AI, Strategy List Automation, and SEO Visibility Report.",
 };
 
+const LIVE_URLS: Record<string, string> = {
+  "seo-geo-visibility-studio": "https://seo-geo-visibility-studio.vercel.app",
+  "schemacraft-ai": "https://schemacraft-ai.vercel.app",
+  "strategy-list-automation": "https://strategy-list-automation.vercel.app",
+  "seo-visibility-report": "https://seo-visibility-report.vercel.app",
+};
+
 export default function SeoStudioTasksPage() {
   const modules = Array.isArray(manifest?.modules) ? manifest.modules : [];
   const updatedAt = manifest?.updatedAt ? new Date(manifest.updatedAt).toLocaleString() : "—";
@@ -66,9 +73,17 @@ export default function SeoStudioTasksPage() {
             </div>
 
             <div className="mt-4 flex items-center gap-2 border-t border-border pt-3">
+              <a
+                href={LIVE_URLS[mod.repoName] ?? mod.repoUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="rounded-lg border border-border bg-canvas px-3.5 py-1.5 text-xs font-medium text-text transition hover:border-brand"
+              >
+                Open Live App ↗
+              </a>
               <Link
                 href={`/tasks/${mod.repoName}`}
-                className="rounded-lg bg-brand px-3.5 py-1.5 text-xs font-medium text-brand-fg transition hover:opacity-90"
+                className="rounded-lg border border-border bg-canvas px-3.5 py-1.5 text-xs font-medium text-text transition hover:border-brand"
               >
                 Open Task
               </Link>
