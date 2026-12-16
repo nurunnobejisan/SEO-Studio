@@ -63,3 +63,7 @@ echo "✔ JSON Schemas and Single Source of Truth verified."
 
 echo "✅ All pre-commit quality checks passed successfully. Proceeding with commit."
 exit 0
+
+# [7/7] Orphan module gate
+echo "▶ [7/7] Checking for orphan TypeScript modules..."
+python3 scripts/find-orphans.py || exit 1
