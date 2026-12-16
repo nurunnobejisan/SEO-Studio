@@ -324,10 +324,30 @@ export function UnifiedHomeExperience() {
 
             <div className="mt-5 grid gap-3 sm:grid-cols-4">
               {[
-                { label: "SEO Score", val: activeSnapshot.scores.seo },
-                { label: "GEO / AI Citability", val: activeSnapshot.scores.geo },
-                { label: "Technical Health", val: activeSnapshot.scores.technical },
-                { label: "Schema Coverage", val: activeSnapshot.scores.schema },
+                {
+                  label: "SEO Score",
+                  val: activeSnapshot.scores.seo,
+                  why: `Title ${activeSnapshot.serp.titlePx}px · Desc ${activeSnapshot.serp.descriptionPx}px · ${activeSnapshot.content.wordCount} words`,
+                  fix: activeSnapshot.scores.seo < 100 ? "Fix title/meta pixel budget or expand copy >= 300 words." : "All core on-page checks passed.",
+                },
+                {
+                  label: "GEO / AI Citability",
+                  val: activeSnapshot.scores.geo,
+                  why: activeSnapshot.geo.llmsTxtFound ? "/llms.txt detected · AI bots allowed" : "/llms.txt missing (404) · AI bots allowed",
+                  fix: activeSnapshot.geo.llmsTxtFound ? "Maintain /llms.txt freshness." : "Publish /llms.txt at domain root (+20 pts).",
+                },
+                {
+                  label: "Technical Health",
+                  val: activeSnapshot.scores.technical,
+                  why: `HTTP 200 · ${activeSnapshot.latencyMs}ms · Live DOM check unavailable`,
+                  fix: "Run Chrome Extension for live DOM image & CWV checks.",
+                },
+                {
+                  label: "Schema Coverage",
+                  val: activeSnapshot.scores.schema,
+                  why: activeSnapshot.schema.detectedTypes.length > 0 ? `Detected: ${activeSnapshot.schema.detectedTypes.join(", ")}` : "0 JSON-LD blocks detected",
+                  fix: activeSnapshot.schema.detectedTypes.length > 0 ? "Validate rich result properties." : "Embed recommended JSON-LD block (+55 pts).",
+                },
               ].map((sc) => {
                 const r = 18;
                 const circ = 2 * Math.PI * r;
@@ -337,9 +357,11 @@ export function UnifiedHomeExperience() {
                     key={sc.label}
                     className="flex items-center justify-between rounded-xl border border-border bg-canvas p-4 transition-all duration-300 ease-out hover:-translate-y-0.5 hover:border-brand/50 hover:shadow-md"
                   >
-                    <div>
+                    <div className="min-w-0 pr-2">
                       <div className="text-xs text-text/60">{sc.label}</div>
                       <div className="mt-1 text-2xl font-semibold text-text">{sc.val}/100</div>
+                      <div className="mt-1 text-[11px] text-text/70">{sc.why}</div>
+                      <div className="mt-0.5 text-[11px] font-medium text-brand">{sc.fix}</div>
                     </div>
                     <svg className="h-12 w-12 -rotate-90" viewBox="0 0 44 44" aria-hidden="true">
                       <circle cx="22" cy="22" r={r} fill="none" stroke="currentColor" strokeWidth="4" className="text-border" />
