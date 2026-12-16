@@ -63,6 +63,8 @@ def allowlisted(path: Path) -> bool:
         "src/core/reportExporter.ts",
         "src/packs/banglaMultilingualPack.ts",
         "chrome-extension/src/utils/wpPatchBridge.ts",
+        "src/components/pages/TasksPageClient.tsx",
+        "src/lib/ai/provider.ts",
     }:
         return True
     if path.name.count(".") >= 2 and ".config." in path.name:
