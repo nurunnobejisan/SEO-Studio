@@ -1,64 +1,160 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import manifest from "@/data/sync-manifest.json";
+import fs from "node:fs";
+import path from "node:path";
+import {
+  ArrowLeft,
+  ArrowUpRight,
+  FileCode2,
+  GitCommitHorizontal,
+  Terminal,
+} from "lucide-react";
+import type { SyncManifest, SyncedRepo } from "../page";
 
-export default async function TaskWorkspacePage({
+export const dynamic = "force-dynamic";
+
+function getRepoFromManifest(slug: string): SyncedRepo | null {
+  const manifestPath = path.join(process.cwd(), "src", "data", "sync-manifest.json");
+  try {
+    const raw = fs.readFileSync(manifestPath, "utf8");
+    const manifest = JSON.parse(raw) as SyncManifest;
+    return manifest.repos.find((r) => r.name === slug) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function listModuleFiles(slug: string): string[] {
+  const moduleDir = path.join(process.cwd(), "synced-modules", slug);
+  if (!fs.existsSync(moduleDir)) return [];
+  try {
+    return fs
+      .readdirSync(moduleDir, { withFileTypes: true })
+      .map((entry) => (entry.isDirectory() ? `${entry.name}/` : entry.name))
+      .sort((a, b) => a.localeCompare(b));
+  } catch {
+    return [];
+  }
+}
+
+export default function TaskDetailPage({
   params,
 }: {
-  params: Promise<{ slug: string }>;
+  params: { slug: string };
 }) {
-  const { slug } = await params;
-  const mod = manifest.modules.find((m) => m.repoName === slug);
-  if (!mod) notFound();
+  const repo = getRepoFromManifest(params.slug);
+  if (!repo) {
+    notFound();
+  }
+
+  const files = listModuleFiles(repo.name);
+  const isNextModule = repo.name === "seo-geo-visibility-studio";
+  const commitUrl = repo.latestCommitSha
+    ? `${repo.url}/commit/${repo.latestCommitSha}`
+    : repo.url;
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6 py-6">
-      <div className="rounded-xl border border-border bg-surface p-6">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+    <div className="mx-auto max-w-5xl space-y-6 p-6">
+      <div className="flex items-center justify-between gap-4">
+        <Link
+          href="/tasks"
+          className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          Back to SEO Studio Tasks
+        </Link>
+        <a
+          href={repo.url}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex items-center gap-1 rounded-md border px-3 py-1.5 text-xs font-medium hover:bg-muted"
+        >
+          GitHub Repo
+          <ArrowUpRight className="h-3.5 w-3.5" />
+        </a>
+      </div>
+
+      <div className="rounded-xl border bg-card p-6 shadow-sm space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <Link href="/tasks" className="text-xs text-brand hover:underline">
-              ← Back to SEO Studio Tasks
-            </Link>
-            <h1 className="mt-2 text-xl font-semibold text-text">{mod.title}</h1>
-            <p className="mt-1 text-xs text-text/75">{mod.description}</p>
+            <h1 className="text-2xl font-semibold tracking-tight">{repo.name}</h1>
+            <p className="text-sm text-muted-foreground">
+              {repo.latestCommitMessage || "Synced module workspace"}
+            </p>
           </div>
-          <span className="rounded-md border border-border bg-canvas px-2.5 py-1 font-mono text-xs text-brand">
-            {mod.stack}
+          <span className="rounded-md border bg-muted px-2.5 py-1 text-xs font-medium">
+            {repo.stack}
           </span>
         </div>
 
-        <div className="mt-4 grid gap-3 rounded-xl border border-border bg-canvas p-4 text-xs sm:grid-cols-3">
-          <div>
-            <div className="text-text/60">Sync Status</div>
-            <div className="mt-0.5 font-semibold capitalize text-brand">
-              {mod.status}
-            </div>
+        <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground border-t pt-4">
+          <span>
+            Status: <strong className="text-foreground">{repo.status}</strong>
+          </span>
+          {repo.shortSha && (
+            <a
+              href={commitUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 font-mono hover:underline"
+            >
+              <GitCommitHorizontal className="h-3.5 w-3.5" />
+              {repo.shortSha}
+            </a>
+          )}
+          {repo.lastSyncedAt && (
+            <span>Synced: {new Date(repo.lastSyncedAt).toUTCString()}</span>
+          )}
+        </div>
+      </div>
+
+      <div className="grid gap-6 md:grid-cols-2">
+        <div className="rounded-xl border bg-card p-5 shadow-sm space-y-3">
+          <div className="flex items-center gap-2 font-medium">
+            <FileCode2 className="h-4 w-4 text-primary" />
+            <h2>Synced Files (`synced-modules/{repo.name}`)</h2>
           </div>
-          <div>
-            <div className="text-text/60">Latest Commit</div>
-            <div className="mt-0.5 font-mono text-text">{mod.shortSha}</div>
-          </div>
-          <div>
-            <div className="text-text/60">Last Synced</div>
-            <div className="mt-0.5 font-mono text-text">{new Date(mod.lastSyncedAt).toLocaleString()}</div>
-          </div>
+          {files.length > 0 ? (
+            <ul className="max-h-72 overflow-y-auto space-y-1 text-xs font-mono text-muted-foreground">
+              {files.map((file) => (
+                <li key={file} className="rounded px-2 py-1 hover:bg-muted/60">
+                  {file}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-xs text-muted-foreground">
+              No synced files found. Run <code className="font-mono">npm run sync:tasks</code>.
+            </p>
+          )}
         </div>
 
-        <div className="mt-4 flex flex-wrap gap-2">
-          <a
-            href={mod.repoUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="rounded-lg bg-brand px-4 py-2 text-xs font-medium text-brand-fg"
-          >
-            View Source on GitHub ↗
-          </a>
-          <Link
-            href="/"
-            className="rounded-lg border border-border bg-canvas px-4 py-2 text-xs font-medium text-text hover:border-brand"
-          >
-            Run Live URL Audit on /
-          </Link>
+        <div className="rounded-xl border bg-card p-5 shadow-sm space-y-3">
+          <div className="flex items-center gap-2 font-medium">
+            <Terminal className="h-4 w-4 text-primary" />
+            <h2>{isNextModule ? "Next.js Module Workspace" : "Python / Serverless Runner"}</h2>
+          </div>
+          {isNextModule ? (
+            <div className="space-y-3 text-sm text-muted-foreground">
+              <p>
+                This Next.js module is synced into{" "}
+                <code className="font-mono text-xs">synced-modules/{repo.name}</code>.
+              </p>
+              <div className="rounded-md bg-muted p-3 font-mono text-xs text-foreground">
+                cd synced-modules/{repo.name} &amp;&amp; npm install &amp;&amp; npm run dev
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-3 text-sm text-muted-foreground">
+              <p>
+                This {repo.stack} module is synced into{" "}
+                <code className="font-mono text-xs">synced-modules/{repo.name}</code>.
+              </p>
+              <div className="rounded-md bg-muted p-3 font-mono text-xs text-foreground">
+                cd synced-modules/{repo.name} &amp;&amp; pip install -r requirements.txt
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>

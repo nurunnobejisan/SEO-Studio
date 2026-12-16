@@ -49,6 +49,7 @@ export const NAV_SECTIONS: NavSection[] = [
           { label: "Overview Dashboard", href: "/" },
           { label: "SEO Studio Dashboard", href: "/overview" },
           { label: "Daily Session", href: "/daily-session" },
+          { label: "SEO Studio Tasks", href: "/tasks", badge: "Sync" },
         ],
       },
       {

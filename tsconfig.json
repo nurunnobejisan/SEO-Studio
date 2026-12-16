@@ -28,6 +28,7 @@
     "source-repo",
     "banglatau-video",
     "packages/mcp-server",
-    "tests"
+    "tests",
+    "synced-modules"
   ]
 }
