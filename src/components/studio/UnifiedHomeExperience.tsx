@@ -1234,6 +1234,25 @@ export function UnifiedHomeExperience() {
                 >
                   Download Fix Bundle (v3.6.0)
                 </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const topFix = (activeSnapshot.issues ?? []).find(
+                      (i) => i.severity === "critical" || i.severity === "warning"
+                    );
+                    const summary = [
+                      `# SEO & GEO Executive Summary — ${activeSnapshot.hostname}`,
+                      `URL: ${activeSnapshot.url}`,
+                      `SEO: ${activeSnapshot.scores.seo}/100 | GEO: ${activeSnapshot.scores.geo}/100 | Technical: ${activeSnapshot.scores.technical}/100 | Schema: ${activeSnapshot.scores.schema}/100`,
+                      `Words: ${activeSnapshot.content.wordCount} | Pages Crawled: ${(activeSnapshot.crawlRows ?? []).length}`,
+                      topFix ? `Top Priority Fix: ${topFix.title} — ${topFix.fix}` : "No critical issues detected.",
+                    ].join("\n");
+                    void navigator.clipboard?.writeText(summary);
+                  }}
+                  className="rounded-xl border border-border bg-canvas px-3.5 py-2 text-xs font-medium text-text transition hover:border-brand"
+                >
+                  Copy Executive Summary (v3.7.0)
+                </button>
                 <Link
                   href="/reports"
                   className="rounded-xl border border-border bg-canvas px-3.5 py-2 text-xs font-medium text-text transition hover:border-brand"
