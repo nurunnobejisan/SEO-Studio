@@ -574,9 +574,21 @@ export function UnifiedHomeExperience() {
                 </div>
                 <div className="mt-1 text-xs text-text/80">{activeSnapshot.serp.description}</div>
               </div>
-              <div className="mt-3 flex flex-wrap gap-3 text-xs text-text/65">
-                <span>Title: {activeSnapshot.serp.titlePx}px / 580px</span>
-                <span>Description: {activeSnapshot.serp.descriptionPx}px / 920px</span>
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-text/65">
+                <div className="flex flex-wrap gap-3">
+                  <span>Title: {activeSnapshot.serp.titlePx}px / 580px</span>
+                  <span>Description: {activeSnapshot.serp.descriptionPx}px / 920px</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const tags = `<title>${activeSnapshot.serp.recommendedTitle}</title>\n<meta name="description" content="${activeSnapshot.serp.recommendedDescription}" />`;
+                    void navigator.clipboard?.writeText(tags);
+                  }}
+                  className="rounded-lg border border-border bg-canvas px-2.5 py-1 text-[11px] font-medium text-brand hover:border-brand"
+                >
+                  Copy Optimized Meta Tags
+                </button>
               </div>
             </div>
 
@@ -591,9 +603,18 @@ export function UnifiedHomeExperience() {
                 ))}
               </div>
               <div className="mt-4">
-                <div className="mb-1 flex items-center gap-1.5 text-xs font-medium text-text/75">
-                  <FileText className="h-3.5 w-3.5" />
-                  <span>Auto-Generated /llms.txt Blueprint</span>
+                <div className="mb-1 flex items-center justify-between gap-2 text-xs font-medium text-text/75">
+                  <div className="flex items-center gap-1.5">
+                    <FileText className="h-3.5 w-3.5" />
+                    <span>Auto-Generated /llms.txt Blueprint</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => void navigator.clipboard?.writeText(activeSnapshot.geo.llmsTxtDraft)}
+                    className="rounded-md border border-border bg-canvas px-2 py-0.5 text-[11px] text-brand hover:border-brand"
+                  >
+                    Copy /llms.txt
+                  </button>
                 </div>
                 <pre className="max-h-32 overflow-auto rounded-xl border border-border bg-canvas p-3 font-mono text-[11px] text-text/80">
                   {activeSnapshot.geo.llmsTxtDraft}
