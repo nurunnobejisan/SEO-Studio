@@ -262,8 +262,7 @@ export function StrategyMatrixContent({
           variant="warning"
           title="About this dataset"
           description={
-            "{{placeholder}} tokens inside keyword formulas (for example {{topic}} or {{brandName}}) are variables resolved by the template engine when you customize a template — they are not live content on this page. searchVolumeTier and cpcEstimate values are illustrative planning bands authored with this pack, not measured search data. This page makes no traffic, ranking, or volume claims." +
-            (meta.notes ? ` ${meta.notes}` : "")
+            "{{placeholder}} tokens inside keyword formulas (for example {{topic}} or {{brandName}}) are variables resolved by the template engine when you customize a template — they are not live content on this page. searchVolumeTier and cpcEstimate values are illustrative planning bands authored with this pack, not measured search data. This page makes no traffic, ranking, or volume claims."
           }
         />
       </div>

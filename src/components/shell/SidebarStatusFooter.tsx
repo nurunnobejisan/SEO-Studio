@@ -120,7 +120,7 @@ export function SidebarStatusFooter({
       <div className="flex items-center justify-between gap-2 px-1">
         <span>Training rules</span>{" "}
         <Link href="/settings/ai-training" className="nums font-medium text-brand hover:underline">
-          {aiStatus.activeRules} active
+          {aiStatus.activeRules === 0 ? "0 custom (Built-in active)" : `${aiStatus.activeRules} active`}
         </Link>
       </div>
 
