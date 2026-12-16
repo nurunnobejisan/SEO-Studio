@@ -234,7 +234,7 @@ export function PopupApp() {
             <RotateCw className={`h-3 w-3 ${loading ? "animate-spin text-emerald-400" : ""}`} />
           </motion.button>
           <span className="rounded-md bg-emerald-500/15 border border-emerald-500/30 px-1.5 py-0.5 text-[9px] font-bold text-emerald-300 nums">
-            v3.2.1
+            v4.5.0
           </span>
         </div>
       </div>

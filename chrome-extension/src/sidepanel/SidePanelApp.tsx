@@ -653,7 +653,7 @@ export function SidePanelApp() {
               </span>
               <TelemetryWave active={!isRestrictedTab} />
               <span className="rounded-md border border-emerald-500/25 bg-emerald-500/10 px-1.5 py-0.5 text-[9px] font-semibold text-emerald-300 nums">
-                v3.2.1
+                v4.5.0
               </span>
             </div>
 
