@@ -1253,6 +1253,41 @@ export function UnifiedHomeExperience() {
                 >
                   Copy Executive Summary (v3.7.0)
                 </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const rows = [
+                      ["Type", "Category/Status", "Title/URL", "Measured/Words", "Fix/Issues"],
+                      ...(activeSnapshot.issues ?? []).map((i) => [
+                        "Issue",
+                        `${i.severity}/${i.category}`,
+                        i.title,
+                        i.measured,
+                        i.fix,
+                      ]),
+                      ...(activeSnapshot.crawlRows ?? []).map((r) => [
+                        "Page",
+                        String(r.status),
+                        r.url,
+                        `${r.wordCount} words`,
+                        `${r.issueCount} issues`,
+                      ]),
+                    ];
+                    const csv = rows
+                      .map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(","))
+                      .join("\n");
+                    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement("a");
+                    a.href = url;
+                    a.download = `${activeSnapshot.hostname}-seo-audit.csv`;
+                    a.click();
+                    URL.revokeObjectURL(url);
+                  }}
+                  className="rounded-xl border border-border bg-canvas px-3.5 py-2 text-xs font-medium text-text transition hover:border-brand"
+                >
+                  Export CSV (v3.8.0)
+                </button>
                 <Link
                   href="/reports"
                   className="rounded-xl border border-border bg-canvas px-3.5 py-2 text-xs font-medium text-text transition hover:border-brand"
