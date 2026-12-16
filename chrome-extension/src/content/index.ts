@@ -1638,14 +1638,27 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
           60% { transform: translate3d(8px, -1px, 0) rotate(0.3deg); }
           75% { transform: translate3d(-4px, 0, 0); }
         }
-        body.seo-studio-scanning { animation: seoStudioShake 0.65s cubic-bezier(0.36, 0.07, 0.19, 0.97); }
+        body.seo-studio-scanning { animation: seoStudioShake 0.65s cubic-bezier(0.36, 0.07, 0.19, 0.97) 7; }
         .seo-studio-issue-missing-alt { outline: 3px solid #ef4444 !important; outline-offset: 2px; }
         .seo-studio-issue-empty-link { outline: 2px dashed #f59e0b !important; outline-offset: 2px; }
         .seo-studio-issue-h1 { outline: 2px solid #10b981 !important; outline-offset: 2px; }
       `;
       document.head.appendChild(style);
       document.body.classList.add("seo-studio-scanning");
-      setTimeout(() => document.body.classList.remove("seo-studio-scanning"), 500);
+      setTimeout(() => document.body.classList.remove("seo-studio-scanning"), 4550);
+      const titleLen = document.title.trim().length;
+      const metaDesc = document.querySelector("meta[name=\"description\"]")?.getAttribute("content")?.trim() ?? "";
+      const missingAlt = Array.from(document.querySelectorAll("img")).filter((i) => !i.getAttribute("alt")?.trim()).length;
+      const emptyLinks = Array.from(document.querySelectorAll("a")).filter((a) => !a.textContent?.trim() && !a.getAttribute("aria-label")?.trim()).length;
+      const h1Count = document.querySelectorAll("h1").length;
+      const toast = document.createElement("div");
+      toast.className = "seo-studio-issue-badge";
+      toast.style.cssText = "position:fixed;bottom:16px;right:16px;z-index:2147483647;max-width:320px;background:#09090b;color:#fafafa;border:1px solid #10b981;border-radius:12px;padding:12px 14px;font-family:system-ui,sans-serif;font-size:12px;line-height:1.5;box-shadow:0 10px 30px rgba(0,0,0,0.45);";
+      toast.innerHTML = `<div style="font-weight:700;color:#34d399;margin-bottom:4px;">SEO Studio Live Scan</div>
+        <div>• Title: ${titleLen === 0 ? "Missing — add 50–60 char title" : titleLen > 60 ? `Too long (${titleLen} chars) — trim <=60` : `OK (${titleLen} chars)`}</div>
+        <div>• Meta Desc: ${!metaDesc ? "Missing — add 140–160 char description" : metaDesc.length > 160 ? `Too long (${metaDesc.length} chars)` : `OK (${metaDesc.length} chars)`}</div>
+        <div>• H1: ${h1Count} · Missing Alt: ${missingAlt} · Empty Links: ${emptyLinks}</div>`;
+      document.body.appendChild(toast);
 
       document.querySelectorAll("img").forEach((img) => {
         if (!img.getAttribute("alt")?.trim()) {
