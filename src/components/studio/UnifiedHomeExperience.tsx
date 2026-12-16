@@ -270,9 +270,9 @@ export function UnifiedHomeExperience() {
                 </div>
                 <h1 className="mt-1 text-xl font-semibold text-text">{activeSnapshot.url}</h1>
                 <div className="mt-1 text-xs text-text/65">
-                  Provenance: {activeSnapshot.provenanceCounts.measured} Measured ·{" "}
-                  {activeSnapshot.provenanceCounts.estimated} Estimated ·{" "}
-                  {activeSnapshot.provenanceCounts.unavailable} Unavailable
+                  Provenance: {(activeSnapshot.provenanceCounts?.measured ?? 0)} Measured ·{" "}
+                  {(activeSnapshot.provenanceCounts?.estimated ?? 0)} Estimated ·{" "}
+                  {(activeSnapshot.provenanceCounts?.unavailable ?? 0)} Unavailable
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-2">
@@ -418,9 +418,9 @@ export function UnifiedHomeExperience() {
               </div>
               <div className="rounded-xl border border-border bg-canvas p-4">
                 <div className="text-xs text-text/60">Extracted Keywords</div>
-                <div className="mt-1 text-xl font-semibold text-text">{activeSnapshot.content.topKeywords.length}</div>
+                <div className="mt-1 text-xl font-semibold text-text">{(activeSnapshot.content?.topKeywords ?? []).length}</div>
                 <div className="mt-1 text-[11px] text-text/65">
-                  Top: {activeSnapshot.content.topKeywords[0]?.term ?? "—"}
+                  Top: {activeSnapshot.content?.topKeywords?.[0]?.term ?? "—"}
                 </div>
               </div>
               <div className="rounded-xl border border-border bg-canvas p-4">
@@ -431,10 +431,10 @@ export function UnifiedHomeExperience() {
               <div className="rounded-xl border border-border bg-canvas p-4">
                 <div className="text-xs text-text/60">Pages &amp; Issues</div>
                 <div className="mt-1 text-xl font-semibold text-text">
-                  {activeSnapshot.crawlRows.length} pages · {activeSnapshot.issues.length} checks
+                  {(activeSnapshot.crawlRows ?? []).length} pages · {(activeSnapshot.issues ?? []).length} checks
                 </div>
                 <div className="mt-1 text-[11px] text-text/65">
-                  {activeSnapshot.issues.filter((i) => i.severity === "critical").length} critical
+                  {(activeSnapshot.issues ?? []).filter((i) => i.severity === "critical").length} critical
                 </div>
               </div>
             </div>
@@ -694,7 +694,7 @@ export function UnifiedHomeExperience() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
-                    {activeSnapshot.content.topKeywords.slice(0, 10).map((kw) => (
+                    {(activeSnapshot.content?.topKeywords ?? []).slice(0, 10).map((kw) => (
                       <tr key={kw.term}>
                         <td className="px-3 py-1.5 font-medium text-text">{kw.term}</td>
                         <td className="px-3 py-1.5 font-mono text-text/75">{kw.count}</td>
@@ -722,13 +722,13 @@ export function UnifiedHomeExperience() {
               <div className="rounded-xl border border-border bg-canvas p-4 text-xs">
                 <div className="font-semibold text-text">Images &amp; Alt Text</div>
                 <div className="mt-1 text-text/75">
-                  {activeSnapshot.issues.find((i) => i.id === "img-alt-missing")?.measured ?? "All checked images have alt text"}
+                  {(activeSnapshot.issues ?? []).find((i) => i.id === "img-alt-missing")?.measured ?? "All checked images have alt text"}
                 </div>
               </div>
               <div className="rounded-xl border border-border bg-canvas p-4 text-xs">
                 <div className="font-semibold text-text">Duplicate Content &amp; Thin Pages</div>
                 <div className="mt-1 text-text/75">
-                  {activeSnapshot.crawlRows.filter((r) => r.wordCount < 300).length} thin page(s) across {activeSnapshot.crawlRows.length} crawled
+                  {(activeSnapshot.crawlRows ?? []).filter((r) => r.wordCount < 300).length} thin page(s) across {(activeSnapshot.crawlRows ?? []).length} crawled
                 </div>
               </div>
               <div className="rounded-xl border border-border bg-canvas p-4 text-xs">
@@ -746,7 +746,7 @@ export function UnifiedHomeExperience() {
               <div className="rounded-xl border border-border bg-canvas p-4 text-xs">
                 <div className="font-semibold text-text">Saved Keywords</div>
                 <div className="mt-1 text-text/75">
-                  {activeSnapshot.content.topKeywords.length} top keywords extracted ({activeSnapshot.content.wordCount} total words)
+                  {(activeSnapshot.content?.topKeywords ?? []).length} top keywords extracted ({activeSnapshot.content.wordCount} total words)
                 </div>
               </div>
             </div>
@@ -885,7 +885,7 @@ export function UnifiedHomeExperience() {
           <div className="rounded-2xl border border-border bg-surface p-6">
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-sm font-semibold text-text">Multi-Page Crawl Snapshot</h2>
-              <span className="text-xs text-text/65">{activeSnapshot.crawlRows.length} pages crawled</span>
+              <span className="text-xs text-text/65">{(activeSnapshot.crawlRows ?? []).length} pages crawled</span>
             </div>
             <div className="mt-3 overflow-x-auto rounded-xl border border-border bg-canvas">
               <table className="w-full text-left text-xs">
@@ -899,7 +899,7 @@ export function UnifiedHomeExperience() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
-                  {activeSnapshot.crawlRows.map((row) => (
+                  {(activeSnapshot.crawlRows ?? []).map((row) => (
                     <tr key={row.url}>
                       <td className="max-w-[220px] truncate px-3 py-2 font-mono text-text/85">{row.url}</td>
                       <td className="px-3 py-2 font-mono text-text">{row.status}</td>
