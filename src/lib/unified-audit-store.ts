@@ -78,6 +78,9 @@ export interface UnifiedAuditSnapshot {
   };
   crawlRows: UnifiedCrawlRow[];
   securityHeaders?: Array<{ name: string; value: string; present: boolean }>;
+  headings?: Array<{ level: number; text: string; length: number }>;
+  verifiedLinks?: Array<{ href: string; text: string; isInternal: boolean; status: number }>;
+  social?: { ogTitle: string; ogDescription: string; ogImage: string; twitterCard: string };
   issues: UnifiedAuditIssue[];
 }
 

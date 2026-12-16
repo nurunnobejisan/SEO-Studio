@@ -564,6 +564,16 @@ export async function runOrchestratedStudioAudit(
           present: Boolean(crawl.headers[h]),
         }))
       : [],
+    headings: crawl?.parsed.headings.slice(0, 30) ?? [],
+    verifiedLinks: crawl?.verifiedLinks ?? [],
+    social: crawl
+      ? {
+          ogTitle: crawl.parsed.og["og:title"] ?? "",
+          ogDescription: crawl.parsed.og["og:description"] ?? "",
+          ogImage: crawl.parsed.og["og:image"] ?? "",
+          twitterCard: crawl.parsed.twitter["twitter:card"] ?? "",
+        }
+      : undefined,
     issues,
   };
 

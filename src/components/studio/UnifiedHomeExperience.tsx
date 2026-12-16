@@ -808,6 +808,79 @@ export function UnifiedHomeExperience() {
             </div>
           ) : null}
 
+          {/* Headings (H1-H6) & Social Card Preview */}
+          <div className="grid gap-6 lg:grid-cols-2">
+            {activeSnapshot.headings && activeSnapshot.headings.length > 0 ? (
+              <div className="rounded-2xl border border-border bg-surface p-6">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-sm font-semibold text-text">Heading Hierarchy (H1–H6)</h2>
+                  <span className="text-xs text-text/65">{activeSnapshot.headings.length} headings</span>
+                </div>
+                <div className="mt-3 max-h-56 space-y-1.5 overflow-auto rounded-xl border border-border bg-canvas p-3 text-xs">
+                  {activeSnapshot.headings.map((h, idx) => (
+                    <div key={`${h.level}-${idx}`} className="flex items-center gap-2" style={{ paddingLeft: `${(h.level - 1) * 10}px` }}>
+                      <span className="rounded bg-surface px-1.5 py-0.5 font-mono text-[10px] font-semibold text-brand">
+                        H{h.level}
+                      </span>
+                      <span className="truncate text-text/85">{h.text}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+
+            {activeSnapshot.social ? (
+              <div className="rounded-2xl border border-border bg-surface p-6">
+                <h2 className="text-sm font-semibold text-text">OpenGraph &amp; Twitter/X Social Preview</h2>
+                <div className="mt-3 rounded-xl border border-border bg-canvas p-4 text-xs">
+                  <div className="font-semibold text-text">
+                    {activeSnapshot.social.ogTitle || activeSnapshot.serp.title || "(missing og:title)"}
+                  </div>
+                  <div className="mt-1 text-text/75">
+                    {activeSnapshot.social.ogDescription || activeSnapshot.serp.description || "(missing og:description)"}
+                  </div>
+                  <div className="mt-2 flex flex-wrap gap-2 text-[11px] text-text/60">
+                    <span>og:image: {activeSnapshot.social.ogImage ? "Present" : "Missing"}</span>
+                    <span>·</span>
+                    <span>twitter:card: {activeSnapshot.social.twitterCard || "Missing"}</span>
+                  </div>
+                </div>
+              </div>
+            ) : null}
+          </div>
+
+          {/* Verified Links & Broken/Redirect Table */}
+          {activeSnapshot.verifiedLinks && activeSnapshot.verifiedLinks.length > 0 ? (
+            <div className="rounded-2xl border border-border bg-surface p-6">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-sm font-semibold text-text">Verified Links &amp; Status Codes</h2>
+                <span className="text-xs text-text/65">
+                  {activeSnapshot.verifiedLinks.filter((l) => l.status >= 400 || l.status === 0).length} broken/unreachable
+                </span>
+              </div>
+              <div className="mt-3 max-h-56 overflow-auto rounded-xl border border-border bg-canvas">
+                <table className="w-full text-left text-xs">
+                  <thead className="border-b border-border bg-surface/60 text-text/70">
+                    <tr>
+                      <th className="px-3 py-2 font-medium">URL</th>
+                      <th className="px-3 py-2 font-medium">Type</th>
+                      <th className="px-3 py-2 font-medium">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {activeSnapshot.verifiedLinks.map((l) => (
+                      <tr key={l.href}>
+                        <td className="max-w-[280px] truncate px-3 py-1.5 font-mono text-text/85">{l.href}</td>
+                        <td className="px-3 py-1.5 text-text/70">{l.isInternal ? "Internal" : "External"}</td>
+                        <td className="px-3 py-1.5 font-mono text-text">{l.status || "ERR"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          ) : null}
+
           {/* Multi-Page Crawl Snapshot Table */}
           <div className="rounded-2xl border border-border bg-surface p-6">
             <div className="flex items-center justify-between gap-2">
