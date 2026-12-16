@@ -1210,6 +1210,30 @@ export function UnifiedHomeExperience() {
                 >
                   Raw JSON
                 </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const bundle = [
+                      `<!-- 1. Paste inside <head> of ${activeSnapshot.hostname} -->`,
+                      `<script type="application/ld+json">`,
+                      activeSnapshot.schema.recommendedJsonLd,
+                      `</script>`,
+                      ``,
+                      `<!-- 2. Save as ${activeSnapshot.url.replace(/\/$/, "")}/llms.txt -->`,
+                      activeSnapshot.geo.llmsTxtDraft,
+                    ].join("\n");
+                    const blob = new Blob([bundle], { type: "text/plain;charset=utf-8" });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement("a");
+                    a.href = url;
+                    a.download = `${activeSnapshot.hostname}-seo-geo-fix-bundle.txt`;
+                    a.click();
+                    URL.revokeObjectURL(url);
+                  }}
+                  className="rounded-xl border border-border bg-canvas px-3.5 py-2 text-xs font-medium text-brand transition hover:border-brand"
+                >
+                  Download Fix Bundle (v3.6.0)
+                </button>
                 <Link
                   href="/reports"
                   className="rounded-xl border border-border bg-canvas px-3.5 py-2 text-xs font-medium text-text transition hover:border-brand"
