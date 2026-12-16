@@ -700,6 +700,48 @@ export function UnifiedHomeExperience() {
               </table>
             </div>
           </div>
+          {/* Upcoming Next-Gen SEO & GEO Capabilities */}
+          <div className="rounded-xl border border-border bg-surface p-6">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-semibold text-text">Upcoming · Next-Gen SEO &amp; GEO Lab</h2>
+                <p className="mt-0.5 text-xs text-text/65">
+                  Experimental capabilities queued for upcoming Studio releases
+                </p>
+              </div>
+              <span className="rounded-md border border-border bg-canvas px-2.5 py-1 font-mono text-[11px] text-text/75">
+                Roadmap
+              </span>
+            </div>
+            <div className="mt-4 grid gap-3 sm:grid-cols-3">
+              {[
+                {
+                  title: "AI Citation Share-of-Voice",
+                  desc: "Track how often ChatGPT, Perplexity, and Claude cite your domain vs. competitors.",
+                  tag: "GEO",
+                },
+                {
+                  title: "Auto-Schema GitHub PR Bot",
+                  desc: "Open ready-to-merge PRs with validated JSON-LD and /llms.txt directly to your repo.",
+                  tag: "AIO",
+                },
+                {
+                  title: "Live CrUX & CWV Field Stream",
+                  desc: "Continuous LCP, INP, and CLS field telemetry paired with DOM element attribution.",
+                  tag: "SXO",
+                },
+              ].map((item) => (
+                <div key={item.title} className="rounded-lg border border-border bg-canvas p-4 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-text">{item.title}</span>
+                    <span className="font-mono text-[10px] text-brand">{item.tag}</span>
+                  </div>
+                  <p className="mt-1.5 text-text/70">{item.desc}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+
           {/* Reporting & Exports (At the bottom, clickable) */}
           <div className="rounded-2xl border border-border bg-surface p-6">
             <div className="flex flex-wrap items-center justify-between gap-4">
