@@ -387,7 +387,59 @@ export function UnifiedHomeExperience() {
             </div>
           </div>
 
-          {/* Search Everywhere Ecosystem (SEO · AEO · GEO · AIO · SXO) */}
+          {/* Semrush-Style Domain Overview Strip */}
+          <div className="rounded-2xl border border-border bg-surface p-6">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-semibold text-text">Domain Overview · {activeSnapshot.hostname}</h2>
+                <p className="mt-0.5 text-xs text-text/65">
+                  Executive summary of domain readiness, content depth, and crawl footprint
+                </p>
+              </div>
+              <span className="rounded-full border border-border bg-canvas px-2.5 py-1 text-[11px] font-medium text-text/75">
+                Measured from live crawl
+              </span>
+            </div>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="rounded-xl border border-border bg-canvas p-4">
+                <div className="text-xs text-text/60">Readiness Index</div>
+                <div className="mt-1 text-xl font-semibold text-text">
+                  {Math.round(
+                    (activeSnapshot.scores.seo +
+                      activeSnapshot.scores.geo +
+                      activeSnapshot.scores.technical +
+                      activeSnapshot.scores.schema) /
+                      4
+                  )}
+                  /100
+                </div>
+                <div className="mt-1 text-[11px] text-text/65">Composite across 4 core pillars</div>
+              </div>
+              <div className="rounded-xl border border-border bg-canvas p-4">
+                <div className="text-xs text-text/60">Extracted Keywords</div>
+                <div className="mt-1 text-xl font-semibold text-text">{activeSnapshot.content.topKeywords.length}</div>
+                <div className="mt-1 text-[11px] text-text/65">
+                  Top: {activeSnapshot.content.topKeywords[0]?.term ?? "—"}
+                </div>
+              </div>
+              <div className="rounded-xl border border-border bg-canvas p-4">
+                <div className="text-xs text-text/60">Content Footprint</div>
+                <div className="mt-1 text-xl font-semibold text-text">{activeSnapshot.content.wordCount} words</div>
+                <div className="mt-1 text-[11px] text-text/65">~{activeSnapshot.content.readingTimeMin} min read</div>
+              </div>
+              <div className="rounded-xl border border-border bg-canvas p-4">
+                <div className="text-xs text-text/60">Pages &amp; Issues</div>
+                <div className="mt-1 text-xl font-semibold text-text">
+                  {activeSnapshot.crawlRows.length} pages · {activeSnapshot.issues.length} checks
+                </div>
+                <div className="mt-1 text-[11px] text-text/65">
+                  {activeSnapshot.issues.filter((i) => i.severity === "critical").length} critical
+                </div>
+              </div>
+            </div>
+          </div>
+
+                    {/* Search Everywhere Ecosystem (SEO · AEO · GEO · AIO · SXO) */}
           <div className="rounded-2xl border border-border bg-surface p-6">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
