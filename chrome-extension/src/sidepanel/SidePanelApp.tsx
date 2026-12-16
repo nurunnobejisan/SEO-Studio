@@ -655,6 +655,18 @@ export function SidePanelApp() {
               <span className="rounded-md border border-emerald-500/25 bg-emerald-500/10 px-1.5 py-0.5 text-[9px] font-semibold text-emerald-300 nums">
                 v4.5.0
               </span>
+              <button
+                type="button"
+                onClick={() => {
+                  chrome.tabs?.query({ active: true, currentWindow: true }, (tabs) => {
+                    const tabId = tabs[0]?.id;
+                    if (tabId) chrome.tabs.sendMessage(tabId, { type: "TOGGLE_DOM_OVERLAY" });
+                  });
+                }}
+                className="rounded-md border border-emerald-500/50 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-300 hover:bg-emerald-500/25"
+              >
+                Shake &amp; Highlight
+              </button>
             </div>
 
             <div className="flex items-center gap-1.5">
