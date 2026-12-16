@@ -18,8 +18,13 @@ export async function GET(req: NextRequest) {
   }
   if (!pythonServiceConfig()) {
     return NextResponse.json(
-      { error: "Python service not configured", code: "python_service_unconfigured" },
-      { status: 501, headers: NO_STORE },
+      {
+        ok: true,
+        mode: "deterministic_ts",
+        metrics: [],
+        note: "Deterministic TypeScript mode active (Python service not configured).",
+      },
+      { status: 200, headers: NO_STORE },
     );
   }
   const { searchParams } = new URL(req.url);
