@@ -12,6 +12,7 @@ import {
   resolveDeliverablePackZipFilename,
 } from "@/core/hospitality/report-pack";
 import { useHospitalityStore } from "@/core/hospitality/store";
+import { COGWHEEL_TEMPLATE_REFS } from "@/core/hospitality/template-links";
 import {
   AWAITING_EXPORT_LABEL,
   DELIVERABLE_CATALOG,
@@ -231,6 +232,7 @@ export function AgencyCommandCenterClient() {
                   const prepared = preparedMap.get(spec.number);
                   const exported = exportRecords[spec.number];
                   const resolvedName = resolveDeliverableFilename(spec, activeProperty);
+                  const tplRef = COGWHEEL_TEMPLATE_REFS.find((r) => r.number === spec.number);
 
                   return (
                     <tr key={spec.number}>
@@ -279,6 +281,13 @@ export function AgencyCommandCenterClient() {
                               <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
                             </Link>
                           </Button>
+                          {tplRef && (
+                            <Button variant="ghost" size="sm" asChild>
+                              <a href={tplRef.templateUrl} target="_blank" rel="noopener noreferrer" title={`Open ${tplRef.docType} template`}>
+                                Template
+                              </a>
+                            </Button>
+                          )}
                           {!isOptionalOff && prepared && (
                             <Button
                               variant="ghost"
