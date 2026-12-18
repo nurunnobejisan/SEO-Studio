@@ -20,3 +20,26 @@ export function Spinner({ size = "md" }: { size?: "sm" | "md" | "lg" }) {
   return <Loader2 className={cn("animate-spin text-text-muted", cls)} aria-label="Loading" />;
 }
 
+
+export function MetricCardSkeleton() {
+  return (
+    <div className="animate-pulse rounded-xl border border-border bg-surface p-4">
+      <div className="h-3 w-24 rounded bg-canvas" />
+      <div className="mt-2 h-6 w-16 rounded bg-canvas" />
+    </div>
+  );
+}
+
+export function DataTableSkeleton({ rows = 5 }: { rows?: number }) {
+  return (
+    <div className="animate-pulse space-y-2 rounded-xl border border-border bg-surface p-4">
+      {Array.from({ length: rows }).map((_, i) => (
+        <div key={i} className="h-8 w-full rounded bg-canvas" />
+      ))}
+    </div>
+  );
+}
+
+export function ChartPanelSkeleton() {
+  return <div className="h-48 w-full animate-pulse rounded-xl border border-border bg-surface p-4" />;
+}
