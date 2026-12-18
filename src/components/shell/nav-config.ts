@@ -53,6 +53,19 @@ export const NAV_SECTIONS: NavSection[] = [
         ],
       },
       {
+        label: "Hospitality 26-Deliverable Suite",
+        items: [
+          { label: "Fleet Command Center", href: "/dashboard", badge: "26" },
+          { label: "Universal Data Ingest", href: "/ingest" },
+          { label: "Kickoff Discovery (#1)", href: "/kickoff" },
+          { label: "On-Page SEO (#3-#11)", href: "/on-page" },
+          { label: "Technical SEO (#12-#16)", href: "/technical" },
+          { label: "Off-Page & PR (#17-#22)", href: "/off-page" },
+          { label: "Local Citations (#23)", href: "/local" },
+          { label: "Flagship Report Center", href: "/reports", badge: "7 Decks" },
+        ],
+      },
+      {
         label: "Free Tools",
         items: [
           { label: "Meta Tag Generator", href: "/tools/meta-tags" },
@@ -216,6 +229,12 @@ export function resolveSectionFromPath(pathname: string): NavSectionId {
   if (
     pathname === "/overview" ||
     pathname === "/dashboard" ||
+    pathname.startsWith("/ingest") ||
+    pathname.startsWith("/kickoff") ||
+    pathname.startsWith("/on-page") ||
+    pathname.startsWith("/technical") ||
+    pathname.startsWith("/off-page") ||
+    pathname.startsWith("/local") ||
     pathname === "/daily-session" ||
     pathname.startsWith("/tools/")
   ) return "overview";
@@ -250,7 +269,13 @@ export interface BreadcrumbTrailItem {
 
 const ROUTE_BREADCRUMBS: Record<string, BreadcrumbTrailItem[]> = {
   "/": [{ label: "Dashboard" }],
-  "/dashboard": [{ label: "Dashboard" }],
+  "/dashboard": [{ label: "Hospitality Suite", href: "/dashboard" }, { label: "Fleet Command Center" }],
+  "/ingest": [{ label: "Hospitality Suite", href: "/dashboard" }, { label: "Universal Data Ingest" }],
+  "/kickoff": [{ label: "Hospitality Suite", href: "/dashboard" }, { label: "Kickoff Discovery (#1)" }],
+  "/on-page": [{ label: "Hospitality Suite", href: "/dashboard" }, { label: "On-Page SEO (#3-#11)" }],
+  "/technical": [{ label: "Hospitality Suite", href: "/dashboard" }, { label: "Technical SEO (#12-#16)" }],
+  "/off-page": [{ label: "Hospitality Suite", href: "/dashboard" }, { label: "Off-Page & PR (#17-#22)" }],
+  "/local": [{ label: "Hospitality Suite", href: "/dashboard" }, { label: "Local Citations (#23)" }],
   "/overview": [{ label: "SEO Studio", href: "/overview" }, { label: "Dashboard" }],
   "/research/keywords": [{ label: "Research", href: "/research/keywords" }, { label: "Keyword Research" }],
   "/research/domain-overview": [{ label: "Research", href: "/research/keywords" }, { label: "Domain Overview" }],

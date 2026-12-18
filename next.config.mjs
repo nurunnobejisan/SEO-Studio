@@ -10,5 +10,21 @@ const nextConfig = {
     BUILD_TIMESTAMP: process.env.BUILD_TIMESTAMP || new Date().toISOString(),
     NEXT_PUBLIC_APP_VERSION: pkg.version,
   },
+  webpack: (config, { isServer, webpack }) => {
+    if (!isServer) {
+      config.plugins.push(
+        new webpack.NormalModuleReplacementPlugin(/^node:/, (resource) => {
+          resource.request = resource.request.replace(/^node:/, "");
+        })
+      );
+      config.resolve.fallback = {
+        ...config.resolve.fallback,
+        fs: false,
+        https: false,
+        http: false,
+      };
+    }
+    return config;
+  },
 };
 export default nextConfig;

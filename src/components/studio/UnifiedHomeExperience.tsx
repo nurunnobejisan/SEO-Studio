@@ -111,7 +111,18 @@ export function UnifiedHomeExperience() {
 
   if (!activeSnapshot && !running) {
     return (
-      <div className="mx-auto max-w-4xl space-y-8 py-6">
+      <div className="mx-auto max-w-4xl space-y-6 py-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface px-4 py-3">
+          <div className="text-caption text-text">
+            <span className="font-semibold">Hospitality 26-Deliverable Automation Suite</span>
+            <span className="ml-2 text-text-muted">Zero-Cost · Vol &gt;= 40 · AS &gt;= 6 · 18-Slide Final Report</span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 text-caption font-medium">
+            <Link href="/dashboard" className="rounded-sm bg-brand px-3 py-1.5 text-brand-fg">Fleet Command (/dashboard)</Link>
+            <Link href="/ingest" className="rounded-sm border border-border bg-surface-2 px-3 py-1.5 text-text">Universal Ingest (/ingest)</Link>
+            <Link href="/reports" className="rounded-sm border border-border bg-surface-2 px-3 py-1.5 text-text">Report Center (/reports)</Link>
+          </div>
+        </div>
         <div className="rounded-2xl border border-border bg-surface p-8 shadow-sm">
           <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-border bg-canvas px-3 py-1 text-caption text-text/75">
             <Sparkles className="h-3.5 w-3.5 text-brand" />
@@ -264,6 +275,17 @@ export function UnifiedHomeExperience() {
 
       {activeSnapshot ? (
         <>
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface px-4 py-3">
+          <div className="text-caption text-text">
+            <span className="font-semibold">Hospitality 26-Deliverable Automation Suite</span>
+            <span className="ml-2 text-text-muted">Zero-Cost · Vol &gt;= 40 · AS &gt;= 6 · 18-Slide Final Report</span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 text-caption font-medium">
+            <Link href="/dashboard" className="rounded-sm bg-brand px-3 py-1.5 text-brand-fg">Fleet Command (/dashboard)</Link>
+            <Link href="/ingest" className="rounded-sm border border-border bg-surface-2 px-3 py-1.5 text-text">Universal Ingest (/ingest)</Link>
+            <Link href="/reports" className="rounded-sm border border-border bg-surface-2 px-3 py-1.5 text-text">Report Center (/reports)</Link>
+          </div>
+        </div>
           <div className="rounded-2xl border border-border bg-surface p-6">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>

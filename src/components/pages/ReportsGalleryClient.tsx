@@ -6,6 +6,7 @@ import { AlertTriangle, FileBarChart2, FileDown, FileText, Mail, Presentation } 
 import { DataTable, EmptyState, InlineAlert, PageHeader } from "@/components/data/index";
 import { Spotlight, Stagger, StaggerItem } from "@/components/motion";
 import { ClientReportBuilder } from "@/components/reports/ClientReportBuilder";
+import { HospitalityReportCenter } from "@/components/hospitality/HospitalityReportCenter";
 import { useWorkspace } from "@/components/shell/WorkspaceContext";
 import {
   Badge,
@@ -97,6 +98,8 @@ export function ReportsGalleryClient() {
           ) : undefined
         }
       />
+
+      <HospitalityReportCenter />
 
       {auditError && (
         <InlineAlert
