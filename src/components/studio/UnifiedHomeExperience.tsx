@@ -23,6 +23,7 @@ import {
   normalizeTargetUrl,
   runOrchestratedStudioAudit,
 } from "@/lib/studio-orchestrator";
+import { validatePublicAuditUrl } from "@/lib/security/crawl-validator";
 import { buildExecutivePdfHtml, triggerExecutivePdfDownload } from "@/lib/studio-pdf-report";
 
 const SAMPLE_URLS = [
@@ -47,6 +48,9 @@ export function UnifiedHomeExperience() {
   const [selectedPillar, setSelectedPillar] = React.useState<string | null>(null);
   const [psiLoading, setPsiLoading] = React.useState(false);
   const [agencyName, setAgencyName] = React.useState("SEO & GEO Studio");
+  const [issueSearch, setIssueSearch] = React.useState("");
+  const [copiedFixId, setCopiedFixId] = React.useState<string | null>(null);
+  const [copiedJsonLd, setCopiedJsonLd] = React.useState(false);
   const [compResult, setCompResult] = React.useState<{ url: string; seo: number; geo: number; words: number; titlePx: number } | null>(null);
 
   React.useEffect(() => {
@@ -71,11 +75,12 @@ export function UnifiedHomeExperience() {
 
   const handleRun = async (target?: string) => {
     const raw = target ?? urlInput;
-    const normalized = normalizeTargetUrl(raw);
-    if (!normalized) {
-      setError("Enter a valid domain or URL (e.g. https://example.com).");
+    const validation = validatePublicAuditUrl(raw);
+    if (!validation.ok) {
+      setError(validation.reason);
       return;
     }
+    const normalized = validation.normalizedUrl;
     setError(null);
     setUrlInput(normalized);
     setRunning(true);
@@ -157,9 +162,10 @@ export function UnifiedHomeExperience() {
               </div>
               <button
                 type="submit"
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand px-5 py-3 text-sm font-medium text-brand-fg transition hover:opacity-90"
+                disabled={running}
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand px-5 py-3 text-sm font-medium text-brand-fg transition hover:opacity-90 disabled:opacity-50"
               >
-                <Play className="h-4 w-4" />
+                <Play className="h-4 w-4" aria-hidden="true" />
                 <span>Run Complete Studio Audit</span>
               </button>
             </div>
@@ -174,7 +180,11 @@ export function UnifiedHomeExperience() {
               <span>Auto-generate &amp; download Detailed PDF when finished</span>
             </label>
 
-            {error ? <p className="text-xs font-medium text-error">{error}</p> : null}
+            {error ? (
+              <div role="alert" className="rounded-lg border border-error/30 bg-error-soft px-3 py-2 text-xs font-medium text-error-fg">
+                {error}
+              </div>
+            ) : null}
           </form>
 
           <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-border pt-5">
@@ -349,14 +359,56 @@ export function UnifiedHomeExperience() {
                 </button>
                 <button
                   type="button"
-                  onClick={handleReset}
-                  className="inline-flex items-center gap-2 rounded-xl border border-border bg-canvas px-4 py-2.5 text-xs font-medium text-text transition hover:border-brand"
+                  disabled={running}
+                  onClick={() => void handleRun(activeSnapshot.url)}
+                  className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border bg-canvas px-3.5 py-2.5 text-xs font-medium text-text transition hover:border-brand disabled:opacity-50"
                 >
-                  <RotateCcw className="h-3.5 w-3.5" />
+                  <Play className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Re-Run URL</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleReset}
+                  className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border bg-canvas px-4 py-2.5 text-xs font-medium text-text transition hover:border-brand"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Run New URL</span>
                 </button>
               </div>
             </div>
+
+            {((activeSnapshot.issues ?? []).some((i) => i.id === "crawl-failed") ||
+              (activeSnapshot.content.wordCount === 0 && activeSnapshot.serp.titlePx === 0)) && (
+              <div
+                role="alert"
+                className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning/35 bg-warning-soft p-4 text-xs text-warning-fg"
+              >
+                <div className="max-w-2xl">
+                  <div className="font-semibold">
+                    Incomplete or Stale Snapshot Detected (0 Extracted Words / Title)
+                  </div>
+                  <p className="mt-0.5">
+                    This snapshot returned empty HTML (due to an earlier network timeout, WAF bot challenge, or client-only SPA shell). Click Re-Run Live Crawl to fetch fresh HTML, or inspect rendered DOM HTML in Basic On-Page Audit.
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => void handleRun(activeSnapshot.url)}
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-brand px-3.5 py-2 font-semibold text-brand-fg"
+                  >
+                    <Play className="h-3.5 w-3.5" aria-hidden="true" />
+                    Re-Run Live Crawl
+                  </button>
+                  <Link
+                    href="/tools/quick-audit"
+                    className="inline-flex min-h-11 items-center rounded-lg border border-border bg-surface px-3.5 py-2 font-medium text-text"
+                  >
+                    Open HTML Auditor
+                  </Link>
+                </div>
+              </div>
+            )}
 
             <div className="mt-5 grid gap-3 sm:grid-cols-4">
               {[
@@ -675,34 +727,87 @@ export function UnifiedHomeExperience() {
                 ))}
               </div>
             </div>
+            <div className="mt-3">
+              <input
+                type="search"
+                value={issueSearch}
+                onChange={(e) => setIssueSearch(e.target.value)}
+                placeholder="Filter audit checks by title, category, or fix..."
+                aria-label="Filter audit checks"
+                className="w-full rounded-xl border border-border bg-canvas px-3.5 py-2 text-xs text-text outline-none focus:border-brand"
+              />
+            </div>
             <div className="mt-4 space-y-2.5">
-              {activeSnapshot.issues
-                .filter((i) => issueFilter === "all" || i.severity === issueFilter)
-                .map((issue) => (
+              {(() => {
+                const filteredIssues = activeSnapshot.issues.filter((i) => {
+                  const matchesSev = issueFilter === "all" || i.severity === issueFilter;
+                  const q = issueSearch.trim().toLowerCase();
+                  const matchesQuery =
+                    !q ||
+                    i.title.toLowerCase().includes(q) ||
+                    i.category.toLowerCase().includes(q) ||
+                    i.fix.toLowerCase().includes(q);
+                  return matchesSev && matchesQuery;
+                });
+                if (filteredIssues.length === 0) {
+                  return (
+                    <div className="rounded-xl border border-border bg-canvas p-6 text-center text-xs text-text/70">
+                      No audit checks match the current filter. Reset severity or search query to view all checks.
+                    </div>
+                  );
+                }
+                return filteredIssues.map((issue) => (
                   <div key={issue.id} className="rounded-xl border border-border bg-canvas p-4 text-xs">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-semibold text-text">{issue.title}</span>
-                      <span className="rounded-full border border-border px-2 py-0.5 text-[11px] capitalize text-text/75">
-                        {issue.category} · {issue.provenance}
-                      </span>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-semibold text-text">{issue.title}</span>
+                        <span className="rounded-full border border-border px-2 py-0.5 text-[11px] capitalize text-text/75">
+                          {issue.severity} · {issue.category} · {issue.provenance}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          void navigator.clipboard?.writeText(issue.fix);
+                          setCopiedFixId(issue.id);
+                          setTimeout(() => setCopiedFixId(null), 1500);
+                        }}
+                        className="rounded-lg border border-border bg-surface px-2.5 py-1 text-[11px] font-medium text-text hover:border-brand"
+                      >
+                        {copiedFixId === issue.id ? "Copied Fix" : "Copy Fix"}
+                      </button>
                     </div>
                     <div className="mt-1 text-text/70">Measured: {issue.measured}</div>
-                    <div className="mt-1 text-text/85">Fix: {issue.fix}</div>
+                    <div className="mt-1 text-text/85">Actionable Fix: {issue.fix}</div>
                   </div>
-                ))}
+                ));
+              })()}
             </div>
           </div>
 
           {/* Structured Data (JSON-LD) & Content / Keywords */}
           <div className="grid gap-6 lg:grid-cols-2">
             <div className="rounded-2xl border border-border bg-surface p-6">
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-sm font-semibold text-text">Structured Data (JSON-LD)</h2>
-                <span className="rounded-full border border-border px-2 py-0.5 text-[11px] text-text/75">
-                  {activeSnapshot.schema.detectedTypes.length > 0
-                    ? activeSnapshot.schema.detectedTypes.join(", ")
-                    : "None detected"}
-                </span>
+                <div className="flex items-center gap-2">
+                  <span className="rounded-full border border-border px-2 py-0.5 text-[11px] text-text/75">
+                    {activeSnapshot.schema.detectedTypes.length > 0
+                      ? activeSnapshot.schema.detectedTypes.join(", ")
+                      : "None detected"}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void navigator.clipboard?.writeText(activeSnapshot.schema.recommendedJsonLd);
+                      setCopiedJsonLd(true);
+                      setTimeout(() => setCopiedJsonLd(false), 1500);
+                    }}
+                    className="rounded-lg border border-border bg-canvas px-2.5 py-1 text-[11px] font-medium text-text hover:border-brand"
+                  >
+                    {copiedJsonLd ? "Copied" : "Copy JSON-LD"}
+                  </button>
+                </div>
               </div>
               <pre className="mt-3 max-h-56 overflow-auto rounded-xl border border-border bg-canvas p-3 font-mono text-[11px] text-text/80">
                 {activeSnapshot.schema.recommendedJsonLd}

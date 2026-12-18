@@ -1,3 +1,4 @@
+import { validatePublicAuditUrl } from "@/lib/security/crawl-validator";
 import {
   saveUnifiedAudit,
   type UnifiedAuditIssue,
@@ -23,17 +24,8 @@ const STAGE_DEFS: Array<{ id: string; label: string }> = [
 ];
 
 export function normalizeTargetUrl(raw: string): string | null {
-  const trimmed = raw.trim();
-  if (!trimmed) return null;
-  const withProto = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
-  try {
-    const parsed = new URL(withProto);
-    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return null;
-    if (!parsed.hostname || !parsed.hostname.includes(".")) return null;
-    return parsed.toString();
-  } catch {
-    return null;
-  }
+  const res = validatePublicAuditUrl(raw);
+  return res.ok ? res.normalizedUrl : null;
 }
 
 export function estimatePixelWidth(text: string): number {

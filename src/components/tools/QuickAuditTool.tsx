@@ -20,6 +20,7 @@ import {
 import { runAudit } from "@/core/auditRunner";
 import type { AuditReport } from "@/core/auditTypes";
 import { exportReportAsJson, exportReportAsMarkdown } from "@/core/reportExporter";
+import { validatePublicAuditUrl } from "@/lib/security/crawl-validator";
 import { ToolOutputActions } from "./ToolActions";
 
 const SAMPLE_HTML = `<!doctype html>
@@ -52,6 +53,39 @@ export function QuickAuditTool() {
   const [htmlInput, setHtmlInput] = React.useState("");
   const [baseUrl, setBaseUrl] = React.useState("");
   const [baseTouched, setBaseTouched] = React.useState(false);
+  const [fetchingLive, setFetchingLive] = React.useState(false);
+  const [fetchError, setFetchError] = React.useState<string | null>(null);
+
+  const handleFetchLiveHtml = async () => {
+    const check = validatePublicAuditUrl(baseUrl);
+    if (!check.ok) {
+      setFetchError(check.reason);
+      return;
+    }
+    setFetchError(null);
+    setFetchingLive(true);
+    setBaseUrl(check.normalizedUrl);
+    try {
+      const res = await fetch("/api/studio-crawl", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: check.normalizedUrl, includeHtml: true }),
+      });
+      const json = (await res.json()) as { ok?: boolean; html?: string; finalUrl?: string; error?: string };
+      if (!res.ok || !json.html) {
+        setFetchError(
+          json.error ?? "Target site blocked automated fetch. Paste rendered HTML below instead."
+        );
+        return;
+      }
+      if (json.finalUrl) setBaseUrl(json.finalUrl);
+      setHtmlInput(json.html);
+    } catch {
+      setFetchError("Network error while fetching URL. Paste rendered HTML below instead.");
+    } finally {
+      setFetchingLive(false);
+    }
+  };
 
   React.useEffect(() => {
     if (!baseTouched && activeProperty.url.trim()) {
@@ -163,16 +197,39 @@ export function QuickAuditTool() {
             subtitle="Parsed locally in your browser using DOMParser — nothing is sent to a server."
           >
             <div className="space-y-4">
-              <Input
-                label="Base URL (optional, for internal/external link classification)"
-                type="url"
-                placeholder="https://www.example.com/"
-                value={baseUrl}
-                onChange={(e) => {
-                  setBaseTouched(true);
-                  setBaseUrl(e.target.value);
-                }}
-              />
+              <div className="space-y-2">
+                <Input
+                  label="Target or Base URL (fetch live HTML or classify links)"
+                  type="url"
+                  placeholder="https://www.example.com/"
+                  value={baseUrl}
+                  onChange={(e) => {
+                    setBaseTouched(true);
+                    setBaseUrl(e.target.value);
+                    if (fetchError) setFetchError(null);
+                  }}
+                />
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-caption text-text-muted">
+                    Fetch live page HTML via SSRF-safe crawler, or paste DOM source below.
+                  </span>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    loading={fetchingLive}
+                    onClick={() => void handleFetchLiveHtml()}
+                  >
+                    Fetch Live HTML
+                  </Button>
+                </div>
+                {fetchError && (
+                  <InlineAlert
+                    variant="error"
+                    title="Could not fetch URL"
+                    description={fetchError}
+                  />
+                )}
+              </div>
               <Textarea
                 label="Raw HTML Document"
                 rows={16}

@@ -8,7 +8,7 @@
   <a href="https://github.com/nurunnobejisan/SEO-Studio/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/nurunnobejisan/SEO-Studio/ci.yml?style=flat-square&logo=githubactions&logoColor=white" alt="CI" /></a>
   <a href="https://seo-studio-one.vercel.app"><img src="https://img.shields.io/badge/live-app-0f172a?style=flat-square&logo=vercel&logoColor=white" alt="Live App" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-22c55e?style=flat-square&logo=opensourceinitiative&logoColor=white" alt="License: MIT" /></a>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-3.2.0-7c3aed?style=flat-square&logo=github&logoColor=white" alt="Version 3.2.0" /></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-5.0.0-7c3aed?style=flat-square&logo=github&logoColor=white" alt="Version 5.0.0" /></a>
   <a href="https://nextjs.org"><img src="https://img.shields.io/badge/Next.js-14-000000?style=flat-square&logo=nextdotjs&logoColor=white" alt="Next.js 14" /></a>
   <a href="https://www.typescriptlang.org"><img src="https://img.shields.io/badge/TypeScript-5-3178c6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript 5" /></a>
   <a href="https://www.python.org"><img src="https://img.shields.io/badge/Python-3.11+-3776ab?style=flat-square&logo=python&logoColor=white" alt="Python 3.11+" /></a>
@@ -39,11 +39,35 @@
 
 **Demo:** the studio workspace and template catalog are shown below; the live app is linked above.
 
-**Quickstart:**
+### Local Setup & Verification
+
+**Prerequisites:** Node.js `20.x` or `22.x` (recommended) and `npm`. No external API keys are required—everything runs out of the box with local browser storage (IndexedDB) and deterministic rule engines.
+
 ```bash
+# 1. Install dependencies
 npm install
-npm run dev        # open http://localhost:3000
+
+# 2. Start the development server (http://localhost:3000)
+npm run dev
+
+# 3. Optional: copy .env.example to .env.local for optional Google / Supabase / local Ollama overrides
+cp .env.example .env.local
+
+# 4. Run full production verification gates
+npm run typecheck    # Strict TypeScript check
+npm run lint         # ESLint + semantic design-token enforcement
+npm test             # Vitest unit & integration test suite
+npm run build        # Optimized Next.js production build
 ```
+
+### Key Workspace Routes
+
+| Route | Workflow |
+| --- | --- |
+| `/` | **Instant URL SEO & GEO Auditor** — Live SSRF-safe crawl, 580px/920px SERP pixel validation, H1–H6 hierarchy, JSON-LD & `/llms.txt` checks, filterable fix cards, and PDF/HTML/JSON export |
+| `/tools/quick-audit` · `/tools/meta-tags` · `/tools/schema` · `/tools/text-counter` · `/tools/ai-readiness` | **Free Instant Tools** — Live HTML or pasted-DOM audit, SERP snippet builder, Schema JSON-LD builder, keyword density counter, and `robots.txt` / `llms.txt` AI-crawler analyzer |
+| `/dashboard` · `/ingest` · `/reports` | **26-Deliverable Automation & Report Center** — Bulk CSV/XLSX/PDF ingest with deduplication, Pre-Export QA guardrails, and 1-click `.pptx`, `.xlsx`, `.docx`, and `.zip` deliverables |
+| `/kickoff` · `/on-page` · `/technical` · `/off-page` · `/local` | **Specialized SEO Workbenches** — Discovery entity extraction, comp-set gap matrices, duplicate content Jaccard similarity, AS 6+ backlink cleaning, and exact-string NAP citation auditing |
 
 ### Sample Audit Report
 
