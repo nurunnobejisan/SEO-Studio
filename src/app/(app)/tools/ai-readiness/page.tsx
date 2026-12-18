@@ -2,6 +2,9 @@
 
 import React from "react";
 import { analyzeRobotsTxt, generateLlmsTxt } from "@/core/v5/robots-llms-analyzer";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
+import { ModuleHandoffBar } from "@/components/workspace/ModuleHandoffBar";
+import "@/core/v5/command-center-bridge";
 
 const DEFAULT_ROBOTS = `User-agent: *
 Allow: /
@@ -53,12 +56,16 @@ export default function AiReadinessStudioPage() {
             Deterministic robots.txt AI-crawler audit and /llms.txt generator. Zero external LLM calls.
           </p>
         </div>
-        <div className="rounded-xl border border-border bg-surface px-4 py-2 text-right">
+        <div className="flex items-center gap-3">
+          <ThemeToggle />
+          <div className="rounded-xl border border-border bg-surface px-4 py-2 text-right">
           <div className="text-xs text-muted">AI-Readiness Score</div>
           <div className="text-2xl font-bold text-text">{analysis.score}/100</div>
+          </div>
         </div>
       </div>
 
+      <ModuleHandoffBar url={`https://${domain}`} />
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="space-y-4 rounded-xl border border-border bg-surface p-5">
           <h2 className="text-base font-semibold text-text">1. Paste robots.txt</h2>
