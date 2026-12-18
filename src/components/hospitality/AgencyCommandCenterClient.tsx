@@ -162,7 +162,7 @@ export function AgencyCommandCenterClient() {
           <CardContent className="pt-4">
             <div className="flex items-center gap-1.5 text-caption text-text-muted">
               <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Agency Time-Saved Telemetry</span>
+              <span>Est. Time Saved (Pending Pilot)</span>
             </div>
             <div className="mt-1 text-display font-bold text-text">
               {(realizedMinutesSaved / 60).toFixed(1)} hrs
@@ -176,9 +176,9 @@ export function AgencyCommandCenterClient() {
         <Card className="shadow-specular">
           <CardContent className="pt-4">
             <div className="text-caption text-text-muted">Contract Guardrails</div>
-            <div className="mt-1 text-title font-bold text-success">$0 Paid API Egress</div>
+            <div className="mt-1 text-title font-bold text-success">$0 Additional API Cost</div>
             <div className="mt-1 text-caption text-text-muted">
-              Vol &gt;= 40 · AS &gt;= 6 · Zero Fabrication
+              Existing SEMrush/Visibility Suite assumed · Confirm Vercel Pro for agency use
             </div>
           </CardContent>
         </Card>
@@ -258,7 +258,7 @@ export function AgencyCommandCenterClient() {
                           </Badge>
                         ) : prepared?.qa.status === "green" ? (
                           <Badge variant="success" dot>
-                            QA Green — Ready
+                            Built — Pending Pilot
                           </Badge>
                         ) : prepared?.qa.status === "red" ? (
                           <Badge variant="error" dot>

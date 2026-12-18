@@ -249,6 +249,6 @@ describe("Hospitality 26-Deliverable Automation Platform & Flagship /reports Sui
     expect(pack.zipBytes[0]).toBe(0x50);
     expect(pack.zipBytes[1]).toBe(0x4b);
     expect(pack.manifestJson).toContain('"deliverablesIncluded": 26');
-    expect(pack.manifestJson).toContain('"paidApiEgress": "$0 (Zero Paid External LLM APIs)"');
+    expect(pack.manifestJson).toContain('"additionalApiCost":');
   });
 });

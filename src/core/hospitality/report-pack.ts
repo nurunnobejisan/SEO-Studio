@@ -1,4 +1,5 @@
 import { buildZipArchive, type ZipFileEntry } from "./exporters";
+import { COGWHEEL_TEMPLATE_REFS } from "./template-links";
 import {
   prepareCitationNapDeliverable,
   prepareCompsetsGapDeliverable,
@@ -133,18 +134,35 @@ export async function buildClientDeliverablePackZip(
     deliverableNumber: number;
     deliverableId: string;
     filename: string;
+    templateUrl: string | null;
     qaStatus: string;
     byteSize: number;
   }> = [];
+  const skippedOutputs: Array<{
+    deliverableNumber: number;
+    deliverableId: string;
+    filename: string;
+    reason: string;
+  }> = [];
 
   for (const item of allItems) {
-    if (item.qa.blocked) continue;
+    const tpl = COGWHEEL_TEMPLATE_REFS.find((r) => r.number === item.deliverableNumber);
+    if (item.qa.blocked) {
+      skippedOutputs.push({
+        deliverableNumber: item.deliverableNumber,
+        deliverableId: item.deliverableId,
+        filename: item.filename,
+        reason: "Blocked by Pre-Export QA Gate",
+      });
+      continue;
+    }
     const bytes = await item.buildBinary();
     zipEntries.push({ filename: item.filename, data: bytes });
     manifestEntries.push({
       deliverableNumber: item.deliverableNumber,
       deliverableId: item.deliverableId,
       filename: item.filename,
+      templateUrl: tpl?.templateUrl ?? null,
       qaStatus: item.qa.status,
       byteSize: bytes.byteLength,
     });
@@ -164,13 +182,20 @@ export async function buildClientDeliverablePackZip(
           : "Pre-Oct 1, 2026 Cohort",
     },
     contractGuardrails: {
-      paidApiEgress: "$0 (Zero Paid External LLM APIs)",
+      additionalApiCost: "$0 additional API cost (existing SEMrush / Visibility Suite subscriptions assumed; hosting plan must be confirmed for commercial agency use)",
       nonBrandedVolumeFloor: 40,
       competitorBacklinkAsFloor: 6,
       silentFabricationCount: 0,
     },
+    sourceFiles: datasets.ingestLogs.map((l) => ({
+      filename: l.filename,
+      detectedType: l.detectedType,
+      rowsAccepted: l.rowsAccepted,
+      isSampleFixture: Boolean(l.isSampleFixture),
+    })),
     packQaStatus: packQa.status,
     deliverablesIncluded: manifestEntries.length,
+    skippedOutputs,
     deliverables: manifestEntries,
   };
 
