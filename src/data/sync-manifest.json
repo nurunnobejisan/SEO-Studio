@@ -48,7 +48,8 @@
       "shortSha": "5e3fefa",
       "latestCommitMessage": "Merge pull request #7 from nurunnobejisan/fix/bounded-html-decompression",
       "lastSyncedAt": "2026-12-16T06:51:52.407Z",
-      "status": "synced"
+      "status": "synced",
+      "liveUrl": "https://seo-vercel-rho.vercel.app/"
     },
     {
       "repoName": "MapCitation-Studio",
