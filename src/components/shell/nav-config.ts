@@ -53,16 +53,11 @@ export const NAV_SECTIONS: NavSection[] = [
         ],
       },
       {
-        label: "Universal 26-Deliverable Suite",
+        label: "26-Deliverable Suite",
         items: [
           { label: "26-Deliverable Hub", href: "/dashboard", badge: "26" },
-          { label: "Universal Data Ingest", href: "/ingest" },
-          { label: "Kickoff Discovery (#1)", href: "/kickoff" },
-          { label: "On-Page SEO (#3-#11)", href: "/on-page" },
-          { label: "Technical SEO (#12-#16)", href: "/technical" },
-          { label: "Off-Page & PR (#17-#22)", href: "/off-page" },
-          { label: "Local Citations (#23)", href: "/local" },
-          { label: "Flagship Report Center", href: "/reports", badge: "7 Decks" },
+          { label: "Data Ingest", href: "/ingest" },
+          { label: "Report Center", href: "/reports", badge: "7" },
         ],
       },
       {
