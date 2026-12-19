@@ -1533,9 +1533,22 @@ async function openExportDialog() {
       </div>
       <div style="border-top:1px solid var(--border-hairline);padding-top:10px;display:flex;flex-direction:column;gap:8px;">
         <div class="section-label" style="margin:0;">Before / After PPT &amp; Google Slides Deck</div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <label class="sc-btn sc-btn-sm" style="cursor:pointer;">
+            Upload Demo PPTX Template (Optional)
+            <input id="pptxTemplateInput" type="file" accept=".pptx" style="display:none;" />
+          </label>
+          <span id="pptxTemplateName" class="mono" style="font-size:11px;color:var(--text-secondary);"></span>
+        </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
           <button id="expPptxBtn" class="sc-btn sc-btn-primary" type="button" ${hasWeb ? "" : "disabled"}>Download Before/After PPT (.pptx)</button>
           <button id="expPptHtmlBtn" class="sc-btn" type="button" ${hasWeb ? "" : "disabled"}>Before/After Slides (.html)</button>
+        </div>
+        <div id="pptxProgressWrap" class="hidden" style="display:flex;flex-direction:column;gap:4px;margin-top:2px;">
+          <div style="height:6px;width:100%;background:var(--border-hairline);border-radius:999px;overflow:hidden;">
+            <div id="pptxProgressBar" style="height:100%;width:0%;background:linear-gradient(90deg,#4B2C7A,#9AB95B);border-radius:999px;transition:width 0.35s ease;"></div>
+          </div>
+          <div id="pptxProgressLabel" class="mono" style="font-size:11px;color:var(--text-secondary);"></div>
         </div>
         <button id="expGslidesBtn" class="sc-btn" type="button" ${hasWeb && state.gslidesAvailable ? "" : "disabled"}>Create Before/After Google Slides</button>
       </div>
@@ -1657,13 +1670,68 @@ async function openExportDialog() {
     }
   });
 
+  el("pptxTemplateInput")?.addEventListener("change", (ev) => {
+    const f = ev.target?.files?.[0];
+    const lbl = el("pptxTemplateName");
+    if (lbl) lbl.textContent = f ? f.name : "";
+  });
+
   el("expPptxBtn")?.addEventListener("click", async () => {
     const btn = el("expPptxBtn");
     const statusEl = el("gdocsExportStatus");
+    const progWrap = el("pptxProgressWrap");
+    const progBar = el("pptxProgressBar");
+    const progLbl = el("pptxProgressLabel");
+    const setProg = (pct, msg) => {
+      if (progWrap) progWrap.classList.remove("hidden");
+      if (progBar) progBar.style.width = `${pct}%`;
+      if (progLbl) progLbl.textContent = msg;
+    };
     const docTitle = el("expGdocsTitleInput")?.value?.trim() || "";
+    const tplFile = el("pptxTemplateInput")?.files?.[0];
     btn.disabled = true;
+    setProg(15, tplFile ? "Compressing PPTX template..." : "Preparing deck...");
     statusEl.textContent = `Rendering Before/After PPT (.pptx) for ${tabCount} pages...`;
     try {
+      let templateB64 = null;
+      if (tplFile) {
+        let uploadBytes = new Uint8Array(await tplFile.arrayBuffer());
+        if (uploadBytes.length > 2.5 * 1024 * 1024) {
+          statusEl.textContent = `Compressing uploaded PPTX template (${(uploadBytes.length / 1048576).toFixed(1)}MB)...`;
+          try {
+            if (!window.JSZip) {
+              await new Promise((resolve, reject) => {
+                const s = document.createElement("script");
+                s.src = "https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js";
+                s.onload = resolve;
+                s.onerror = reject;
+                document.head.appendChild(s);
+              });
+            }
+            const zip = await window.JSZip.loadAsync(uploadBytes);
+            Object.keys(zip.files).forEach((name) => {
+              if (name.startsWith("ppt/media/") && zip.files[name]._data && zip.files[name]._data.uncompressedSize > 50 * 1024) {
+                zip.remove(name);
+              }
+            });
+            uploadBytes = await zip.generateAsync({
+              type: "uint8array",
+              compression: "DEFLATE",
+              compressionOptions: { level: 9 },
+            });
+          } catch (_zipErr) {
+            // Fall through to size check below
+          }
+        }
+        if (uploadBytes.length > 3.2 * 1024 * 1024) {
+          statusEl.textContent = `Template still exceeds 3.2MB after compression; using built-in agency theme for ${tabCount} pages...`;
+        } else {
+          let bin = "";
+          for (let i = 0; i < uploadBytes.length; i++) bin += String.fromCharCode(uploadBytes[i]);
+          templateB64 = btoa(bin);
+        }
+      }
+      setProg(50, `Rendering high-DPI Rich Results & Schema.org cards (${tabCount} pages)...`);
       const res = await fetch("/api/export/pptx", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -1672,17 +1740,26 @@ async function openExportDialog() {
           doc_title: docTitle || null,
           doc_url: state.lastGdocUrl || null,
           doc_tabs: state.lastGdocTabs || null,
+          template_b64: templateB64,
         }),
       });
-      if (!res.ok) throw new Error("PPTX generation failed");
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.detail || `PPTX generation failed (${res.status})`);
+      }
+      setProg(90, "Finalizing slides & downloading .pptx...");
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
       a.download = `${state.schema.name}-schema-optimization.pptx`;
+      document.body.appendChild(a);
       a.click();
-      URL.revokeObjectURL(url);
-      statusEl.textContent = `Downloaded ${state.schema.name}-schema-optimization.pptx (${tabCount * 2 + 3} slides).`;
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+      setProg(100, "Done! Your PPTX is ready.");
+      setTimeout(() => progWrap?.classList.add("hidden"), 2500);
+      statusEl.textContent = `Downloaded ${state.schema.name}-schema-optimization.pptx.`;
       showToast("Downloaded Before/After PPT (.pptx)");
     } catch (err) {
       statusEl.textContent = err.message;

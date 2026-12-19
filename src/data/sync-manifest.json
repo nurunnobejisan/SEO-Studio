@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-16T06:51:52.407Z",
+  "updatedAt": "2026-12-19T08:43:34.252Z",
   "modules": [
     {
       "repoName": "seo-geo-visibility-studio",
@@ -7,10 +7,10 @@
       "description": "4-Step Hospitality SEO & AI Visibility (GEO) Pipeline, Brand-Safety Domain Crawler, and 6-Slide Executive Report Studio.",
       "stack": "TypeScript / Next.js",
       "repoUrl": "https://github.com/nurunnobejisan/seo-geo-visibility-studio",
-      "latestCommitSha": "441ef7969a476174f78ec3f4212560fb1d8432ce",
-      "shortSha": "441ef79",
-      "latestCommitMessage": "fix: harden date/domain parsing, brand-safety matching & download filenames",
-      "lastSyncedAt": "2026-12-16T06:51:48.561Z",
+      "latestCommitSha": "099a90a802ba1e694dccc224e8bb1762682f7b82",
+      "shortSha": "099a90a",
+      "latestCommitMessage": "ci: add SEO-Studio auto-sync trigger",
+      "lastSyncedAt": "2026-12-19T08:43:30.402Z",
       "status": "synced"
     },
     {
@@ -19,12 +19,11 @@
       "description": "Automated Schema.org @graph generator, visual knowledge graph studio, and multi-tab Google Docs exporter.",
       "stack": "Python",
       "repoUrl": "https://github.com/nurunnobejisan/schemacraft-ai",
-      "latestCommitSha": "1e0aa5371d7ab7321801e9de8ec15fee10b5cc63",
-      "shortSha": "1e0aa53",
-      "latestCommitMessage": "Merge pull request #3 from nurunnobejisan/chore/env-example-20261216",
-      "lastSyncedAt": "2026-12-16T06:51:49.901Z",
-      "status": "synced",
-      "liveUrl": "https://schemacraft-ai-theta.vercel.app/"
+      "latestCommitSha": "1f1c2c6c94e8389fe3a02b89d6e1d71eb56d647c",
+      "shortSha": "1f1c2c6",
+      "latestCommitMessage": "Enforce 13.333x7.5 widescreen dimensions on uploaded PPTX templates to prevent right-edge cropping",
+      "lastSyncedAt": "2026-12-19T08:43:31.823Z",
+      "status": "synced"
     },
     {
       "repoName": "strategy-list-automation",
@@ -32,10 +31,10 @@
       "description": "Crawl any site, audit 166 directories and citation sources in real time, and export a Google Sheets-ready directory strategy list.",
       "stack": "Python",
       "repoUrl": "https://github.com/nurunnobejisan/strategy-list-automation",
-      "latestCommitSha": "6f39805591b4cde293855fccedf30e7f475f5a86",
-      "shortSha": "6f39805",
-      "latestCommitMessage": "Merge pull request #1 from nurunnobejisan/chore/license-and-ci",
-      "lastSyncedAt": "2026-12-16T06:51:51.053Z",
+      "latestCommitSha": "7f51c42577d7b22a3d2c447b5176386e95d1770c",
+      "shortSha": "7f51c42",
+      "latestCommitMessage": "Merge pull request #2 from nurunnobejisan/chore/env-example-20261218",
+      "lastSyncedAt": "2026-12-19T08:43:33.082Z",
       "status": "synced"
     },
     {
@@ -44,24 +43,11 @@
       "description": "Python pipeline that turns crawl and performance data into clear SEO visibility reports.",
       "stack": "Python",
       "repoUrl": "https://github.com/nurunnobejisan/seo-visibility-report",
-      "latestCommitSha": "5e3fefafdb38b55aee3829faa8ec55c6473e75d0",
-      "shortSha": "5e3fefa",
-      "latestCommitMessage": "Merge pull request #7 from nurunnobejisan/fix/bounded-html-decompression",
-      "lastSyncedAt": "2026-12-16T06:51:52.407Z",
-      "status": "synced",
-      "liveUrl": "https://seo-vercel-rho.vercel.app/"
-    },
-    {
-      "repoName": "MapCitation-Studio",
-      "displayName": "MapCitation Studio",
-      "repoUrl": "https://github.com/nurunnobejisan/MapCitation-Studio",
-      "liveUrl": "https://seo-studio-one.vercel.app/local",
-      "targetRoute": "/local",
-      "language": "TypeScript",
-      "description": "Google Map Citation & NAP consistency auditor and local directory verification studio.",
-      "lastSyncedAt": "2026-12-19T08:41:11.231Z",
-      "lastCommitSha": "main",
-      "lastCommitMessage": "Linked MapCitation-Studio to SEO Studio Tasks"
+      "latestCommitSha": "76aca7cb3bf498182ff5c8a05b176f861357d77f",
+      "shortSha": "76aca7c",
+      "latestCommitMessage": "ci: add SEO-Studio auto-sync trigger",
+      "lastSyncedAt": "2026-12-19T08:43:34.252Z",
+      "status": "synced"
     }
   ]
 }
