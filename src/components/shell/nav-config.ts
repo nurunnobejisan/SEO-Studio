@@ -113,6 +113,7 @@ export const NAV_SECTIONS: NavSection[] = [
           { label: "AI & GEO Radar", href: "/geo" },
           { label: "AI Visibility", href: "/geo/visibility" },
           { label: "Local Comp-Set", href: "/geo/compset" },
+          { label: "AI-Readiness (llms.txt)", href: "/tools/ai-readiness" },
         ],
       },
     ],
