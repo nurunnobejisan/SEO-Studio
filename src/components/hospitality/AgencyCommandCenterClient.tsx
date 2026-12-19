@@ -131,6 +131,30 @@ export function AgencyCommandCenterClient() {
 
       <PropertyRoutingBar />
 
+      <div className="grid gap-3 rounded-md border border-border bg-surface-2 p-4 sm:grid-cols-3" aria-label="3-Step Quick Start">
+        <div className="flex items-start gap-2.5">
+          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand text-caption font-bold text-brand-fg">1</span>
+          <div>
+            <div className="text-caption font-semibold text-text">Pick Property or Load Sample</div>
+            <div className="text-caption text-text-muted">Choose a client above or click Load QA Sample Fixture.</div>
+          </div>
+        </div>
+        <div className="flex items-start gap-2.5">
+          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand text-caption font-bold text-brand-fg">2</span>
+          <div>
+            <div className="text-caption font-semibold text-text">Upload Exports (Optional)</div>
+            <div className="text-caption text-text-muted">Drop SEMrush, Crawl, or AI CSVs in Universal Data Ingest.</div>
+          </div>
+        </div>
+        <div className="flex items-start gap-2.5">
+          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand text-caption font-bold text-brand-fg">3</span>
+          <div>
+            <div className="text-caption font-semibold text-text">Open or Export Deliverables</div>
+            <div className="text-caption text-text-muted">Open any task below or download all 26 files as one ZIP.</div>
+          </div>
+        </div>
+      </div>
+
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card className="shadow-specular">
           <CardContent className="pt-4">
@@ -213,12 +237,9 @@ export function AgencyCommandCenterClient() {
             <table className="w-full text-left text-table">
               <thead className="border-b border-border bg-surface-2 text-caption font-semibold text-text">
                 <tr>
-                  <th className="px-3 py-2">#</th>
                   <th className="px-3 py-2">Deliverable</th>
-                  <th className="px-3 py-2">Workstream</th>
-                  <th className="px-3 py-2">Agency Template Filename</th>
-                  <th className="px-3 py-2">QA &amp; Data State</th>
-                  <th className="px-3 py-2">Time Saved</th>
+                  <th className="px-3 py-2">Category</th>
+                  <th className="px-3 py-2">Status</th>
                   <th className="px-3 py-2">Actions</th>
                 </tr>
               </thead>
@@ -236,18 +257,15 @@ export function AgencyCommandCenterClient() {
 
                   return (
                     <tr key={spec.number}>
-                      <td className="px-3 py-2.5 font-mono text-caption font-semibold text-text-muted">
-                        #{spec.number}
-                      </td>
                       <td className="px-3 py-2.5">
-                        <div className="font-semibold text-text">{spec.title}</div>
-                        <div className="text-caption text-text-muted">{spec.description}</div>
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono text-caption font-semibold text-text-muted">#{spec.number}</span>
+                          <span className="font-semibold text-text">{spec.title}</span>
+                        </div>
+                        <div className="mt-0.5 text-caption text-text-muted">{resolvedName}</div>
                       </td>
                       <td className="px-3 py-2.5">
                         <Badge variant="neutral">{spec.section}</Badge>
-                      </td>
-                      <td className="px-3 py-2.5 font-mono text-caption text-text">
-                        {resolvedName}
                       </td>
                       <td className="px-3 py-2.5">
                         {isOptionalOff ? (
@@ -270,9 +288,7 @@ export function AgencyCommandCenterClient() {
                           </Badge>
                         )}
                       </td>
-                      <td className="px-3 py-2.5 text-caption text-text-muted">
-                        {spec.minutesSaved} min
-                      </td>
+
                       <td className="px-3 py-2.5">
                         <div className="flex items-center gap-1.5">
                           <Button variant="secondary" size="sm" asChild>
