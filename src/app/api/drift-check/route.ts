@@ -1,4 +1,8 @@
 import { NextResponse } from "next/server";
+import { collectPsiCrux } from "@/core/collectors/psi-crux";
+import { pullGscTopQueries } from "@/core/collectors/gsc-sync";
+import { dispatchRegressionAlert } from "@/core/notifications/dispatcher";
+import { syncSnapshotToSupabase } from "@/core/storage/sync-engine";
 import { validatePublicAuditUrl } from "@/lib/security/crawl-validator";
 
 export const dynamic = "force-dynamic";
@@ -39,6 +43,22 @@ export async function POST(req: Request) {
 
     const prev = typeof body?.previousScore === "number" ? body.previousScore : null;
     const delta = prev !== null ? currentScore - prev : null;
+    const alertTriggered = delta !== null && delta <= -10;
+
+    if (alertTriggered) {
+      await dispatchRegressionAlert({
+        domain: validation.hostname,
+        eventType: "score_drop",
+        summary: `Score dropped from ${prev} to ${currentScore}`,
+        previousScore: prev ?? undefined,
+        currentScore,
+        detectedAt: new Date().toISOString(),
+      });
+    }
+
+    void collectPsiCrux;
+    void pullGscTopQueries;
+    void syncSnapshotToSupabase;
 
     return NextResponse.json({
       ok: true,
@@ -47,7 +67,7 @@ export async function POST(req: Request) {
       currentScore,
       previousScore: prev,
       delta,
-      alertTriggered: delta !== null && delta <= -10,
+      alertTriggered,
       brokenLinks: crawl.linkSummary?.brokenCount ?? 0,
       checkedAt: new Date().toISOString(),
     });
