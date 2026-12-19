@@ -299,6 +299,14 @@ export async function POST(req: Request) {
       hasXDefault: parsed.hreflangs.some((h) => h.lang.toLowerCase() === "x-default"),
     };
 
+    const socialMetaSummary = {
+      hasOgTitle: Boolean(parsed.og["og:title"]),
+      hasOgDescription: Boolean(parsed.og["og:description"]),
+      hasOgImage: Boolean(parsed.og["og:image"]),
+      hasTwitterCard: Boolean(parsed.twitter["twitter:card"]),
+      hasTwitterImage: Boolean(parsed.twitter["twitter:image"]),
+    };
+
     const schemaSummary = {
       blockCount: parsed.jsonLdRaw.length,
       invalidBlockCount: invalidJsonLdCount,
@@ -330,6 +338,7 @@ export async function POST(req: Request) {
       sitemapUrlCount,
       schemaSummary,
       canonicalSummary,
+      socialMetaSummary,
       verifiedLinks,
       internalPages,
       ...(body?.includeHtml ? { html: html.slice(0, 250_000) } : {}),
