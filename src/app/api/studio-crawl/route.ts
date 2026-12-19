@@ -1,3 +1,4 @@
+import dns from "node:dns/promises";
 import { NextResponse } from "next/server";
 import {
   isBlockedAuditHost,
@@ -172,7 +173,17 @@ export async function POST(req: Request) {
       )
     ).slice(0, 4);
 
-    const [robotsRes, llmsRes, sitemapRes, verifiedLinks, internalPages] = await Promise.all([
+    const finalHost = new URL(finalUrl).hostname;
+    const dnsLookup = Promise.race([
+      Promise.allSettled([
+        dns.resolve4(finalHost),
+        dns.resolveMx(finalHost),
+        dns.resolveTxt(finalHost),
+      ]),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), 1500)),
+    ]);
+
+    const [robotsRes, llmsRes, sitemapRes, verifiedLinks, internalPages, dnsResults] = await Promise.all([
       fetch(`${origin}/robots.txt`, {
         headers: BROWSER_HEADERS,
         signal: AbortSignal.timeout(3500),
@@ -250,7 +261,25 @@ export async function POST(req: Request) {
           }
         })
       ),
+      dnsLookup,
     ]);
+
+    const dnsSummary = Array.isArray(dnsResults)
+      ? {
+          ipCount: dnsResults[0]?.status === "fulfilled" ? dnsResults[0].value.length : 0,
+          hasMx: dnsResults[1]?.status === "fulfilled" && dnsResults[1].value.length > 0,
+          hasSpf:
+            dnsResults[2]?.status === "fulfilled" &&
+            dnsResults[2].value.some((chunks) => chunks.join("").toLowerCase().includes("v=spf1")),
+        }
+      : null;
+
+    const performanceSummary = {
+      ttfbMs: hops[0]?.latencyMs ?? totalLatencyMs,
+      isHttps: finalUrl.startsWith("https://"),
+      redirectCount: Math.max(0, hops.length - 1),
+      htmlKb: Math.round((htmlBytes / 1024) * 10) / 10,
+    };
 
     const robotsTxt = robotsRes && robotsRes.ok ? await readBoundedText(robotsRes, 100_000) : "";
     const llmsTxtFound = Boolean(llmsRes && llmsRes.ok);
@@ -339,6 +368,8 @@ export async function POST(req: Request) {
       schemaSummary,
       canonicalSummary,
       socialMetaSummary,
+      dnsSummary,
+      performanceSummary,
       verifiedLinks,
       internalPages,
       ...(body?.includeHtml ? { html: html.slice(0, 250_000) } : {}),
