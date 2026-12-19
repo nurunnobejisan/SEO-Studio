@@ -280,6 +280,25 @@ export async function POST(req: Request) {
         invalidJsonLdCount += 1;
       }
     }
+    let canonicalStatus: "missing" | "self" | "cross-domain" | "alternate-path" = "missing";
+    if (parsed.canonical) {
+      try {
+        const canonUrl = new URL(parsed.canonical, finalUrl);
+        const finalParsed = new URL(finalUrl);
+        if (canonUrl.hostname !== finalParsed.hostname) canonicalStatus = "cross-domain";
+        else if (canonUrl.pathname.replace(/\/+$/, "") === finalParsed.pathname.replace(/\/+$/, "")) canonicalStatus = "self";
+        else canonicalStatus = "alternate-path";
+      } catch {
+        canonicalStatus = "alternate-path";
+      }
+    }
+    const canonicalSummary = {
+      canonicalUrl: parsed.canonical || null,
+      status: canonicalStatus,
+      hreflangCount: parsed.hreflangs.length,
+      hasXDefault: parsed.hreflangs.some((h) => h.lang.toLowerCase() === "x-default"),
+    };
+
     const schemaSummary = {
       blockCount: parsed.jsonLdRaw.length,
       invalidBlockCount: invalidJsonLdCount,
@@ -310,6 +329,7 @@ export async function POST(req: Request) {
       sitemapXmlFound,
       sitemapUrlCount,
       schemaSummary,
+      canonicalSummary,
       verifiedLinks,
       internalPages,
       ...(body?.includeHtml ? { html: html.slice(0, 250_000) } : {}),
