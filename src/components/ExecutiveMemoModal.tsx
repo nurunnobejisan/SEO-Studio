@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/index";
+import { useWorkspace } from "@/components/shell/WorkspaceContext";
 
 interface ExecutiveMemoProps {
   property?: {
@@ -31,6 +32,11 @@ export function ExecutiveMemoModal({
   const location = [property?.city, property?.state].filter(Boolean).join(", ");
   const reportDate = new Date().toLocaleString("en-US", { month: "long", year: "numeric" });
   const [copied, setCopied] = useState(false);
+  const { auditReport } = useWorkspace();
+  const measuredScore = auditReport?.overallScore;
+  const geoScore = auditReport?.scores?.aiVisibility;
+  const targetDomain = auditReport?.domain || property?.url || "Not set";
+  const topFindings = (auditReport?.actionPlan || []).slice(0, 3);
 
   const memoText = `EXECUTIVE MEMORANDUM
 TO: General Manager & Asset Management, ${propertyName}
@@ -38,7 +44,7 @@ FROM: SEO Studio
 DATE: ${reportDate}
 SUBJECT: Monthly Organic Search & Generative Engine Visibility Briefing
 
-STATUS: TEMPLATE — NO VERIFIED METRICS HAVE BEEN ADDED
+STATUS: ${auditReport ? `MEASURED AUDIT ATTACHED (${targetDomain})` : "TEMPLATE — NO VERIFIED METRICS HAVE BEEN ADDED"}
 
 This memo intentionally contains no rankings, search volumes, revenue influence
 or AI citation scores. Add verified values from your rank tracker or the measured
@@ -51,13 +57,17 @@ CHECKLIST
 4. Confirm the reporting window and keyword set with the account team.
 
 PLACEHOLDERS
-- Top 10 search positions: [add verified count]
+- Overall SEO Health Score: ${measuredScore !== undefined ? `${measuredScore}/100 (measured)` : "Not measured"}
+- GEO / AI Readiness Score: ${geoScore !== undefined ? `${geoScore}/100 (measured)` : "Not measured"}
+- Top 10 search positions: Not measured (requires rank tracker / GSC)
 - Share of voice: [add measured share]
 - Revenue influence: [add modelled value and methodology]
 - AI / GEO citation score: [not measured unless an AI engine was queried]
 
 NEXT ACTIONS
-- [Add the P0/P1 items from the audit action plan]
+${topFindings.length > 0
+  ? topFindings.map((f, i) => `${i + 1}. [${f.priority || "P1"}] ${f.title}${f.impact ? ` — ${f.impact}` : ""}`).join("\n")
+  : "- [Add the P0/P1 items from the audit action plan]"}
 - [Add owner and due date]
 
 Prepared with SEO Studio Intelligence Suite.`;
@@ -66,10 +76,24 @@ Prepared with SEO Studio Intelligence Suite.`;
     window.print();
   };
 
-  const handleCopy = () => {
-    navigator.clipboard.writeText(memoText);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2500);
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(memoText);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
+    } catch {
+      // Fallback for restricted clipboard contexts
+    }
+  };
+
+  const handleDownload = () => {
+    const blob = new Blob([memoText], { type: "text/markdown;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `executive-memo-${targetDomain.replace(/[^a-z0-9.-]/gi, "_")}.md`;
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   return (
@@ -86,8 +110,11 @@ Prepared with SEO Studio Intelligence Suite.`;
         </div>
 
         <div className="flex items-center gap-2">
-          <Button variant="ghost" onClick={handleCopy} className="text-caption">
+          <Button variant="ghost" onClick={() => void handleCopy()} className="text-caption">
             {copied ? "Copied" : "Copy Text"}
+          </Button>
+          <Button variant="ghost" onClick={handleDownload} className="text-caption">
+            Download .md
           </Button>
 
           {onOpenEmail && (

@@ -57,6 +57,7 @@ import {
 import { APP_VERSION_LABEL } from "@/lib/app-version";
 import { cn } from "@/lib/utils";
 import { AppCommandPalette } from "./AppCommandPalette";
+import { SystemStatusBadge } from "./SystemStatusBadge";
 import {
   NAV_SECTIONS,
   resolveBreadcrumbs,
@@ -450,6 +451,8 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
               <Kbd>Cmd K</Kbd>
             </Button>
 
+            <SystemStatusBadge />
+
             <Button
               variant="ghost"
               size="icon"
@@ -500,7 +503,7 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
         </header>
 
         {/* Fluid App Content (Zero Footer Inside App) */}
-        <main className="min-w-0 flex-1 p-4 md:p-6 xl:p-8">
+        <main className="relative min-w-0 flex-1 p-4 md:p-6 xl:p-8 bg-[radial-gradient(ellipse_at_top,_rgba(163,209,27,0.07),_transparent_55%)]">
           <PageTransition routeKey={pathname}>{children}</PageTransition>
         </main>
       </div>
