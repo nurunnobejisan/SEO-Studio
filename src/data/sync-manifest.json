@@ -49,6 +49,18 @@
       "latestCommitMessage": "Merge pull request #7 from nurunnobejisan/fix/bounded-html-decompression",
       "lastSyncedAt": "2026-12-16T06:51:52.407Z",
       "status": "synced"
+    },
+    {
+      "repoName": "MapCitation-Studio",
+      "displayName": "MapCitation Studio",
+      "repoUrl": "https://github.com/nurunnobejisan/MapCitation-Studio",
+      "liveUrl": "https://seo-studio-one.vercel.app/local",
+      "targetRoute": "/local",
+      "language": "TypeScript",
+      "description": "Google Map Citation & NAP consistency auditor and local directory verification studio.",
+      "lastSyncedAt": "2026-12-19T08:41:11.231Z",
+      "lastCommitSha": "main",
+      "lastCommitMessage": "Linked MapCitation-Studio to SEO Studio Tasks"
     }
   ]
 }
