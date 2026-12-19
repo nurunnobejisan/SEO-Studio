@@ -155,14 +155,17 @@ Prepared with SEO Studio Intelligence Suite.`;
               {reportDate}
             </div>
             <span className="mt-1 block text-micro uppercase font-bold tracking-wider text-slate-400">
-              Template — not measured
+              {auditReport ? `Measured (${measuredScore}/100)` : "Template — not measured"}
             </span>
           </div>
         </div>
 
         <div className="mt-5 rounded-xl border border-amber-300 bg-amber-50 p-3 text-caption text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
-          <strong>No metrics are included in this template.</strong> Add verified rankings, search
-          volumes and revenue figures before sending. The memo will not invent them for you.
+          {auditReport ? (
+            <><strong>Measured audit attached ({targetDomain}).</strong> Overall SEO Health is {measuredScore}/100 and AI &amp; GEO Readiness is {geoScore ?? "N/A"}/100. Rank tracker &amp; revenue fields remain unmeasured until connected.</>
+          ) : (
+            <><strong>No metrics are included in this template.</strong> Add verified rankings, search volumes and revenue figures before sending. The memo will not invent them for you.</>
+          )}
         </div>
 
         {/* 4 KPI placeholders */}
