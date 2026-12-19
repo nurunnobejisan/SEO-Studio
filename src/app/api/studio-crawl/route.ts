@@ -259,6 +259,33 @@ export async function POST(req: Request) {
     const sitemapXmlFound = Boolean(sitemapXml && /<(urlset|sitemapindex)/i.test(sitemapXml));
     const sitemapUrlCount = sitemapXmlFound ? (sitemapXml.match(/<loc>/gi) ?? []).length : 0;
 
+    const detectedSchemaTypes = new Set<string>();
+    let invalidJsonLdCount = 0;
+    for (const rawBlock of parsed.jsonLdRaw) {
+      try {
+        const doc = JSON.parse(rawBlock) as Record<string, unknown>;
+        const collectTypes = (node: unknown) => {
+          if (!node || typeof node !== "object") return;
+          const rec = node as Record<string, unknown>;
+          if (typeof rec["@type"] === "string") detectedSchemaTypes.add(rec["@type"]);
+          else if (Array.isArray(rec["@type"])) {
+            for (const t of rec["@type"]) if (typeof t === "string") detectedSchemaTypes.add(t);
+          }
+          if (Array.isArray(rec["@graph"])) {
+            for (const item of rec["@graph"]) collectTypes(item);
+          }
+        };
+        collectTypes(doc);
+      } catch {
+        invalidJsonLdCount += 1;
+      }
+    }
+    const schemaSummary = {
+      blockCount: parsed.jsonLdRaw.length,
+      invalidBlockCount: invalidJsonLdCount,
+      detectedTypes: Array.from(detectedSchemaTypes),
+    };
+
     const securityHeaders = {
       hsts: Boolean(headersObj["strict-transport-security"]),
       xFrameOptions: headersObj["x-frame-options"] ?? null,
@@ -282,6 +309,7 @@ export async function POST(req: Request) {
       aiCrawlerSummary,
       sitemapXmlFound,
       sitemapUrlCount,
+      schemaSummary,
       verifiedLinks,
       internalPages,
       ...(body?.includeHtml ? { html: html.slice(0, 250_000) } : {}),
