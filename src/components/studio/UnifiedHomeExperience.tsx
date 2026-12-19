@@ -119,7 +119,7 @@ export function UnifiedHomeExperience() {
       <div className="mx-auto max-w-4xl space-y-6 py-6">
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface px-4 py-3">
           <div className="text-caption text-text">
-            <span className="font-semibold">Hospitality 26-Deliverable Automation Suite</span>
+            <span className="font-semibold">Universal 26-Deliverable Automation Suite</span>
             <span className="ml-2 text-text-muted">Zero-Cost · Vol &gt;= 40 · AS &gt;= 6 · 18-Slide Final Report</span>
           </div>
           <div className="flex flex-wrap items-center gap-2 text-caption font-medium">
@@ -287,7 +287,7 @@ export function UnifiedHomeExperience() {
         <>
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface px-4 py-3">
           <div className="text-caption text-text">
-            <span className="font-semibold">Hospitality 26-Deliverable Automation Suite</span>
+            <span className="font-semibold">Universal 26-Deliverable Automation Suite</span>
             <span className="ml-2 text-text-muted">Zero-Cost · Vol &gt;= 40 · AS &gt;= 6 · 18-Slide Final Report</span>
           </div>
           <div className="flex flex-wrap items-center gap-2 text-caption font-medium">

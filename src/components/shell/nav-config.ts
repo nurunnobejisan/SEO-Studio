@@ -53,7 +53,7 @@ export const NAV_SECTIONS: NavSection[] = [
         ],
       },
       {
-        label: "Hospitality 26-Deliverable Suite",
+        label: "Universal 26-Deliverable Suite",
         items: [
           { label: "Fleet Command Center", href: "/dashboard", badge: "26" },
           { label: "Universal Data Ingest", href: "/ingest" },
