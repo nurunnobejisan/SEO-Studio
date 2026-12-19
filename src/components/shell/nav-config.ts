@@ -57,7 +57,6 @@ export const NAV_SECTIONS: NavSection[] = [
         items: [
           { label: "26-Deliverable Hub", href: "/dashboard", badge: "26" },
           { label: "Data Ingest", href: "/ingest" },
-          { label: "Report Center", href: "/reports", badge: "7" },
         ],
       },
       {
@@ -127,9 +126,6 @@ export const NAV_SECTIONS: NavSection[] = [
       {
         label: "Search Performance",
         items: [
-          { label: "Search Console (CSV)", href: "/my-site/gsc-insights" },
-          { label: "Local SEO", href: "/my-site/local-seo" },
-          { label: "Saved Keywords", href: "/my-site/saved-keywords" },
         ],
       },
       {
@@ -156,8 +152,6 @@ export const NAV_SECTIONS: NavSection[] = [
       {
         label: "Workspace",
         items: [
-          { label: "Context", href: "/ai-tools/context" },
-          { label: "Agent Setup", href: "/ai-tools/agent-setup" },
         ],
       },
       {
