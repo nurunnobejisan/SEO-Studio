@@ -85,7 +85,6 @@ export const NAV_SECTIONS: NavSection[] = [
       {
         label: "Keyword & Market Research",
         items: [
-          { label: "Keyword Research", href: "/research/keywords" },
           { label: "Domain Overview", href: "/research/domain-overview" },
           { label: "Link Graph", href: "/research/backlinks" },
         ],
@@ -110,8 +109,6 @@ export const NAV_SECTIONS: NavSection[] = [
       {
         label: "AI Search & GEO",
         items: [
-          { label: "Prompt Research", href: "/ai-visibility/prompt-research" },
-          { label: "Prompt Explorer", href: "/ai-visibility/prompt-explorer" },
           { label: "Prompt Tracking", href: "/ai-visibility/prompt-tracking" },
         ],
       },
@@ -138,7 +135,6 @@ export const NAV_SECTIONS: NavSection[] = [
           { label: "Search Console (CSV)", href: "/my-site/gsc-insights" },
           { label: "Local SEO", href: "/my-site/local-seo" },
           { label: "Saved Keywords", href: "/my-site/saved-keywords" },
-          { label: "Site Audit", href: "/my-site/site-audit" },
         ],
       },
       {
@@ -165,7 +161,6 @@ export const NAV_SECTIONS: NavSection[] = [
       {
         label: "Workspace",
         items: [
-          { label: "Agency Reports", href: "/ai-tools/reports" },
           { label: "Context", href: "/ai-tools/context" },
           { label: "Agent Setup", href: "/ai-tools/agent-setup" },
         ],
