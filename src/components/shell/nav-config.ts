@@ -46,8 +46,8 @@ export const NAV_SECTIONS: NavSection[] = [
       {
         label: "Workspace",
         items: [
-          { label: "Overview Dashboard", href: "/" },
-          { label: "SEO Studio Dashboard", href: "/overview" },
+          { label: "Instant URL Audit", href: "/" },
+          { label: "Site Health & CWV", href: "/overview" },
           { label: "Daily Session", href: "/daily-session" },
           { label: "SEO Studio Tasks", href: "/tasks", badge: "Sync" },
         ],
@@ -55,7 +55,7 @@ export const NAV_SECTIONS: NavSection[] = [
       {
         label: "Universal 26-Deliverable Suite",
         items: [
-          { label: "Fleet Command Center", href: "/dashboard", badge: "26" },
+          { label: "26-Deliverable Hub", href: "/dashboard", badge: "26" },
           { label: "Universal Data Ingest", href: "/ingest" },
           { label: "Kickoff Discovery (#1)", href: "/kickoff" },
           { label: "On-Page SEO (#3-#11)", href: "/on-page" },
