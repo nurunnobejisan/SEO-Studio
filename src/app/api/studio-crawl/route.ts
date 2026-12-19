@@ -14,6 +14,23 @@ const MAX_HTML_BYTES = 2_500_000;
 const CACHE_TTL_MS = 60_000;
 const MAX_CACHE_ENTRIES = 50;
 const CRAWL_CACHE = new Map<string, { expiresAt: number; payload: Record<string, unknown> }>();
+const RATE_LIMIT_BUCKETS = new Map<string, { count: number; resetAt: number }>();
+
+function checkIpRateLimit(req: Request, maxPerMin = 30): { allowed: boolean; retryAfterSec: number } {
+  const fwd = req.headers.get("x-forwarded-for") ?? "";
+  const ip = fwd.split(",")[0]?.trim() || req.headers.get("x-real-ip") || "unknown";
+  const now = Date.now();
+  const entry = RATE_LIMIT_BUCKETS.get(ip);
+  if (!entry || entry.resetAt <= now) {
+    RATE_LIMIT_BUCKETS.set(ip, { count: 1, resetAt: now + 60_000 });
+    return { allowed: true, retryAfterSec: 0 };
+  }
+  if (entry.count >= maxPerMin) {
+    return { allowed: false, retryAfterSec: Math.max(1, Math.ceil((entry.resetAt - now) / 1000)) };
+  }
+  entry.count += 1;
+  return { allowed: true, retryAfterSec: 0 };
+}
 
 const BROWSER_HEADERS = {
   "User-Agent":
@@ -96,6 +113,13 @@ async function fetchWithRedirects(startUrl: string, maxHops = 6) {
 
 export async function POST(req: Request) {
   try {
+    const rate = checkIpRateLimit(req, 30);
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { ok: false, error: "Rate limit exceeded. Please wait before retrying." },
+        { status: 429, headers: { "Retry-After": String(rate.retryAfterSec) } }
+      );
+    }
     const body = (await req.json().catch(() => null)) as {
       url?: string;
       includeHtml?: boolean;
@@ -274,6 +298,15 @@ export async function POST(req: Request) {
         }
       : null;
 
+    const brokenLinks = verifiedLinks.filter((l) => l.status === 0 || l.status >= 400);
+    const redirectLinks = verifiedLinks.filter((l) => l.status >= 300 && l.status < 400);
+    const linkSummary = {
+      checkedCount: verifiedLinks.length,
+      brokenCount: brokenLinks.length,
+      redirectCount: redirectLinks.length,
+      brokenUrls: brokenLinks.slice(0, 5).map((l) => ({ href: l.href, status: l.status })),
+    };
+
     const performanceSummary = {
       ttfbMs: hops[0]?.latencyMs ?? totalLatencyMs,
       isHttps: finalUrl.startsWith("https://"),
@@ -370,6 +403,7 @@ export async function POST(req: Request) {
       socialMetaSummary,
       dnsSummary,
       performanceSummary,
+      linkSummary,
       verifiedLinks,
       internalPages,
       ...(body?.includeHtml ? { html: html.slice(0, 250_000) } : {}),
