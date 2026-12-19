@@ -24,6 +24,8 @@ import {
   runOrchestratedStudioAudit,
 } from "@/lib/studio-orchestrator";
 import { validatePublicAuditUrl } from "@/lib/security/crawl-validator";
+import { useHospitalityStore } from "@/core/hospitality/store";
+import { useWorkspace } from "@/components/shell/WorkspaceContext";
 import { buildExecutivePdfHtml, triggerExecutivePdfDownload } from "@/lib/studio-pdf-report";
 
 const SAMPLE_URLS = [
@@ -33,6 +35,8 @@ const SAMPLE_URLS = [
 ];
 
 export function UnifiedHomeExperience() {
+  const { activeProperty: hospProp, updateActiveProperty } = useHospitalityStore();
+  const { updateProperty: updateWsProperty } = useWorkspace();
   const [urlInput, setUrlInput] = React.useState("");
   const [autoPdf, setAutoPdf] = React.useState(false);
   const [running, setRunning] = React.useState(false);
@@ -93,6 +97,13 @@ export function UnifiedHomeExperience() {
       });
       setActiveSnapshot(result);
       setRecentAudits(await listUnifiedAudits());
+      // Sync audited URL across the entire workspace (/geo, /overview, /audit, /dashboard, /reports)
+      updateActiveProperty({
+        name: result.hostname,
+        domain: result.hostname,
+        nap: { ...hospProp.nap, name: result.hostname, website: result.url },
+      });
+      updateWsProperty({ name: result.hostname, url: result.url });
       if (autoPdf) {
         triggerExecutivePdfDownload(result);
       }
