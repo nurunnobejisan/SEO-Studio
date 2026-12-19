@@ -157,6 +157,22 @@ export function DashboardPageClient() {
 
   return (
     <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-surface-2 px-4 py-2.5 text-caption" aria-label="Unified Workspace Navigation">
+        <span className="font-medium text-text">
+          Looking for the 26-Deliverable Automation Suite or Instant URL Auditor?
+        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link href="/" className="rounded-sm border border-border bg-surface px-2.5 py-1 font-medium text-text hover:border-brand">
+            Instant URL Audit (/)
+          </Link>
+          <Link href="/dashboard" className="rounded-sm bg-brand px-2.5 py-1 font-medium text-brand-fg">
+            Fleet Command (/dashboard)
+          </Link>
+          <Link href="/reports" className="rounded-sm border border-border bg-surface px-2.5 py-1 font-medium text-text hover:border-brand">
+            Report Center (/reports)
+          </Link>
+        </div>
+      </div>
       <PageHeader
         title={activeProperty.name || activeProperty.url}
         description={lastCrawlText}
