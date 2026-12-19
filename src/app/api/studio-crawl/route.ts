@@ -172,12 +172,16 @@ export async function POST(req: Request) {
       )
     ).slice(0, 4);
 
-    const [robotsRes, llmsRes, verifiedLinks, internalPages] = await Promise.all([
+    const [robotsRes, llmsRes, sitemapRes, verifiedLinks, internalPages] = await Promise.all([
       fetch(`${origin}/robots.txt`, {
         headers: BROWSER_HEADERS,
         signal: AbortSignal.timeout(3500),
       }).catch(() => null),
       fetch(`${origin}/llms.txt`, {
+        headers: BROWSER_HEADERS,
+        signal: AbortSignal.timeout(3500),
+      }).catch(() => null),
+      fetch(`${origin}/sitemap.xml`, {
         headers: BROWSER_HEADERS,
         signal: AbortSignal.timeout(3500),
       }).catch(() => null),
@@ -251,6 +255,9 @@ export async function POST(req: Request) {
     const robotsTxt = robotsRes && robotsRes.ok ? await readBoundedText(robotsRes, 100_000) : "";
     const llmsTxtFound = Boolean(llmsRes && llmsRes.ok);
     const aiCrawlerSummary = robotsTxt ? analyzeRobotsTxt(robotsTxt) : null;
+    const sitemapXml = sitemapRes && sitemapRes.ok ? await readBoundedText(sitemapRes, 250_000) : "";
+    const sitemapXmlFound = Boolean(sitemapXml && /<(urlset|sitemapindex)/i.test(sitemapXml));
+    const sitemapUrlCount = sitemapXmlFound ? (sitemapXml.match(/<loc>/gi) ?? []).length : 0;
 
     const securityHeaders = {
       hsts: Boolean(headersObj["strict-transport-security"]),
@@ -273,6 +280,8 @@ export async function POST(req: Request) {
       robotsTxt,
       llmsTxtFound,
       aiCrawlerSummary,
+      sitemapXmlFound,
+      sitemapUrlCount,
       verifiedLinks,
       internalPages,
       ...(body?.includeHtml ? { html: html.slice(0, 250_000) } : {}),
