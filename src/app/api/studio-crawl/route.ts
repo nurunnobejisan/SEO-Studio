@@ -5,6 +5,7 @@ import {
   validatePublicAuditUrl,
 } from "@/lib/security/crawl-validator";
 import { parseStudioPageHtml } from "@/lib/studio-html-parser";
+import { analyzeRobotsTxt } from "@/core/v5/robots-llms-analyzer";
 
 export const dynamic = "force-dynamic";
 
@@ -249,6 +250,7 @@ export async function POST(req: Request) {
 
     const robotsTxt = robotsRes && robotsRes.ok ? await readBoundedText(robotsRes, 100_000) : "";
     const llmsTxtFound = Boolean(llmsRes && llmsRes.ok);
+    const aiCrawlerSummary = robotsTxt ? analyzeRobotsTxt(robotsTxt) : null;
 
     const securityHeaders = {
       hsts: Boolean(headersObj["strict-transport-security"]),
@@ -270,6 +272,7 @@ export async function POST(req: Request) {
       parsed,
       robotsTxt,
       llmsTxtFound,
+      aiCrawlerSummary,
       verifiedLinks,
       internalPages,
       ...(body?.includeHtml ? { html: html.slice(0, 250_000) } : {}),
