@@ -23,7 +23,8 @@
       "shortSha": "1e0aa53",
       "latestCommitMessage": "Merge pull request #3 from nurunnobejisan/chore/env-example-20261216",
       "lastSyncedAt": "2026-12-16T06:51:49.901Z",
-      "status": "synced"
+      "status": "synced",
+      "liveUrl": "https://schemacraft-ai-theta.vercel.app/"
     },
     {
       "repoName": "strategy-list-automation",
