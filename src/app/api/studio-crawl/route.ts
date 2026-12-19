@@ -9,6 +9,9 @@ import { parseStudioPageHtml } from "@/lib/studio-html-parser";
 export const dynamic = "force-dynamic";
 
 const MAX_HTML_BYTES = 2_500_000;
+const CACHE_TTL_MS = 60_000;
+const MAX_CACHE_ENTRIES = 50;
+const CRAWL_CACHE = new Map<string, { expiresAt: number; payload: Record<string, unknown> }>();
 
 const BROWSER_HEADERS = {
   "User-Agent":
@@ -99,6 +102,12 @@ export async function POST(req: Request) {
     const validation = validatePublicAuditUrl(body?.url ?? "");
     if (!validation.ok) {
       return NextResponse.json({ ok: false, error: validation.reason }, { status: 400 });
+    }
+
+    const cacheKey = `${validation.normalizedUrl}::${Boolean(body?.includeHtml)}`;
+    const cached = CRAWL_CACHE.get(cacheKey);
+    if (cached && cached.expiresAt > Date.now()) {
+      return NextResponse.json({ ...cached.payload, cached: true });
     }
 
     const { finalRes, finalUrl, hops, totalLatencyMs } = await fetchWithRedirects(
@@ -241,7 +250,15 @@ export async function POST(req: Request) {
     const robotsTxt = robotsRes && robotsRes.ok ? await readBoundedText(robotsRes, 100_000) : "";
     const llmsTxtFound = Boolean(llmsRes && llmsRes.ok);
 
-    return NextResponse.json({
+    const securityHeaders = {
+      hsts: Boolean(headersObj["strict-transport-security"]),
+      xFrameOptions: headersObj["x-frame-options"] ?? null,
+      cspPresent: Boolean(headersObj["content-security-policy"]),
+      compression: headersObj["content-encoding"] ?? null,
+      cacheControl: headersObj["cache-control"] ?? null,
+    };
+
+    const payload = {
       ok: finalRes.ok,
       httpStatus: finalRes.status,
       finalUrl,
@@ -249,13 +266,24 @@ export async function POST(req: Request) {
       totalLatencyMs,
       htmlBytes,
       headers: headersObj,
+      securityHeaders,
       parsed,
       robotsTxt,
       llmsTxtFound,
       verifiedLinks,
       internalPages,
       ...(body?.includeHtml ? { html: html.slice(0, 250_000) } : {}),
-    });
+    };
+
+    if (finalRes.ok) {
+      if (CRAWL_CACHE.size >= MAX_CACHE_ENTRIES) {
+        const oldestKey = CRAWL_CACHE.keys().next().value;
+        if (oldestKey) CRAWL_CACHE.delete(oldestKey);
+      }
+      CRAWL_CACHE.set(cacheKey, { expiresAt: Date.now() + CACHE_TTL_MS, payload });
+    }
+
+    return NextResponse.json(payload);
   } catch (err) {
     const msg = err instanceof Error ? err.message : "Crawl failed";
     const status = msg.includes("timeout") || msg.includes("aborted") ? 504 : 502;
