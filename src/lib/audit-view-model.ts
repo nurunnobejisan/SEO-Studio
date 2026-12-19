@@ -129,6 +129,40 @@ export function buildIssuesByDimension(report: FullWebsiteAuditReport | null): R
     });
   }
 
+  if (!report.technicalHealth.hasCompression && !map.speed.some((i) => i.id === "compression-missing")) {
+    map.speed.push({
+      id: "compression-missing",
+      title: "Gzip / Brotli compression not detected",
+      severity: "warning",
+      pagesCount: 1,
+      description: "Response headers did not advertise gzip or brotli content encoding.",
+      howToFix: "Enable Brotli or Gzip compression on your CDN or origin server.",
+      affectedUrls: [report.targetUrl],
+    });
+  } else if (report.technicalHealth.responseTimeMs > 300 && map.speed.length === 0) {
+    map.speed.push({
+      id: "ttfb-notice",
+      title: "Server response time above 300 ms target",
+      severity: "notice",
+      pagesCount: 1,
+      description: `Measured TTFB is ${report.technicalHealth.responseTimeMs} ms.`,
+      howToFix: "Consider edge caching to bring TTFB under 200 ms.",
+      affectedUrls: [report.targetUrl],
+    });
+  }
+
+  if (report.scores.aiVisibility < 80 && map.ai_geo?.length === 0) {
+    map.ai_geo.push({
+      id: "ai-geo-readiness",
+      title: "AI & GEO visibility below 80/100 target",
+      severity: report.scores.aiVisibility < 50 ? "warning" : "notice",
+      pagesCount: 1,
+      description: `Measured AI Visibility score is ${report.scores.aiVisibility}/100.`,
+      howToFix: "Publish /llms.txt, allow AI crawlers in robots.txt, and strengthen JSON-LD entities.",
+      affectedUrls: [report.targetUrl],
+    });
+  }
+
   return map;
 }
 
