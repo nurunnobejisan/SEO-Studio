@@ -31,8 +31,8 @@ jobs:
   sync:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -46,6 +46,8 @@ jobs:
           node scripts/sync-modules.mjs "$TARGET"
       - name: Safety gate (typecheck & build)
         run: npm run typecheck && npm run build
+      - name: Install Python dependencies (pre-commit hook needs pydantic for schema validation)
+        run: python3 -m pip install --quiet "pydantic>=2.0.0"
       - name: Commit and push synced modules
         run: |
           git config user.name "github-actions[bot]"

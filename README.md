@@ -28,11 +28,6 @@
 
 > **A free, open-source SEO and AI-search readiness audit for independent websites—with a focus on practical fixes, not mysterious scores.**
 
-<!--
-  Placeholder / embed slot: drop a short demo GIF at docs/assets/seo-studio-demo.gif and uncomment the line below.
-  ![SEO-Studio Demo](docs/assets/seo-studio-demo.gif)
--->
-
 **Universal SEO auditing, Generative Engine Optimization readiness, and client-ready reporting — in one workspace, with six vertical packs (Hotel & Hospitality as Pack #1).**
 
 **Problem:** auditing a site for technical SEO, schema and AI-search readiness usually means several tools and guessed numbers. SEO Studio crawls the page, labels each finding as measured, estimated or unavailable, and exports a client-ready report. Every check is labelled either **rules-based** (deterministic HTML/HTTP/encoding verification) or **interpretive** (heuristic AI-search guidance) — no opaque scores, no guaranteed rankings.

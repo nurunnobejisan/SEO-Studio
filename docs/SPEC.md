@@ -51,7 +51,7 @@ Shared Core (src/core/) & Task Modules (src/tasks/<task-id>/)
 | Parsing | `papaparse` (CSV), SheetJS `xlsx` (XLSX/XLS) |
 | Validation | `zod` on every API boundary and task `schema.ts` |
 | Database | Supabase Postgres + SQL migrations in `supabase/migrations` (`0001_init.sql`, `0002_task_runs.sql`) |
-| LLM | `@anthropic-ai/sdk` via `src/core/claude.ts`, `temperature: 0.2` pinned for **all** generation calls |
+| LLM | None by design — strict egress contract (`src/core/ai/models.ts`); the unused `@anthropic-ai/sdk` dependency has been removed from `package.json` |
 | Tests | `vitest` (`tests/**/*.test.ts` and `src/tasks/**/*.test.ts`) |
 
 ## 3. Phases & Task Registry (`src/tasks/tasks.config.ts`)
