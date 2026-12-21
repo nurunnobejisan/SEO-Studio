@@ -39,7 +39,7 @@ PyLD==2.0.3                 # BSD-3 — JSON-LD normalise / compact
 datatrove==0.0.27           # Apache-2.0 — WARC read, filters, MinHash dedup, JSONL
 spacy==3.8.4                # MIT   — entity features for GEO + classifier
 PyYAML==6.0.3               # MIT   — reads ml/sources.yaml (also a dev dep in npm)
-pydantic==2.10.4            # MIT   — record validation shared with the schema
+pydantic==2.14.4            # MIT   — record validation shared with the schema
 
 # ---------------------------------------------------------------- retrieve --
 sentence-transformers==3.4.1  # Apache-2.0 (verify each model card for its own licence)
