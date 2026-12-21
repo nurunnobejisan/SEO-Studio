@@ -96,7 +96,7 @@
   },
   "devDependencies": {
     "@napi-rs/canvas": "^1.2.1",
-    "@types/chrome": "^0.0.280",
+    "@types/chrome": "^0.3.10",
     "@types/js-yaml": "^4.0.9",
     "@types/jsdom": "^30.0.0",
     "@types/node": "^20.14.0",
