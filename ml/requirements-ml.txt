@@ -42,7 +42,7 @@ PyYAML==6.0.3               # MIT   — reads ml/sources.yaml (also a dev dep in
 pydantic==2.10.4            # MIT   — record validation shared with the schema
 
 # ---------------------------------------------------------------- retrieve --
-sentence-transformers==3.4.1  # Apache-2.0 (verify each model card for its own licence)
+sentence-transformers==6.3.0  # Apache-2.0 (verify each model card for its own licence)
 pgvector==0.3.6               # PostgreSQL licence — optional Supabase store
 
 # ---------------------------------------------------------------- generate --
